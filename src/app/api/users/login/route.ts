@@ -1,0 +1,78 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { UserLoginRequest } from '@/models/user';
+import { verifyPassword, generateToken, getUsersCollection } from '@/lib/auth';
+
+/**
+ * 用户登录API
+ * POST /api/users/login
+ */
+export async function POST(request: NextRequest) {
+  try {
+    // 解析请求体
+    const data: UserLoginRequest = await request.json();
+    
+    // 验证必填字段
+    if (!data.email || !data.password) {
+      return NextResponse.json(
+        { error: '邮箱和密码为必填项' },
+        { status: 400 }
+      );
+    }
+    
+    // 获取用户集合
+    const usersCollection = await getUsersCollection();
+    
+    // 查找用户
+    const user = await usersCollection.findOne({ email: data.email });
+    
+    // 检查用户是否存在
+    if (!user) {
+      return NextResponse.json(
+        { error: '用户不存在或密码错误' },
+        { status: 401 }
+      );
+    }
+    
+    // 验证密码
+    const isPasswordValid = verifyPassword(data.password, user.salt, user.passwordHash);
+    if (!isPasswordValid) {
+      return NextResponse.json(
+        { error: '用户不存在或密码错误' },
+        { status: 401 }
+      );
+    }
+    
+    // 检查账户是否激活
+    if (!user.isActive) {
+      return NextResponse.json(
+        { error: '账户已被禁用，请联系管理员' },
+        { status: 403 }
+      );
+    }
+    
+    // 更新最后登录时间
+    await usersCollection.updateOne(
+      { _id: user._id },
+      { $set: { lastLogin: new Date() } }
+    );
+    
+    // 生成JWT令牌
+    const token = generateToken(user);
+    
+    // 返回用户信息（不包含密码相关字段）
+    const { passwordHash: _, salt: __, ...userWithoutPassword } = user;
+    
+    return NextResponse.json({
+      message: '登录成功',
+      user: userWithoutPassword,
+      token
+    });
+    
+  } catch (error) {
+    console.error('用户登录错误:', error);
+    return NextResponse.json(
+      { error: '登录过程中发生错误', details: error instanceof Error ? error.message : String(error) },
+      { status: 500 }
+    );
+  }
+}
