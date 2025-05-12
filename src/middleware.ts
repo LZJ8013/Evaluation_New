@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyToken, getUsersCollection } from './lib/auth';
-import { ObjectId } from 'mongodb';
+// 移除对MongoDB相关模块的导入，避免在Edge Runtime中使用
+// 仅使用JWT验证，不进行数据库操作
+import { verifyToken } from './lib/auth';
+
+// 指定此中间件在Edge Runtime中运行
+export const runtime = 'experimental-edge';
 
 /**
  * 身份验证中间件
- * 验证请求中的JWT令牌并添加用户信息到请求中
+ * 验证请求中的JWT令牌，但不进行数据库操作
+ * 数据库验证将在API路由中进行
  */
-export async function authMiddleware(request: NextRequest) {
+export function middleware(request: NextRequest) {
   // 获取Authorization头
   const authHeader = request.headers.get('Authorization');
   
@@ -30,36 +35,17 @@ export async function authMiddleware(request: NextRequest) {
     );
   }
   
-  try {
-    // 获取用户集合
-    const usersCollection = await getUsersCollection();
-    
-    // 查找用户
-    const user = await usersCollection.findOne({ _id: new ObjectId(decoded.sub) });
-    
-    // 如果用户不存在或已被禁用
-    if (!user || !user.isActive) {
-      return NextResponse.json(
-        { error: '用户不存在或已被禁用' },
-        { status: 403 }
-      );
+  // 将用户ID添加到请求头中，以便API路由可以使用
+  const headers = new Headers(request.headers);
+  headers.set('X-User-ID', decoded.sub);
+  headers.set('X-User-Role', decoded.role);
+  
+  // 返回带有用户信息的请求
+  return NextResponse.next({
+    request: {
+      headers
     }
-    
-    // 将用户信息添加到请求中
-    // 注意：在Next.js App Router中，我们不能直接修改请求对象
-    // 这里我们可以使用NextResponse.next()并添加自定义头部
-    // 在实际路由处理程序中，我们需要再次验证令牌并获取用户信息
-    
-    // 返回下一个响应
-    return NextResponse.next();
-    
-  } catch (error) {
-    console.error('身份验证错误:', error);
-    return NextResponse.json(
-      { error: '身份验证过程中发生错误' },
-      { status: 500 }
-    );
-  }
+  });
 }
 
 /**
@@ -67,10 +53,11 @@ export async function authMiddleware(request: NextRequest) {
  */
 export const config = {
   matcher: [
-    // 需要身份验证的API路径
-    '/api/users/:path*',
-    '/api/merchants/:path*',
-    // 排除登录和注册API
-    '/((?!api/users/login|api/users/register).*)',
+    // 只对需要认证的页面路由应用中间件
+    '/dashboard/:path*',
+    '/profile/:path*',
+    '/merchants/:path*',
+    // 排除所有API路由、静态资源、登录和注册页面
+    // 注意：不要使用否定匹配模式，它可能导致意外匹配API路由
   ],
 };

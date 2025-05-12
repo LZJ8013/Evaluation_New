@@ -29,10 +29,13 @@ async function getCurrentUser(request: NextRequest) {
  * 获取单个用户信息
  * GET /api/users/[id]
  */
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest) {
   try {
+    // 获取URL中的ID参数
+    const id = request.nextUrl.pathname.split('/').pop();
+    
     // 验证用户ID格式
-    if (!ObjectId.isValid(params.id)) {
+    if (!id || !ObjectId.isValid(id)) {
       return NextResponse.json(
         { error: '无效的用户ID格式' },
         { status: 400 }
@@ -49,7 +52,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     }
     
     // 检查权限：只有管理员可以查看任何用户，普通用户只能查看自己
-    const isSelfQuery = currentUser._id.toString() === params.id;
+    const isSelfQuery = currentUser._id.toString() === id;
     if (!isSelfQuery && !hasPermission(currentUser, UserRole.ADMIN)) {
       return NextResponse.json(
         { error: '没有权限查看其他用户信息' },
@@ -62,7 +65,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     
     // 查找用户
     const user = await usersCollection.findOne(
-      { _id: new ObjectId(params.id) },
+      { _id: new ObjectId(id) },
       { projection: { passwordHash: 0, salt: 0 } } // 不返回密码相关字段
     );
     
@@ -88,10 +91,13 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
  * 更新用户信息
  * PATCH /api/users/[id]
  */
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest) {
   try {
+    // 获取URL中的ID参数
+    const id = request.nextUrl.pathname.split('/').pop();
+    
     // 验证用户ID格式
-    if (!ObjectId.isValid(params.id)) {
+    if (!id || !ObjectId.isValid(id)) {
       return NextResponse.json(
         { error: '无效的用户ID格式' },
         { status: 400 }
@@ -108,7 +114,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     }
     
     // 检查权限：只有管理员可以更新任何用户，普通用户只能更新自己
-    const isSelfUpdate = currentUser._id.toString() === params.id;
+    const isSelfUpdate = currentUser._id.toString() === id;
     if (!isSelfUpdate && !hasPermission(currentUser, UserRole.ADMIN)) {
       return NextResponse.json(
         { error: '没有权限更新其他用户信息' },
@@ -135,7 +141,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     
     // 更新用户
     const result = await usersCollection.updateOne(
-      { _id: new ObjectId(params.id) },
+      { _id: new ObjectId(id) },
       { $set: allowedUpdates }
     );
     
@@ -148,7 +154,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     
     // 获取更新后的用户信息
     const updatedUser = await usersCollection.findOne(
-      { _id: new ObjectId(params.id) },
+      { _id: new ObjectId(id) },
       { projection: { passwordHash: 0, salt: 0 } }
     );
     
@@ -170,10 +176,13 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
  * 删除用户
  * DELETE /api/users/[id]
  */
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest) {
   try {
+    // 获取URL中的ID参数
+    const id = request.nextUrl.pathname.split('/').pop();
+    
     // 验证用户ID格式
-    if (!ObjectId.isValid(params.id)) {
+    if (!id || !ObjectId.isValid(id)) {
       return NextResponse.json(
         { error: '无效的用户ID格式' },
         { status: 400 }
@@ -201,7 +210,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
     const usersCollection = await getUsersCollection();
     
     // 删除用户
-    const result = await usersCollection.deleteOne({ _id: new ObjectId(params.id) });
+    const result = await usersCollection.deleteOne({ _id: new ObjectId(id) });
     
     if (result.deletedCount === 0) {
       return NextResponse.json(
