@@ -5,6 +5,7 @@ import { randomBytes, pbkdf2Sync } from 'crypto';
 import { sign, verify } from 'jsonwebtoken';
 import { User, UserRole } from '../models/user';
 import clientPromise from './mongodb';
+import { Collection } from 'mongodb';
 
 // JWT密钥，实际应用中应从环境变量获取
 const JWT_SECRET = process.env.JWT_SECRET || 'merchant-evaluation-jwt-secret';
@@ -78,7 +79,7 @@ export function verifyToken(token: string): any {
  */
 export function hasPermission(
   user: User, 
-  requiredRole: UserRole = UserRole.USER,
+  requiredRole: UserRole | string = UserRole.USER,
   requiredPermission?: string
 ): boolean {
   // 管理员拥有所有权限
@@ -91,7 +92,12 @@ export function hasPermission(
     [UserRole.USER]: 1
   };
   
-  if (roleHierarchy[user.role] < roleHierarchy[requiredRole]) {
+  // 处理字符串类型的角色
+  const requiredRoleValue = typeof requiredRole === 'string' ? 
+    roleHierarchy[requiredRole as keyof typeof roleHierarchy] || 1 : 
+    roleHierarchy[requiredRole];
+  
+  if (roleHierarchy[user.role] < requiredRoleValue) {
     return false;
   }
   
