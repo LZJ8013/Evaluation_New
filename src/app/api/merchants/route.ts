@@ -1,4 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+
+// 导入API路由配置，确保在Node.js环境中运行
+import { runtime, dynamic, preferredRegion } from '@/app/api/route-config';
+
+// 导出配置
+export { runtime, dynamic, preferredRegion };
 import { getAllMerchants, createMerchant, getMerchantById, updateMerchant, deleteMerchant } from '@/lib/merchants';
 import { CreateMerchantInput, UpdateMerchantInput } from '@/models/merchant';
 
