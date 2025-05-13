@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { UserLoginRequest } from '@/models/user';
 import { verifyPassword, generateToken, getUsersCollection } from '@/lib/auth';
+// 导入API路由配置，确保在Node.js环境中运行
+import { runtime, dynamic, preferredRegion } from '@/app/api/route-config';
+
+// 导出配置
+export { runtime, dynamic, preferredRegion };
 
 /**
  * 用户登录API
