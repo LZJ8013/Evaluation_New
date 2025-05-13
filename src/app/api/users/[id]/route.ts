@@ -113,7 +113,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
     
-    // 检查权限：只有管理员可以更新任何用户，普通用户只能更新自己
+    // 检查权限：只有管理员可以更新其他用户信息
     const isSelfUpdate = currentUser._id.toString() === id;
     if (!isSelfUpdate && !hasPermission(currentUser, UserRole.ADMIN)) {
       return NextResponse.json(
@@ -128,7 +128,7 @@ export async function PATCH(request: NextRequest) {
     // 不允许更新敏感字段
     const { passwordHash, salt, role, _id, ...allowedUpdates } = updateData;
     
-    // 如果是管理员，允许更新角色
+    // 管理员可以更新角色
     if (hasPermission(currentUser, UserRole.ADMIN) && updateData.role) {
       allowedUpdates.role = updateData.role;
     }
