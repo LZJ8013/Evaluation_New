@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-// 移除对MongoDB相关模块的导入，避免在Edge Runtime中使用
-// 仅使用JWT验证，不进行数据库操作
+// 导入验证令牌函数
 import { verifyToken } from './lib/auth';
 
-// 指定此中间件在Edge Runtime中运行
-export const runtime = 'experimental-edge';
+// 移除Edge Runtime配置，让中间件在Node.js环境中运行
 
 /**
  * 身份验证中间件
