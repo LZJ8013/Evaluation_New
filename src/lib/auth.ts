@@ -79,7 +79,7 @@ export function verifyToken(token: string): any {
  */
 export function hasPermission(
   user: User, 
-  requiredRole: UserRole | string = UserRole.USER,
+  requiredRole: UserRole = UserRole.USER,
   requiredPermission?: string
 ): boolean {
   // 管理员拥有所有权限
@@ -92,10 +92,8 @@ export function hasPermission(
     [UserRole.USER]: 1
   };
   
-  // 处理字符串类型的角色
-  const requiredRoleValue = typeof requiredRole === 'string' ? 
-    roleHierarchy[requiredRole as keyof typeof roleHierarchy] || 1 : 
-    roleHierarchy[requiredRole];
+  // 获取所需角色的等级值
+  const requiredRoleValue = roleHierarchy[requiredRole];
   
   if (roleHierarchy[user.role] < requiredRoleValue) {
     return false;

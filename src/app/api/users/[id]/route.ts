@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
-import { getUsersCollection, hasPermission } from '@/lib/auth';
+import { getUsersCollection, hasPermission, verifyToken } from '@/lib/auth';
 import { UserRole } from '@/models/user';
-import { verifyToken } from '@/lib/auth';
 
 /**
  * 获取当前用户的信息和权限
@@ -53,7 +52,8 @@ export async function GET(request: NextRequest) {
     
     // 检查权限：只有管理员可以查看任何用户，普通用户只能查看自己
     const isSelfQuery = currentUser._id.toString() === id;
-    if (!isSelfQuery && !hasPermission(currentUser, UserRole.ADMIN)) {
+    // 直接检查用户角色，避免使用枚举
+    if (!isSelfQuery && currentUser.role !== 'admin') {
       return NextResponse.json(
         { error: '没有权限查看其他用户信息' },
         { status: 403 }
@@ -115,7 +115,8 @@ export async function PATCH(request: NextRequest) {
     
     // 检查权限：只有管理员可以更新其他用户信息
     const isSelfUpdate = currentUser._id.toString() === id;
-    if (!isSelfUpdate && !hasPermission(currentUser, UserRole.ADMIN)) {
+    // 直接检查用户角色，避免使用枚举
+    if (!isSelfUpdate && currentUser.role !== 'admin') {
       return NextResponse.json(
         { error: '没有权限更新其他用户信息' },
         { status: 403 }
@@ -129,7 +130,7 @@ export async function PATCH(request: NextRequest) {
     const { passwordHash, salt, role, _id, ...allowedUpdates } = updateData;
     
     // 管理员可以更新角色
-    if (hasPermission(currentUser, UserRole.ADMIN) && updateData.role) {
+    if (currentUser.role === 'admin' && updateData.role) {
       allowedUpdates.role = updateData.role;
     }
     
@@ -199,7 +200,7 @@ export async function DELETE(request: NextRequest) {
     }
     
     // 检查权限：只有管理员可以删除用户
-    if (!hasPermission(currentUser, UserRole.ADMIN)) {
+    if (currentUser.role !== 'admin') {
       return NextResponse.json(
         { error: '没有权限删除用户' },
         { status: 403 }
