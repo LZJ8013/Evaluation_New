@@ -10,23 +10,28 @@
 2. `crypto`模块在Edge Runtime中不可用
 3. `mongodb`库使用了不兼容的Node.js API（如`process.nextTick`）
 4. `auth.ts`文件直接导入了`crypto`模块
+5. `next.config.js`中的`serverComponentsExternalPackages`配置选项被标记为无效
+6. API路由中的`runtime`, `dynamic`, 和`preferredRegion`导出无法被识别
 
 ## 解决方案
 
 为了解决这些兼容性问题，我们采取了以下措施：
 
-### 1. 创建Next.js配置文件
+### 1. 修复Next.js配置文件
 
-创建了`next.config.js`文件，配置了哪些包应该在Node.js环境中运行，而不是Edge Runtime：
+将`serverComponentsExternalPackages`配置移动到了`experimental`对象中，因为这是一个实验性功能：
 
 ```js
-experimental: {
-  serverComponentsExternalPackages: [
-    'mongodb',
-    'jsonwebtoken',
-    'crypto'
-  ],
-},
+// next.config.js
+const nextConfig = {
+  experimental: {
+    serverComponentsExternalPackages: [
+      'mongodb',
+      'jsonwebtoken',
+      'crypto'
+    ]
+  }
+};
 ```
 
 ### 2. 修改中间件配置
@@ -38,7 +43,28 @@ experimental: {
 // export const runtime = 'experimental-edge';
 ```
 
-### 3. 修改认证工具函数
+### 3. 修复API路由配置
+
+创建了集中的路由配置文件 `src/app/api/route-config.ts`，明确指定了运行时环境：
+
+```ts
+// src/app/api/route-config.ts
+export const runtime = 'nodejs';
+export const preferredRegion = 'auto';
+export const dynamic = 'force-dynamic';
+```
+
+在所有API路由中统一导入和导出这些配置：
+
+```ts
+// 从集中的配置文件导入
+import { runtime, dynamic, preferredRegion } from '@/app/api/route-config';
+
+// 导出配置
+export { runtime, dynamic, preferredRegion };
+```
+
+### 4. 修改认证工具函数
 
 对`auth.ts`文件进行了修改，使用条件导入，确保Node.js特定的模块只在服务器端加载：
 
