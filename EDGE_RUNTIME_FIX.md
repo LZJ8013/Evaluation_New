@@ -66,9 +66,6 @@ export { runtime, dynamic, preferredRegion };
 ```
 
 ### 4. 修改认证工具函数
-=======
-### 3. 修改认证工具函数
->>>>>>> 9e2286474688c383a75dbce235ac4ad98017014c
 
 对`auth.ts`文件进行了修改，使用条件导入，确保Node.js特定的模块只在服务器端加载：
 
