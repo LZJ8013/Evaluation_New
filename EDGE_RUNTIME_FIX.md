@@ -10,12 +10,16 @@
 2. `crypto`模块在Edge Runtime中不可用
 3. `mongodb`库使用了不兼容的Node.js API（如`process.nextTick`）
 4. `auth.ts`文件直接导入了`crypto`模块
+
 5. `next.config.js`中的`serverComponentsExternalPackages`配置选项被标记为无效
 6. API路由中的`runtime`, `dynamic`, 和`preferredRegion`导出无法被识别
+=======
+
 
 ## 解决方案
 
 为了解决这些兼容性问题，我们采取了以下措施：
+
 
 ### 1. 修复Next.js配置文件
 
@@ -32,6 +36,20 @@ const nextConfig = {
     ]
   }
 };
+=======
+### 1. 创建Next.js配置文件
+
+创建了`next.config.js`文件，配置了哪些包应该在Node.js环境中运行，而不是Edge Runtime：
+
+```js
+experimental: {
+  serverComponentsExternalPackages: [
+    'mongodb',
+    'jsonwebtoken',
+    'crypto'
+  ],
+},
+>>>>>>> 9e2286474688c383a75dbce235ac4ad98017014c
 ```
 
 ### 2. 修改中间件配置
@@ -42,6 +60,7 @@ const nextConfig = {
 // 移除以下配置
 // export const runtime = 'experimental-edge';
 ```
+
 
 ### 3. 修复API路由配置
 
@@ -65,6 +84,9 @@ export { runtime, dynamic, preferredRegion };
 ```
 
 ### 4. 修改认证工具函数
+=======
+### 3. 修改认证工具函数
+>>>>>>> 9e2286474688c383a75dbce235ac4ad98017014c
 
 对`auth.ts`文件进行了修改，使用条件导入，确保Node.js特定的模块只在服务器端加载：
 
