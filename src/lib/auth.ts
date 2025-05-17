@@ -1,20 +1,26 @@
 /**
  * 用户认证工具函数
  */
-// 使用动态导入，避免在Edge Runtime中直接加载Node.js特定模块
 import { User, UserRole } from '../models/user';
 
-// 仅在服务器端导入这些模块
-let crypto: any;
-let jsonwebtoken: any;
-let clientPromise: any;
-
-// 检查是否在服务器端环境
-if (typeof window === 'undefined') {
-  // 服务器端环境
-  crypto = require('crypto');
-  jsonwebtoken = require('jsonwebtoken');
-  clientPromise = require('./mongodb').default;
+// 延迟加载服务器端模块的函数
+function getServerModules() {
+  if (typeof window !== 'undefined') {
+    throw new Error('这些函数只能在服务器端使用');
+  }
+  
+  // 仅在服务器端导入这些模块
+  // @ts-ignore - 这些模块只在服务器端使用
+  const crypto = require('crypto');
+  // @ts-ignore - 这些模块只在服务器端使用
+  const jsonwebtoken = require('jsonwebtoken');
+  // @ts-ignore - 这些模块只在服务器端使用
+  const clientPromise = require('./mongodb').default;
+  
+  // JWT密钥，实际应用中应从环境变量获取
+  const JWT_SECRET = process.env.JWT_SECRET || 'merchant-evaluation-jwt-secret';
+  
+  return { crypto, jsonwebtoken, clientPromise, JWT_SECRET };
 }
 
 // JWT密钥，实际应用中应从环境变量获取
@@ -25,12 +31,13 @@ const JWT_SECRET = process.env.JWT_SECRET || 'merchant-evaluation-jwt-secret';
  * @returns 随机生成的盐值
  */
 export function generateSalt(): string {
-  // 确保在服务器端环境中执行
-  if (typeof window !== 'undefined') {
+  try {
+    const { crypto } = getServerModules();
+    return crypto.randomBytes(16).toString('hex');
+  } catch (error) {
     console.warn('generateSalt 只能在服务器端使用');
     return '';
   }
-  return crypto.randomBytes(16).toString('hex');
 }
 
 /**
@@ -40,12 +47,13 @@ export function generateSalt(): string {
  * @returns 哈希后的密码
  */
 export function hashPassword(password: string, salt: string): string {
-  // 确保在服务器端环境中执行
-  if (typeof window !== 'undefined') {
+  try {
+    const { crypto } = getServerModules();
+    return crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
+  } catch (error) {
     console.warn('hashPassword 只能在服务器端使用');
     return '';
   }
-  return crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
 }
 
 /**
@@ -66,21 +74,22 @@ export function verifyPassword(password: string, salt: string, storedHash: strin
  * @returns JWT令牌
  */
 export function generateToken(user: Partial<User>): string {
-  // 确保在服务器端环境中执行
-  if (typeof window !== 'undefined') {
+  try {
+    const { jsonwebtoken, JWT_SECRET } = getServerModules();
+    
+    // 不包含敏感信息
+    const payload = {
+      sub: user._id?.toString(),
+      username: user.username,
+      email: user.email,
+      role: user.role
+    };
+    
+    return jsonwebtoken.sign(payload, JWT_SECRET, { expiresIn: '24h' });
+  } catch (error) {
     console.warn('generateToken 只能在服务器端使用');
     return '';
   }
-  
-  // 不包含敏感信息
-  const payload = {
-    sub: user._id?.toString(),
-    username: user.username,
-    email: user.email,
-    role: user.role
-  };
-  
-  return jsonwebtoken.sign(payload, JWT_SECRET, { expiresIn: '24h' });
 }
 
 /**
@@ -89,13 +98,8 @@ export function generateToken(user: Partial<User>): string {
  * @returns 解码后的令牌数据或null
  */
 export function verifyToken(token: string): any {
-  // 确保在服务器端环境中执行
-  if (typeof window !== 'undefined') {
-    console.warn('verifyToken 只能在服务器端使用');
-    return null;
-  }
-  
   try {
+    const { jsonwebtoken, JWT_SECRET } = getServerModules();
     return jsonwebtoken.verify(token, JWT_SECRET);
   } catch (error) {
     return null;
@@ -144,13 +148,12 @@ export function hasPermission(
  * @returns MongoDB用户集合
  */
 export async function getUsersCollection() {
-  // 确保在服务器端环境中执行
-  if (typeof window !== 'undefined') {
+  try {
+    const { clientPromise } = getServerModules();
+    const client = await clientPromise;
+    return client.db(process.env.MONGODB_DB || 'merchant_evaluation').collection('users');
+  } catch (error) {
     console.warn('getUsersCollection 只能在服务器端使用');
-    throw new Error('此函数只能在服务器端使用');
+    throw new Error('getUsersCollection 只能在服务器端使用');
   }
-  
-  const client = await clientPromise;
-  const db = client.db(process.env.MONGODB_DB || 'merchant_evaluation');
-  return db.collection('users');
 }

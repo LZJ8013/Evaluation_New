@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { User, UserRegistrationRequest, UserRole } from '@/models/user';
 import { generateSalt, hashPassword, generateToken, getUsersCollection } from '@/lib/auth';
 
+// 直接定义API路由配置，确保在Node.js环境中运行
+export const runtime = 'nodejs';
+export const preferredRegion = 'auto';
+export const dynamic = 'force-dynamic';
+
 /**
  * 用户注册API
  * POST /api/users/register

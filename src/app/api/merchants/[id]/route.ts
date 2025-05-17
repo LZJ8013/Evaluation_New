@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMerchantById, updateMerchant, deleteMerchant } from '@/lib/merchants';
 import { UpdateMerchantInput } from '@/models/merchant';
 
+// 直接定义API路由配置，确保在Node.js环境中运行
+export const runtime = 'nodejs';
+export const preferredRegion = 'auto';
+export const dynamic = 'force-dynamic';
+
 // 获取单个商户
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.pathname.split('/').pop();

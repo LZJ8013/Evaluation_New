@@ -1,15 +1,33 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/lib/mongodb';
+
+// 延迟加载服务器端模块的函数
+function getServerModules() {
+  if (typeof window !== 'undefined') {
+    throw new Error('这些函数只能在服务器端使用');
+  }
+  
+  // 仅在服务器端导入这些模块
+  // @ts-ignore - 这些模块只在服务器端使用
+  const clientPromise = require('@/lib/mongodb').default;
+  
+  return { clientPromise };
+}
+
+// 直接定义API路由配置，确保在Node.js环境中运行
+export const runtime = 'nodejs';
+export const preferredRegion = 'auto';
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
     // 尝试连接到MongoDB
+    const { clientPromise } = getServerModules();
     const client = await clientPromise;
     const db = client.db("merchant_evaluation");
     
     // 获取所有集合
     const collections = await db.listCollections().toArray();
-    const collectionNames = collections.map(c => c.name);
+    const collectionNames = collections.map((c: { name: string }) => c.name);
     
     // 返回成功状态和数据库信息
     return NextResponse.json({ 

@@ -3,6 +3,11 @@ import { ObjectId } from 'mongodb';
 import { getUsersCollection, hasPermission, verifyToken } from '@/lib/auth';
 import { UserRole } from '@/models/user';
 
+// 直接定义API路由配置，确保在Node.js环境中运行
+export const runtime = 'nodejs';
+export const preferredRegion = 'auto';
+export const dynamic = 'force-dynamic';
+
 /**
  * 获取当前用户的信息和权限
  * @param request 请求对象
