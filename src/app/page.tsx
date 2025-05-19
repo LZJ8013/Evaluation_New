@@ -379,7 +379,7 @@ export default function Home() {
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#00FFFF] to-[#1E90FF]"></div>
             <CardHeader className="pb-2">
               <CardTitle className="text-[#00FFFF]">总体评分</CardTitle>
-              <CardDescription className="text-[#00FFFF] text-opacity-80">所有商户平均得分</CardDescription>
+              <CardDescription className="text-[#00FFFF]">所有商户平均得分</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-end">
@@ -407,7 +407,7 @@ export default function Home() {
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#1E90FF] to-[#4169E1]"></div>
             <CardHeader className="pb-2">
               <CardTitle className="text-[#1E90FF]">评级分布</CardTitle>
-              <CardDescription className="text-[#1E90FF] text-opacity-80">按评级等级统计</CardDescription>
+              <CardDescription className="text-[#1E90FF]">按评级等级统计</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -437,7 +437,7 @@ export default function Home() {
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#4169E1] to-[#0000CD]"></div>
             <CardHeader className="pb-2">
               <CardTitle className="text-[#4169E1]">评分区间</CardTitle>
-              <CardDescription className="text-[#4169E1] text-opacity-80">按分数段统计</CardDescription>
+              <CardDescription className="text-[#4169E1]">按分数段统计</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -488,7 +488,7 @@ export default function Home() {
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#00FFFF] to-[#0000CD]"></div>
             <CardHeader className="pb-2">
               <CardTitle className="text-[#00FFFF]">业态排名</CardTitle>
-              <CardDescription className="text-[#00FFFF] text-opacity-80">按平均评分排序</CardDescription>
+              <CardDescription className="text-[#00FFFF]">按平均评分排序</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -512,7 +512,7 @@ export default function Home() {
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#00FFFF] to-[#0000CD]"></div>
             <CardHeader className="pb-2">
               <CardTitle className="text-[#00FFFF]">评级标准</CardTitle>
-              <CardDescription className="text-[#00FFFF] text-opacity-80">评分等级对照表</CardDescription>
+              <CardDescription className="text-[#00FFFF]">评分等级对照表</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-2 text-white">
