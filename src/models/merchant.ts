@@ -2,40 +2,55 @@
 
 export interface Merchant {
   _id?: string;
-  name: string;           // 商户名称
-  category: string;       // 商户类别
-  address: string;        // 商户地址
-  contactPerson: string;  // 联系人
-  phone: string;          // 联系电话
-  email?: string;         // 电子邮箱（可选）
-  rating?: number;        // 评分（1-5分）
-  evaluationDate?: Date;  // 评估日期
+  serviceType: string;     // 服务类别
+  businessType: string;    // 经营项目
+  name: string;            // 商户名称
+  shortName?: string;      // 简称
+  location: string;        // 位置
+  businessHours: string;   // 营业时间
+  area?: number;           // 实际经营面积
+  companyName: string;     // 商户单位名称
+  license: string;         // 证照情况
+  department?: string;     // 所属二级单位
+  phone: string;           // 门店联系电话
+  rating?: number;         // 评分（1-5分）
+  evaluationDate?: Date;   // 评估日期
   status: 'active' | 'inactive' | 'pending'; // 商户状态
-  notes?: string;         // 备注信息
-  createdAt: Date;        // 创建时间
-  updatedAt: Date;        // 更新时间
+  notes?: string;          // 备注信息
+  createdAt: Date;         // 创建时间
+  updatedAt: Date;         // 更新时间
 }
 
 // 用于创建新商户的数据接口
 export interface CreateMerchantInput {
+  serviceType: string;
+  businessType: string;
   name: string;
-  category: string;
-  address: string;
-  contactPerson: string;
+  shortName?: string;
+  location: string;
+  businessHours: string;
+  area?: number;
+  companyName: string;
+  license: string;
+  department?: string;
   phone: string;
-  email?: string;
   status: 'active' | 'inactive' | 'pending';
   notes?: string;
 }
 
 // 用于更新商户的数据接口
 export interface UpdateMerchantInput {
+  serviceType?: string;
+  businessType?: string;
   name?: string;
-  category?: string;
-  address?: string;
-  contactPerson?: string;
+  shortName?: string;
+  location?: string;
+  businessHours?: string;
+  area?: number;
+  companyName?: string;
+  license?: string;
+  department?: string;
   phone?: string;
-  email?: string;
   rating?: number;
   evaluationDate?: Date;
   status?: 'active' | 'inactive' | 'pending';

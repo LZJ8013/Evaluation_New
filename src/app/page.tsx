@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
+import { AdminLink } from '@/components/admin-link';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -154,7 +155,7 @@ export default function Home() {
     const interval = setInterval(updateDateTime, 1000);
     return () => clearInterval(interval);
   }, []);
-
+  
   // 计算总体评分和商户数量
   const totalMerchants = useNewData 
     ? realEvaluationData.userProvidedData.totalMerchants 
@@ -331,6 +332,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-[#001529] text-white overflow-hidden">
+      <AdminLink />
       {/* 顶部标题栏 */}
       <div className="relative w-full h-16 bg-[#002140] flex items-center justify-between px-6 border-b border-[#003366]">
         <div className="flex items-center">

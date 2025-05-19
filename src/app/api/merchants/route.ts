@@ -27,7 +27,8 @@ export async function POST(request: NextRequest) {
     const data = await request.json() as CreateMerchantInput;
     
     // 验证必填字段
-    if (!data.name || !data.category || !data.address || !data.contactPerson || !data.phone || !data.status) {
+    if (!data.name || !data.serviceType || !data.businessType || !data.location || 
+        !data.businessHours || !data.companyName || !data.license || !data.phone || !data.status) {
       return NextResponse.json(
         { error: '缺少必填字段' },
         { status: 400 }

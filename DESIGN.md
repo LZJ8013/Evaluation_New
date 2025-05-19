@@ -28,6 +28,10 @@
 - **API Routes**：提供 RESTful API 接口
 - **数据库连接**：采用连接池优化访问性能
 
+系统分为两个主要部分：
+- **数据大屏**：面向决策层，提供直观的数据可视化展示
+- **管理后台**：面向操作人员，提供完整的商户和评估管理功能
+
 ---
 
 ## 4. 功能模块设计
@@ -198,66 +202,18 @@ export interface Formula {
       high: number;              // 高（分值）
     };
   };
-  foodComponents?: {
-    foodSatisfactionWeight: number; // 食品满意度权重（0-1）
-    foodSatisfactionComponents: {
-      hygiene: number;          // 卫生状况权重（0-1）
-      freshness: number;        // 食材新鲜度权重（0-1）
-      taste: number;            // 口味权重（0-1）
-      presentation: number;     // 食品外观权重（0-1）
-      safety: number;           // 食品安全权重（0-1）
-    };
+  foodComponents?: {            // 仅当type为food_included时需要
+    hygieneWeight: number;      // 卫生权重（0-1）
+    freshnessWeight: number;    // 新鲜度权重（0-1）
+    tasteWeight: number;        // 口味权重（0-1）
+    presentationWeight: number; // 外观权重（0-1）
+    safetyWeight: number;       // 安全权重（0-1）
     foodSafetyIssueWeights: {
-      minor: number;            // 轻微（分值）
-      major: number;            // 严重（分值）
-      critical: number;         // 危急（分值）
+      minor: number;             // 轻微（分值）
+      major: number;             // 严重（分值）
+      critical: number;          // 危急（分值）
     };
-    foodComplaintExtraWeight: number; // 食品相关投诉额外权重（分值）
   };
-  bonusFactors?: {
-    quickResolution: number;     // 快速解决问题加分（分值）
-    customerFeedback: number;    // 积极收集客户反馈加分（分值）
-    qualityCertification?: number; // 食品质量认证加分（分值，含食品特有）
-  };
-  penaltyFactors?: {
-    repeatedIssues: number;      // 重复问题减分（分值）
-    missedDeadlines: number;     // 错过整改期限减分（分值）
-    foodSafetyViolation?: number; // 食品安全违规减分（分值，含食品特有）
-  };
-  createdAt: Date;              // 创建时间
-  updatedAt: Date;              // 更新时间
-}
-
-// 评价结果模型
-export interface EvaluationResult {
-  _id?: string;
-  merchantId: string;           // 关联商户ID
-  formulaId: string;            // 使用的公式ID
-  formulaType: FormulaType;     // 使用的公式类型（standard/food_included）
-  calculatedBy: string;         // 计算人员ID
-  date: Date;                   // 计算日期
-  period: {
-    start: Date;                // 评价周期起始
-    end: Date;                  // 评价周期结束
-  };
-  inputData: {
-    satisfactionCount: number;  // 满意度评价数量
-    issueCount: number;         // 问题数量
-    complaintCount: number;     // 投诉数量
-    foodRelatedCount?: number;  // 食品相关评价/问题/投诉数量（如适用）
-  };
-  score: number;                // 最终得分
-  breakdown: {
-    satisfactionScore: number;  // 满意度得分
-    issueScore: number;         // 问题得分
-    complaintScore: number;     // 投诉得分
-    foodScore?: number;         // 食品相关得分（如适用）
-    bonusScore: number;         // 加分
-    penaltyScore: number;       // 减分
-  };
-  rating: 'excellent' | 'good' | 'average' | 'poor' | 'critical'; // 评级
-  comments?: string;            // 评语
-  recommendations?: string;     // 建议
   createdAt: Date;              // 创建时间
   updatedAt: Date;              // 更新时间
 }
@@ -265,410 +221,381 @@ export interface EvaluationResult {
 
 #### 4.3.2 功能模块
 
-- **公式管理界面**：创建、编辑、删除评价规则公式
-  - 标准公式（不含食品）管理
-  - 含食品公式管理
+- **公式管理**：创建、编辑、删除评价规则公式
 - **公式版本控制**：管理不同版本的评价规则公式
-- **权重调整界面**：可视化调整各项指标的权重
-  - 基础指标权重调整
-  - 食品特定指标权重调整（适用于含食品公式）
-- **公式测试工具**：使用历史数据测试新公式效果
-- **评价计算引擎**：根据商户类型自动选择并应用相应公式
-- **评价结果展示**：展示计算结果和详细得分明细
-- **趋势分析**：分析商户评价结果的历史趋势
+- **公式激活/停用**：控制当前使用的评价规则公式
+- **公式测试**：测试评价规则公式的计算结果
+- **公式应用**：将评价规则公式应用于商户评价
 
-#### 4.3.3 评价公式详细说明
-
----
-
-##### 标准公式（不含食品经营）
-**说明：** 适用于不含食品经营的商户。
-
-**公式：**
-最终得分 = (满意度得分 × 满意度权重) + (问题得分 × 问题权重) + (投诉得分 × 投诉权重) + 加分 - 减分
-
-- 满意度得分 = (服务得分 × 30% + 产品得分 × 30% + 环境得分 × 20% + 性价比得分 × 20%) / 100
-- 问题得分 = 100 - (Σ(问题严重程度权重) / 问题总数)
-  - 权重：低(5分)、中(15分)、高(30分)、严重(50分)
-- 投诉得分 = 100 - (Σ(投诉严重程度权重) / 投诉总数)
-  - 权重：低(10分)、中(25分)、高(40分)
-- 加分项：快速解决问题+5分，积极收集客户反馈+3分
-- 减分项：重复问题-10分，错过整改期限-15分
-
-**分值：** 满分100分
-
----
-
-##### 含食品公式
-**说明：** 适用于含食品经营的商户。
-
-**公式：**
-最终得分 = (基础满意度得分 × 基础满意度权重) + (食品满意度得分 × 食品满意度权重) + (问题得分 × 问题权重) + (投诉得分 × 投诉权重) + 加分 - 减分
-
-- 基础满意度得分 = (服务得分 × 25% + 产品得分 × 25% + 环境得分 × 25% + 性价比得分 × 25%) / 100
-- 食品满意度得分 = (卫生状况 × 30% + 食材新鲜度 × 20% + 口味 × 15% + 外观 × 10% + 安全 × 25%) / 100
-- 问题得分 = 100 - (Σ(问题严重程度权重) + Σ(食品安全问题权重)) / 问题总数
-  - 问题权重同上，食品安全问题额外权重：轻微(+10分)、严重(+25分)、危急(+40分)
-- 投诉得分 = 100 - (Σ(投诉严重程度权重) + 食品相关投诉额外权重) / 投诉总数
-  - 投诉权重同上，食品相关投诉额外权重：+15分
-- 加分项：快速解决问题+5分，积极收集客户反馈+3分，食品质量认证+8分
-- 减分项：重复问题-10分，错过整改期限-15分，食品安全违规-30分
-
-**分值：** 满分100分
-
----
-
-##### 评级标准
-**说明：** 根据最终得分划分等级。
-
-**公式：**
-- 优秀（Excellent）：90-100分
-- 良好（Good）：80-89分
-- 一般（Average）：70-79分
-- 较差（Poor）：60-69分
-- 危急（Critical）：0-59分
-
-**分值：** 评级区间
-
-### 4.4 用户及权限管理
+### 4.4 用户权限管理
 
 #### 4.4.1 数据模型
 
 ```typescript
-// 用户角色枚举
+// 用户角色
 export enum UserRole {
-  ADMIN = 'admin',            // 系统管理员
-  MANAGER = 'manager',        // 部门经理
-  EVALUATOR = 'evaluator',    // 评价员
-  INSPECTOR = 'inspector',    // 检查员
-  COMPLAINT_HANDLER = 'complaint_handler', // 投诉处理员
-  FORMULA_DESIGNER = 'formula_designer',   // 公式设计师
-  FOOD_INSPECTOR = 'food_inspector',       // 食品安全检查员
-  VIEWER = 'viewer'           // 只读用户
+  ADMIN = 'admin',             // 管理员
+  EVALUATOR = 'evaluator',     // 评价员
+  INSPECTOR = 'inspector',     // 检查员
+  MERCHANT = 'merchant',       // 商户
+  VIEWER = 'viewer'            // 查看者
 }
 
 // 用户模型
 export interface User {
   _id?: string;
-  username: string;         // 用户名
-  email: string;            // 电子邮件
-  passwordHash: string;     // 密码哈希值
-  salt: string;             // 密码盐值
-  role: UserRole;           // 用户角色
-  department?: string;      // 所属部门
-  permissions?: string[];   // 特定权限列表
-  regions?: string[];       // 负责的区域
-  merchantCategories?: string[]; // 负责的商户类别
-  canEvaluateFood?: boolean; // 是否可以评价食品相关商户（true为可评价）
-  foodCertifications?: string[]; // 食品安全相关认证
-  createdAt: Date;          // 创建时间
-  updatedAt: Date;          // 更新时间
-  lastLogin?: Date;         // 最后登录时间
-  isActive: boolean;        // 账户是否激活
-}
-
-// 权限组模型
-export interface PermissionGroup {
-  _id?: string;
-  name: string;             // 权限组名称
-  description: string;      // 权限组描述
-  permissions: string[];    // 权限列表
-  createdBy: string;        // 创建者ID
-  createdAt: Date;          // 创建时间
-  updatedAt: Date;          // 更新时间
+  username: string;           // 用户名
+  password: string;           // 密码（加密存储）
+  email: string;              // 电子邮件
+  name: string;               // 姓名
+  role: UserRole;             // 角色
+  permissions: string[];      // 权限列表
+  department?: string;        // 部门
+  position?: string;          // 职位
+  phone?: string;             // 电话
+  avatar?: string;            // 头像URL
+  lastLogin?: Date;           // 最后登录时间
+  isActive: boolean;          // 是否激活
+  createdAt: Date;            // 创建时间
+  updatedAt: Date;            // 更新时间
 }
 ```
 
 #### 4.4.2 功能模块
 
-- **用户管理界面**：创建、编辑、删除用户
-- **角色管理**：定义和管理不同的用户角色
-- **权限配置**：为角色分配权限
-- **权限组管理**：创建和管理权限组
-- **区域和类别分配**：为用户分配负责的区域和商户类别
-- **食品评价资质管理**：管理用户的食品评价资质和认证
-- **登录和认证**：用户登录、JWT认证、密码重置
-- **用户活动日志**：记录用户的关键操作
+- **用户管理**：创建、编辑、删除用户
+- **角色管理**：定义和管理用户角色
+- **权限管理**：设置和管理用户权限
+- **登录认证**：用户登录和身份验证
+- **密码管理**：密码重置和修改
+- **用户日志**：记录用户操作日志
 
-## 5. API 设计
+---
 
-### 5.1 认证 API
+## 5. 界面设计
 
-- `POST /api/auth/register` - 用户注册
-- `POST /api/auth/login` - 用户登录
-- `POST /api/auth/logout` - 用户登出
-- `POST /api/auth/reset-password` - 密码重置
+### 5.1 数据大屏
 
-### 5.2 用户和权限 API
+数据大屏是系统的可视化展示界面，主要面向决策层，提供直观的数据可视化展示，包括：
 
-- `GET /api/users` - 获取用户列表
-- `GET /api/users/:id` - 获取用户详情
-- `POST /api/users` - 创建新用户
-- `PUT /api/users/:id` - 更新用户信息
-- `DELETE /api/users/:id` - 删除用户
-- `GET /api/permissions` - 获取权限列表
-- `GET /api/permission-groups` - 获取权限组列表
-- `POST /api/permission-groups` - 创建权限组
+- **总体评分概览**：展示所有商户的平均评分和评分分布
+- **分类评分对比**：按商户类别展示评分对比
+- **评分趋势分析**：展示评分随时间的变化趋势
+- **问题统计分析**：展示问题的类别分布和严重程度分布
+- **投诉统计分析**：展示投诉的类别分布和处理状态
+- **食品安全监控**：专门展示食品安全相关的评分和问题
 
-### 5.3 商户 API
+### 5.2 管理后台
+
+管理后台是系统的操作界面，主要面向操作人员，提供完整的商户和评估管理功能，包括：
+
+- **商户管理**：商户信息的增删改查
+- **评估管理**：评价记录的创建和查看
+- **问题跟踪**：问题的记录和跟踪
+- **投诉管理**：投诉的记录和处理
+- **用户管理**：用户和权限的管理
+- **系统设置**：系统参数和评价规则的设置
+
+---
+
+## 6. 数据流设计
+
+### 6.1 商户评价流程
+
+1. 评价员登录系统
+2. 选择要评价的商户
+3. 填写评价表单（根据商户类型选择含食品或不含食品表单）
+4. 提交评价
+5. 系统根据评价规则计算评分
+6. 更新商户评分和评价历史
+7. 生成评价报告
+
+### 6.2 问题检查流程
+
+1. 检查员登录系统
+2. 选择要检查的商户
+3. 记录发现的问题
+4. 设置问题严重程度和整改期限
+5. 提交问题记录
+6. 系统通知相关人员
+7. 跟踪问题整改进度
+8. 验证问题解决情况
+
+### 6.3 投诉处理流程
+
+1. 接收投诉
+2. 记录投诉信息
+3. 分配处理人员
+4. 调查投诉情况
+5. 记录商户回应
+6. 提出解决方案
+7. 实施解决方案
+8. 记录解决满意度
+9. 关闭投诉
+
+---
+
+## 7. API 设计
+
+### 7.1 商户 API
 
 - `GET /api/merchants` - 获取商户列表
 - `GET /api/merchants/:id` - 获取商户详情
-- `POST /api/merchants` - 创建新商户
-- `PUT /api/merchants/:id` - 更新商户信息
+- `POST /api/merchants` - 创建商户
+- `PUT /api/merchants/:id` - 更新商户
 - `DELETE /api/merchants/:id` - 删除商户
-- `GET /api/merchants/categories` - 获取商户类别列表
-- `GET /api/merchants/regions` - 获取区域列表
+- `GET /api/merchants/search` - 搜索商户
+- `GET /api/merchants/:id/evaluations` - 获取商户评价历史
+- `GET /api/merchants/:id/issues` - 获取商户问题记录
+- `GET /api/merchants/:id/complaints` - 获取商户投诉记录
 
-### 5.4 评价信息 API
+### 7.2 评价 API
 
-- `GET /api/evaluations` - 获取满意度评价列表
+- `GET /api/evaluations` - 获取评价列表
 - `GET /api/evaluations/:id` - 获取评价详情
-- `POST /api/evaluations` - 创建新评价
-- `PUT /api/evaluations/:id` - 更新评价信息
+- `POST /api/evaluations` - 创建评价
+- `PUT /api/evaluations/:id` - 更新评价
 - `DELETE /api/evaluations/:id` - 删除评价
-- `GET /api/merchants/:id/evaluations` - 获取特定商户的评价历史
+- `GET /api/evaluations/stats` - 获取评价统计数据
+
+### 7.3 问题 API
 
 - `GET /api/issues` - 获取问题列表
 - `GET /api/issues/:id` - 获取问题详情
-- `POST /api/issues` - 创建新问题
-- `PUT /api/issues/:id` - 更新问题信息
-- `GET /api/merchants/:id/issues` - 获取特定商户的问题历史
+- `POST /api/issues` - 创建问题
+- `PUT /api/issues/:id` - 更新问题
+- `DELETE /api/issues/:id` - 删除问题
+- `PUT /api/issues/:id/status` - 更新问题状态
+- `GET /api/issues/stats` - 获取问题统计数据
+
+### 7.4 投诉 API
 
 - `GET /api/complaints` - 获取投诉列表
 - `GET /api/complaints/:id` - 获取投诉详情
-- `POST /api/complaints` - 创建新投诉
-- `PUT /api/complaints/:id` - 更新投诉信息
-- `GET /api/merchants/:id/complaints` - 获取特定商户的投诉历史
+- `POST /api/complaints` - 创建投诉
+- `PUT /api/complaints/:id` - 更新投诉
+- `DELETE /api/complaints/:id` - 删除投诉
+- `PUT /api/complaints/:id/status` - 更新投诉状态
+- `GET /api/complaints/stats` - 获取投诉统计数据
 
-### 5.5 评价规则公式 API
+### 7.5 公式 API
 
 - `GET /api/formulas` - 获取公式列表
 - `GET /api/formulas/:id` - 获取公式详情
-- `POST /api/formulas` - 创建新公式
+- `POST /api/formulas` - 创建公式
 - `PUT /api/formulas/:id` - 更新公式
-- `POST /api/formulas/:id/activate` - 激活特定公式
-- `POST /api/formulas/:id/test` - 测试公式效果
-- `GET /api/formulas/types/:type` - 获取特定类型的公式列表
+- `DELETE /api/formulas/:id` - 删除公式
+- `PUT /api/formulas/:id/activate` - 激活公式
+- `POST /api/formulas/test` - 测试公式
 
-- `GET /api/evaluation-results` - 获取评价结果列表
-- `GET /api/evaluation-results/:id` - 获取评价结果详情
-- `POST /api/evaluation-results/calculate` - 计算新的评价结果
-- `GET /api/merchants/:id/evaluation-results` - 获取特定商户的评价结果历史
+### 7.6 用户 API
 
-## 6. 安全考虑
+- `GET /api/users` - 获取用户列表
+- `GET /api/users/:id` - 获取用户详情
+- `POST /api/users` - 创建用户
+- `PUT /api/users/:id` - 更新用户
+- `DELETE /api/users/:id` - 删除用户
+- `POST /api/auth/login` - 用户登录
+- `POST /api/auth/logout` - 用户登出
+- `POST /api/auth/refresh` - 刷新令牌
+- `PUT /api/users/:id/password` - 修改密码
+- `POST /api/auth/reset-password` - 重置密码
 
-- 密码哈希存储（已实现）
-- JWT 令牌认证（已实现）
-- API 路由保护
-- 输入验证和清洁
-- CSRF 保护
-- 数据库访问控制
-- 敏感操作的审计日志
-- 权限细粒度控制
+---
 
-## 7. 性能优化
+## 8. 数据库设计
 
-- 数据库索引优化
-- 服务端组件和客户端组件合理分配
-- 图片和静态资源优化
-- API 响应缓存
-- 分页加载大数据集
-- 评价计算的异步处理
+### 8.1 集合（Collections）
 
-## 8. 部署策略
+- `merchants` - 商户信息
+- `evaluations` - 评价记录
+- `issues` - 问题记录
+- `complaints` - 投诉记录
+- `formulas` - 评价规则公式
+- `users` - 用户信息
+- `logs` - 操作日志
 
-- Vercel 平台部署 Next.js 应用
-- MongoDB Atlas 云数据库服务
-- 环境变量管理
-- CI/CD 流程
-- 数据备份策略
+### 8.2 索引（Indexes）
 
-## 9. 后续开发计划
+- `merchants`: `name`, `category`, `status`, `rating`
+- `evaluations`: `merchantId`, `date`
+- `issues`: `merchantId`, `status`, `severity`
+- `complaints`: `merchantId`, `status`, `date`
+- `formulas`: `isActive`, `type`
+- `users`: `username`, `email`, `role`
 
-### 第一阶段：基础功能实现
-- 完成用户认证系统和权限管理
-- 实现商户基础信息管理
-- 基本 UI 界面开发
+---
 
-### 第二阶段：评价功能开发
-- 实现满意度评价、问题检查和投诉记录功能
-- 开发评价表单和数据录入界面
-- 实现基础的数据可视化
+## 9. 部署架构
 
-### 第三阶段：评价规则公式功能
-- 开发公式管理界面
-- 实现评价计算引擎
-- 开发评价结果展示和分析功能
-- 实现含食品和不含食品两种不同的评价公式
+### 9.1 开发环境
 
-### 第四阶段：高级功能
-- 报表和高级数据分析
-- 批量导入/导出
-- 通知系统
-- 移动端适配优化
-- API 集成接口
+- **本地开发**：使用 Next.js 开发服务器
+- **数据库**：本地 MongoDB 实例
+- **版本控制**：Git
 
-## 10. 前端设计规范
+### 9.2 生产环境
 
-### 10.1 设计风格
+- **前端部署**：Vercel
+- **数据库**：MongoDB Atlas
+- **静态资源**：Vercel Edge Network
+- **API 部署**：Vercel Serverless Functions
 
-系统UI设计追求简洁、时尚、专业的视觉风格，遵循以下设计原则：
-- **简洁性**：界面元素精简，减少视觉干扰
-- **一致性**：统一的设计语言和交互模式
-- **可用性**：注重用户体验和操作效率
-- **专业性**：符合商业评估系统的专业形象
+---
 
-### 10.2 色彩方案
+## 10. 安全设计
 
-- **主色调**：深蓝色(#1E40AF)，传达专业和可靠感
-- **辅助色**：浅灰(#F3F4F6)作为背景，白色(#FFFFFF)作为卡片背景
-- **强调色**：橙色(#F59E0B)，用于重要按钮和提示
-- **状态色**：
-  - 成功：绿色(#10B981)
-  - 警告：黄色(#FBBF24)
-  - 错误：红色(#EF4444)
-  - 信息：蓝色(#3B82F6)
+### 10.1 认证与授权
 
-### 10.3 排版系统
+- **JWT 认证**：使用 JSON Web Token 进行用户认证
+- **角色授权**：基于用户角色的权限控制
+- **API 保护**：使用中间件保护 API 路由
 
-- **字体**：系统默认无衬线字体，保证跨平台一致性
-- **标题层级**：
-  - H1: 28px, 700 字重
-  - H2: 24px, 700 字重
-  - H3: 20px, 600 字重
-  - H4: 18px, 600 字重
-  - H5: 16px, 600 字重
-  - H6: 14px, 600 字重
-- **正文**：16px，行高1.5，字重400
-- **小字**：14px，用于辅助信息和标签
+### 10.2 数据安全
 
-### 10.4 组件设计
-
-基于Shadcn UI组件库，实现以下核心组件：
-- **导航组件**：侧边栏导航+顶部应用栏
-- **数据展示**：表格、卡片、列表、统计卡片
-- **表单控件**：输入框、选择器、日期选择器、评分组件
-- **反馈组件**：对话框、通知、加载状态、进度指示器
-- **数据可视化**：使用Chart.js实现评分趋势图、对比图表、分布图
-
-### 10.5 响应式设计
-
-- **移动优先**：从小屏幕设计开始，逐步扩展到大屏幕
-- **断点设计**：
-  - sm: 640px
-  - md: 768px
-  - lg: 1024px
-  - xl: 1280px
-- **布局适配**：在小屏幕上转为单列布局，隐藏次要信息
-
-### 10.6 交互设计
-
-- **微动效**：按钮、卡片和表单元素添加细微的过渡效果
-- **即时反馈**：操作后立即提供视觉反馈
-- **骨架屏**：数据加载过程中显示内容轮廓
-- **渐进式表单**：复杂表单分步完成，减轻认知负担
-
-### 10.7 可访问性
-
-- 符合WCAG 2.1 AA级标准
-- 支持键盘导航
-- 保持足够的色彩对比度
-- 提供替代文本和屏幕阅读器支持
+- **密码加密**：使用 bcrypt 加密存储密码
+- **HTTPS**：使用 HTTPS 加密传输
+- **输入验证**：验证和清理所有用户输入
+- **CSRF 保护**：防止跨站请求伪造
+- **XSS 防护**：防止跨站脚本攻击
 
 ---
 
 ## 11. 测试策略
 
-### 11.1 测试类型
+### 11.1 单元测试
 
-- **单元测试**：使用Jest测试框架，测试关键组件和函数
-- **集成测试**：测试API接口和数据流
-- **端到端测试**：使用Cypress进行UI自动化测试
-- **性能测试**：评估系统在高负载下的表现
+- **工具**：Jest
+- **范围**：API 路由、工具函数、组件
 
-### 11.2 测试覆盖范围
+### 11.2 集成测试
 
-- **前端测试**：组件渲染、状态管理、用户交互
-- **后端测试**：API接口、数据验证、业务逻辑
-- **数据库测试**：查询性能、数据完整性
-- **安全测试**：认证授权、输入验证、CSRF防护
+- **工具**：Cypress
+- **范围**：页面交互、数据流、API 集成
 
-### 11.3 测试自动化
+### 11.3 端到端测试
 
-- 集成CI/CD流程中的自动化测试
-- 设置测试覆盖率目标（至少80%）
-- 关键功能的回归测试自动化
+- **工具**：Playwright
+- **范围**：完整用户流程、跨浏览器兼容性
 
-## 12. 用户体验设计
+---
 
-### 12.1 用户旅程
+## 12. 性能优化
 
-- **管理员旅程**：系统配置、用户管理、公式设计
-- **评价员旅程**：商户评价、问题记录、数据分析
-- **查看者旅程**：数据浏览、报表查看、趋势分析
+### 12.1 前端优化
 
-### 12.2 交互流程优化
+- **代码分割**：使用 Next.js 的动态导入
+- **图片优化**：使用 Next.js Image 组件
+- **缓存策略**：使用 SWR 进行数据缓存
+- **懒加载**：延迟加载非关键资源
 
-- **评价流程**：简化评分过程，减少操作步骤
-- **数据录入**：智能表单，自动保存，批量操作
-- **数据分析**：直观的图表展示，多维度筛选
+### 12.2 后端优化
 
-### 12.3 错误处理与反馈
-
-- 友好的错误提示
-- 操作成功的即时反馈
-- 引导式帮助信息
-- 上下文相关的提示
+- **数据库索引**：优化查询性能
+- **连接池**：复用数据库连接
+- **缓存**：缓存频繁访问的数据
+- **分页**：分页返回大量数据
 
 ---
 
 ## 13. 监控与日志
 
-### 13.1 系统监控
+### 13.1 监控
 
-- **性能监控**：使用Vercel Analytics监控应用性能
-- **错误跟踪**：集成Sentry进行错误捕获和分析
-- **API监控**：记录API请求响应时间和成功率
-- **资源使用**：监控服务器资源使用情况
+- **性能监控**：使用 Vercel Analytics
+- **错误监控**：使用 Sentry
+- **用户行为分析**：使用 Google Analytics
 
-### 13.2 日志管理
+### 13.2 日志
 
-- **应用日志**：记录系统关键操作和错误
-- **用户活动日志**：记录用户登录和重要操作
-- **安全日志**：记录认证尝试和权限变更
-- **数据库操作日志**：记录关键数据修改
-
-### 13.3 告警机制
-
-- **性能告警**：当响应时间超过阈值时触发
-- **错误告警**：当出现严重错误或异常时通知
-- **安全告警**：检测到可疑活动时发出警报
-- **资源告警**：当资源使用接近限制时提醒
+- **应用日志**：记录应用运行状态
+- **用户操作日志**：记录用户操作
+- **错误日志**：记录应用错误
 
 ---
 
-## 14. 国际化与本地化
+## 14. 维护计划
 
-### 14.1 多语言支持
+### 14.1 定期维护
 
-- **支持语言**：简体中文（默认）、英文
-- **翻译管理**：使用next-intl管理翻译资源
-- **动态切换**：允许用户在界面中切换语言
-- **内容翻译**：界面文本、错误消息、帮助信息的多语言支持
+- **数据库备份**：每日自动备份
+- **依赖更新**：每月检查和更新依赖
+- **安全审计**：每季度进行安全审计
 
-### 14.2 本地化配置
+### 14.2 版本更新
 
-- **日期格式**：根据语言环境显示适当的日期格式
-- **数字格式**：根据语言环境格式化数字和货币
-- **时区处理**：支持不同时区的日期时间显示
-- **区域特定内容**：根据用户区域显示相关内容
-
-### 14.3 实现策略
-
-- 使用JSON文件存储翻译键值对
-- 组件级别的翻译资源加载
-- 服务器端和客户端的一致性处理
-- 默认回退机制确保内容始终可见
+- **功能迭代**：每月发布新功能
+- **Bug 修复**：及时修复发现的 Bug
+- **性能优化**：持续优化系统性能
 
 ---
+
+## 15. 项目时间线
+
+### 15.1 开发阶段
+
+- **阶段一**：需求分析与设计（2周）
+- **阶段二**：基础架构搭建（2周）
+- **阶段三**：核心功能开发（4周）
+- **阶段四**：UI 开发与集成（3周）
+- **阶段五**：测试与优化（3周）
+
+### 15.2 部署阶段
+
+- **阶段一**：测试环境部署（1周）
+- **阶段二**：生产环境部署（1周）
+- **阶段三**：用户培训（1周）
+- **阶段四**：正式上线（1周）
+
+---
+
+## 16. 团队分工
+
+- **项目经理**：负责项目管理与协调
+- **前端开发**：负责 UI 开发与交互实现
+- **后端开发**：负责 API 开发与数据处理
+- **数据库专家**：负责数据库设计与优化
+- **UI/UX 设计师**：负责界面设计与用户体验
+- **测试工程师**：负责测试与质量保证
+- **运维工程师**：负责部署与维护
+
+---
+
+## 17. 风险管理
+
+### 17.1 技术风险
+
+- **数据库性能**：使用索引和缓存优化
+- **API 响应时间**：使用异步处理和缓存
+- **前端性能**：使用代码分割和懒加载
+
+### 17.2 项目风险
+
+- **需求变更**：采用敏捷开发方法
+- **时间延误**：设置缓冲时间
+- **资源不足**：提前规划资源需求
+
+---
+
+## 18. 结论
+
+商户评估系统将为商贸项目提供全面的商户质量管理与评估平台，通过科学的评价规则和直观的数据可视化，帮助决策者了解商户质量状况，及时发现和解决问题，提升整体服务质量。
+
+---
+
+## 附录
+
+### A. 术语表
+
+- **商户**：指在商贸项目中经营的商业实体
+- **评价**：指对商户服务质量的评估
+- **问题**：指检查中发现的需要整改的问题
+- **投诉**：指客户对商户服务的不满意见
+- **公式**：指计算商户评分的规则公式
+
+### B. 参考文献
+
+- Next.js 官方文档：https://nextjs.org/docs
+- MongoDB 官方文档：https://docs.mongodb.com
+- JWT 认证指南：https://jwt.io/introduction
+- React 最佳实践：https://reactjs.org/docs/thinking-in-react.html
