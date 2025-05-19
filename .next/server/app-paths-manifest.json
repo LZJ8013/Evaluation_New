@@ -1,16 +1,4 @@
 {
   "/_not-found/page": "app/_not-found/page.js",
-  "/favicon.ico/route": "app/favicon.ico/route.js",
-  "/api/merchants/[id]/route": "app/api/merchants/[id]/route.js",
-  "/api/merchants/route": "app/api/merchants/route.js",
-  "/api/mongodb-status/route": "app/api/mongodb-status/route.js",
-  "/api/users/login/route": "app/api/users/login/route.js",
-  "/api/users/register/route": "app/api/users/register/route.js",
-  "/api/users/route": "app/api/users/route.js",
-  "/api/users/[id]/route": "app/api/users/[id]/route.js",
-  "/mongodb-status/page": "app/mongodb-status/page.js",
-  "/login/page": "app/login/page.js",
-  "/page": "app/page.js",
-  "/register/page": "app/register/page.js",
-  "/users/page": "app/users/page.js"
+  "/page": "app/page.js"
 }
