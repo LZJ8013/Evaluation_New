@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
-import { AdminLink } from '@/components/admin-link';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -332,7 +331,6 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-[#001529] text-white overflow-hidden">
-      <AdminLink />
       {/* 顶部标题栏 */}
       <div className="relative w-full h-16 bg-[#002140] flex items-center justify-between px-6 border-b border-[#003366]">
         <div className="flex items-center">
@@ -357,6 +355,19 @@ export default function Home() {
             >
               {useNewData ? '查看历史数据' : '查看最新数据'}
             </Button>
+            <Link href="/admin">
+              <Button variant="outline" className="border-[#00FFFF] text-[#00FFFF] hover:bg-[#003366] hover:text-white font-medium">
+                <span className="flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                  管理后台
+                </span>
+              </Button>
+            </Link>
             <Link href="/login">
               <Button variant="outline" className="border-[#00FFFF] text-[#00FFFF] hover:bg-[#003366] hover:text-white font-medium">
                 登录

@@ -103,24 +103,25 @@ export default function AdminMerchantsPage() {
 
   return (
     <div className="container mx-auto py-8">
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex items-center space-x-4">
-          <Link href="/admin">
-            <Button variant="outline" size="sm">返回管理后台</Button>
-          </Link>
-          <h1 className="text-3xl font-bold">商户管理</h1>
-        </div>
-        <div className="flex space-x-2">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-bold tracking-tight">商户管理</h1>
+        <div className="flex items-center space-x-2">
           <Link href="/admin/merchants/import">
-            <Button variant="outline" className="flex items-center gap-2">
-              <UploadIcon className="h-4 w-4" />
+            <Button variant="outline">
+              <Upload className="mr-2 h-4 w-4" />
               批量导入
             </Button>
           </Link>
           <Link href="/admin/merchants/new">
-            <Button className="flex items-center gap-2">
-              <PlusIcon className="h-4 w-4" />
+            <Button>
+              <Plus className="mr-2 h-4 w-4" />
               添加商户
+            </Button>
+          </Link>
+          <Link href="/admin">
+            <Button variant="outline">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              返回管理后台
             </Button>
           </Link>
         </div>
