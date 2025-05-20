@@ -48,9 +48,9 @@ export default function MerchantsPage() {
     <div className="container mx-auto py-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">校园商户列表</h1>
-        <Button>
-          <Link href="/merchants/new">添加商户</Link>
-        </Button>
+        <Link href="/admin">
+          <Button variant="outline">管理后台</Button>
+        </Link>
       </div>
 
       <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
@@ -76,9 +76,10 @@ export default function MerchantsPage() {
                     <div className="flex justify-between items-start">
                       <div>
                         <CardTitle className="text-xl">{merchant.name}</CardTitle>
-                        {merchant.shortName && (
-                          <CardDescription className="mt-1">简称: {merchant.shortName}</CardDescription>
-                        )}
+                        <CardDescription className="mt-1">
+                          编号: {merchant.merchantId}
+                          {merchant.shortName && <span className="ml-2">简称: {merchant.shortName}</span>}
+                        </CardDescription>
                       </div>
                       <div className="px-2 py-1 bg-blue-100 text-blue-800 rounded-md text-xs">
                         {merchant.serviceType}
@@ -125,7 +126,16 @@ export default function MerchantsPage() {
                       )}
                     </div>
                   </CardContent>
-                  <CardFooter className="flex justify-end pt-2">
+                  <CardFooter className="flex justify-between pt-2">
+                    <div>
+                      {merchant.status === 'active' ? (
+                        <span className="px-2 py-1 bg-green-100 text-green-800 rounded-md text-xs">营业中</span>
+                      ) : merchant.status === 'inactive' ? (
+                        <span className="px-2 py-1 bg-red-100 text-red-800 rounded-md text-xs">已停业</span>
+                      ) : (
+                        <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-md text-xs">待审核</span>
+                      )}
+                    </div>
                     <Link href={`/merchants/${merchant._id}`}>
                       <Button variant="outline" size="sm">查看详情</Button>
                     </Link>

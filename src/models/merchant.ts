@@ -2,6 +2,7 @@
 
 export interface Merchant {
   _id?: string;
+  merchantId: string;      // 商户专用编号
   serviceType: string;     // 服务类别
   businessType: string;    // 经营项目
   name: string;            // 商户名称
@@ -23,6 +24,7 @@ export interface Merchant {
 
 // 用于创建新商户的数据接口
 export interface CreateMerchantInput {
+  merchantId?: string;     // 商户专用编号（可选，如果不提供将自动生成）
   serviceType: string;
   businessType: string;
   name: string;
@@ -40,6 +42,7 @@ export interface CreateMerchantInput {
 
 // 用于更新商户的数据接口
 export interface UpdateMerchantInput {
+  merchantId?: string;     // 商户专用编号
   serviceType?: string;
   businessType?: string;
   name?: string;

@@ -1,23 +1,26 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Merchant } from '@/models/merchant';
 
-export default function MerchantDetailPage({ params }: { params: { id: string } }) {
+export default function MerchantDetailPage() {
+  const params = useParams();
+  const id = params.id as string;
   const router = useRouter();
   const [merchant, setMerchant] = useState<Merchant | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     async function fetchMerchant() {
       try {
         setLoading(true);
-        const response = await fetch(`/api/merchants/${params.id}`);
+        const response = await fetch(`/api/merchants/${id}`);
         
         if (!response.ok) {
           if (response.status === 404) {
@@ -36,29 +39,30 @@ export default function MerchantDetailPage({ params }: { params: { id: string } 
       }
     }
     
-    if (params.id) {
+    if (id) {
       fetchMerchant();
     }
-  }, [params.id]);
+  }, [id]);
 
   const handleDelete = async () => {
-    if (!confirm('确定要删除这个商户吗？')) {
+    if (!confirm('Are you sure you want to delete this merchant?')) {
       return;
     }
-    
+
     try {
-      const response = await fetch(`/api/merchants/${params.id}`, {
+      setDeleting(true);
+      const response = await fetch(`/api/merchants/${id}`, {
         method: 'DELETE',
       });
-      
+
       if (!response.ok) {
-        throw new Error('删除商户失败');
+        throw new Error('Failed to delete merchant');
       }
-      
+
       router.push('/merchants');
-    } catch (err) {
-      alert(err instanceof Error ? err.message : '删除商户时发生错误');
-      console.error('删除商户失败:', err);
+    } catch (error) {
+      setError('Error deleting merchant');
+      setDeleting(false);
     }
   };
 
