@@ -47,7 +47,7 @@ export default function MerchantsPage() {
   return (
     <div className="container mx-auto py-8">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">校园商户列表</h1>
+        <h1 className="text-3xl font-bold">校园商户目录</h1>
         <Link href="/admin">
           <Button variant="outline">管理后台</Button>
         </Link>
