@@ -1,27 +1,17 @@
 import { Db, ObjectId } from 'mongodb';
 import { Merchant, CreateMerchantInput, UpdateMerchantInput } from '@/models/merchant';
-
-// 延迟加载服务器端模块的函数
-function getServerModules() {
-  if (typeof window !== 'undefined') {
-    throw new Error('这些函数只能在服务器端使用');
-  }
-  
-  // 仅在服务器端导入这些模块
-  // @ts-ignore - 这些模块只在服务器端使用
-  const clientPromise = require('./mongodb').default;
-  
-  return { clientPromise };
-}
+import clientPromise from './mongodb';
 
 // 获取数据库实例
 export async function getDatabase(): Promise<Db> {
   try {
-    const { clientPromise } = getServerModules();
+    if (typeof window !== 'undefined') {
+      throw new Error('getDatabase 只能在服务器端使用');
+    }
     const client = await clientPromise;
     return client.db('merchant_evaluation');
   } catch (error) {
-    console.error('getDatabase 只能在服务器端使用', error);
+    console.error('获取数据库连接失败:', error);
     throw new Error('getDatabase 只能在服务器端使用');
   }
 }
