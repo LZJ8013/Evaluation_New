@@ -47,14 +47,15 @@ export function middleware(request: NextRequest) {
 }
 
 /**
- * 配置中间件匹配的路径
+ * 中间件配置
+ * 只对需要认证的页面路由应用中间件
  */
 export const config = {
   matcher: [
     // 只对需要认证的页面路由应用中间件
     '/dashboard/:path*',
     '/profile/:path*',
-    '/merchants/:path*',
+    // 移除/merchants/:path*，使其可以公开访问
     // 排除所有API路由、静态资源、登录和注册页面
     // 注意：不要使用否定匹配模式，它可能导致意外匹配API路由
   ],
