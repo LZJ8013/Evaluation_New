@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Merchant } from '@/models/merchant';
-import { PlusIcon, UploadIcon } from '@radix-ui/react-icons';
+import { PlusIcon, UploadIcon, ArrowLeftIcon } from '@radix-ui/react-icons';
 
 export default function AdminMerchantsPage() {
   const [merchants, setMerchants] = useState<Merchant[]>([]);
@@ -108,19 +108,19 @@ export default function AdminMerchantsPage() {
         <div className="flex items-center space-x-2">
           <Link href="/admin/merchants/import">
             <Button variant="outline">
-              <Upload className="mr-2 h-4 w-4" />
+              <UploadIcon className="mr-2 h-4 w-4" />
               批量导入
             </Button>
           </Link>
           <Link href="/admin/merchants/new">
             <Button>
-              <Plus className="mr-2 h-4 w-4" />
+              <PlusIcon className="mr-2 h-4 w-4" />
               添加商户
             </Button>
           </Link>
           <Link href="/admin">
             <Button variant="outline">
-              <ArrowLeft className="mr-2 h-4 w-4" />
+              <ArrowLeftIcon className="mr-2 h-4 w-4" />
               返回管理后台
             </Button>
           </Link>

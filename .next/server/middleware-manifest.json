@@ -1,6 +1,40 @@
 {
   "version": 3,
-  "middleware": {},
+  "middleware": {
+    "/": {
+      "files": [
+        "server/edge-runtime-webpack.js",
+        "server/src/middleware.js"
+      ],
+      "name": "src/middleware",
+      "page": "/",
+      "matchers": [
+        {
+          "regexp": "^(?:\\/(_next\\/data\\/[^/]{1,}))?\\/dashboard(?:\\/((?:[^\\/#\\?]+?)(?:\\/(?:[^\\/#\\?]+?))*))?(\\.json)?[\\/#\\?]?$",
+          "originalSource": "/dashboard/:path*"
+        },
+        {
+          "regexp": "^(?:\\/(_next\\/data\\/[^/]{1,}))?\\/profile(?:\\/((?:[^\\/#\\?]+?)(?:\\/(?:[^\\/#\\?]+?))*))?(\\.json)?[\\/#\\?]?$",
+          "originalSource": "/profile/:path*"
+        },
+        {
+          "regexp": "^(?:\\/(_next\\/data\\/[^/]{1,}))?\\/merchants(?:\\/((?:[^\\/#\\?]+?)(?:\\/(?:[^\\/#\\?]+?))*))?(\\.json)?[\\/#\\?]?$",
+          "originalSource": "/merchants/:path*"
+        }
+      ],
+      "wasm": [],
+      "assets": [],
+      "env": {
+        "__NEXT_BUILD_ID": "jmsYQeI_bqWETfqoxLYjW",
+        "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY": "KrmM8mO2bOPzjCA4oaVc4OHMgtdFrzhErz8R+uZR13Q=",
+        "__NEXT_PREVIEW_MODE_ID": "270acfb639ca077bd14713f537608a62",
+        "__NEXT_PREVIEW_MODE_ENCRYPTION_KEY": "2f8173156f09724caf9f4b452288e49466d163f13968edf019e91e008ece8342",
+        "__NEXT_PREVIEW_MODE_SIGNING_KEY": "b8cf091d2efab07c22582a320bc0c65d3bebe19e5593b2494bfd5ffb068f1953"
+      }
+    }
+  },
   "functions": {},
-  "sortedMiddleware": []
+  "sortedMiddleware": [
+    "/"
+  ]
 }
