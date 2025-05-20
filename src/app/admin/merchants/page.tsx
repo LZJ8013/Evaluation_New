@@ -104,17 +104,22 @@ export default function AdminMerchantsPage() {
   return (
     <div className="container mx-auto py-8">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">商户管理</h1>
+        <div className="flex items-center space-x-4">
+          <Link href="/admin">
+            <Button variant="outline" size="sm">返回管理后台</Button>
+          </Link>
+          <h1 className="text-3xl font-bold">商户管理</h1>
+        </div>
         <div className="flex space-x-2">
           <Link href="/admin/merchants/import">
-            <Button variant="outline" className="flex items-center">
-              <UploadIcon className="mr-2 h-4 w-4" />
+            <Button variant="outline" className="flex items-center gap-2">
+              <UploadIcon className="h-4 w-4" />
               批量导入
             </Button>
           </Link>
           <Link href="/admin/merchants/new">
-            <Button className="flex items-center">
-              <PlusIcon className="mr-2 h-4 w-4" />
+            <Button className="flex items-center gap-2">
+              <PlusIcon className="h-4 w-4" />
               添加商户
             </Button>
           </Link>
@@ -137,47 +142,33 @@ export default function AdminMerchantsPage() {
       </Tabs>
 
       {loading ? (
-        <div className="text-center py-10">加载中...</div>
-      ) : filteredMerchants.length === 0 ? (
-        <div className="text-center py-10 text-gray-500">暂无商户数据</div>
+        <div className="text-center py-8">
+          <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]"></div>
+          <p className="mt-2">加载中...</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredMerchants.map(merchant => (
-            <Card key={merchant._id} className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
+            <Card key={merchant._id} className="overflow-hidden">
               <CardHeader className="pb-2">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle className="text-xl">{merchant.name}</CardTitle>
-                    {merchant.shortName && (
-                      <CardDescription className="text-sm">{merchant.shortName}</CardDescription>
-                    )}
-                  </div>
-                  <span className={`text-xs px-2 py-1 rounded-full ${statusColors[merchant.status]}`}>
-                    {statusText[merchant.status]}
-                  </span>
-                </div>
+                <CardTitle>{merchant.name}</CardTitle>
+                <CardDescription>{merchant.businessType} | {merchant.serviceType}</CardDescription>
               </CardHeader>
               <CardContent className="pb-2">
-                <div className="space-y-2 text-sm">
-                  <div className="flex items-start">
-                    <span className="font-medium w-20">服务类别:</span>
-                    <span>{merchant.serviceType}</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-500">商户编号</span>
+                    <span className="text-sm font-medium">{merchant.merchantId || '未设置'}</span>
                   </div>
-                  <div className="flex items-start">
-                    <span className="font-medium w-20">经营项目:</span>
-                    <span>{merchant.businessType}</span>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-500">联系电话</span>
+                    <span className="text-sm font-medium">{merchant.phone}</span>
                   </div>
-                  <div className="flex items-start">
-                    <span className="font-medium w-20">位置:</span>
-                    <span>{merchant.location}</span>
-                  </div>
-                  <div className="flex items-start">
-                    <span className="font-medium w-20">营业时间:</span>
-                    <span>{merchant.businessHours}</span>
-                  </div>
-                  <div className="flex items-start">
-                    <span className="font-medium w-20">联系电话:</span>
-                    <span>{merchant.phone}</span>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-500">状态</span>
+                    <span className={`text-sm font-medium px-2 py-0.5 rounded-full ${statusColors[merchant.status] || 'bg-gray-100 text-gray-800'}`}>
+                      {statusText[merchant.status] || '未知状态'}
+                    </span>
                   </div>
                 </div>
               </CardContent>
@@ -202,12 +193,6 @@ export default function AdminMerchantsPage() {
           ))}
         </div>
       )}
-
-      <div className="mt-8 text-center">
-        <Link href="/admin">
-          <Button variant="outline">返回管理后台</Button>
-        </Link>
-      </div>
     </div>
   );
 }

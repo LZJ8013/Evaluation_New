@@ -37,6 +37,15 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="hidden sm:ml-6 sm:flex sm:items-center">
+              <Link href="/">
+                <Button variant="outline" className="mr-2 flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-arrow-left">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                  </svg>
+                  返回数据大屏
+                </Button>
+              </Link>
               <Link href="/login">
                 <Button variant="outline" className="mr-2">登录</Button>
               </Link>
@@ -162,18 +171,7 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
-        {/* 返回按钮 */}
-        <div className="flex justify-center mt-8 mb-4">
-          <Link href="/">
-            <Button variant="outline" className="flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-arrow-left">
-                <line x1="19" y1="12" x2="5" y2="12"></line>
-                <polyline points="12 19 5 12 12 5"></polyline>
-              </svg>
-              返回数据大屏
-            </Button>
-          </Link>
-        </div>
+        {/* 删除底部的返回按钮 */}
       </div>
 
       {/* 页脚 */}

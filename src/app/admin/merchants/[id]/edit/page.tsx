@@ -113,7 +113,12 @@ export default function EditMerchantPage() {
   return (
     <div className="container mx-auto py-8">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">编辑商户</h1>
+        <div className="flex items-center space-x-4">
+          <Link href={`/admin/merchants/${params.id}`}>
+            <Button variant="outline" size="sm">返回商户详情</Button>
+          </Link>
+          <h1 className="text-3xl font-bold">编辑商户</h1>
+        </div>
       </div>
 
       {error && (
@@ -331,10 +336,7 @@ export default function EditMerchantPage() {
               />
             </div>
           </CardContent>
-          <CardFooter className="flex justify-between">
-            <Link href={`/admin/merchants/${params.id}`}>
-              <Button type="button" variant="outline">取消</Button>
-            </Link>
+          <CardFooter className="flex justify-end">
             <Button type="submit" disabled={submitting}>
               {submitting ? '保存中...' : '保存'}
             </Button>
