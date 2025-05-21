@@ -1,5 +1,1 @@
-{
-  "/api/merchants/route": "app/api/merchants/route.js",
-  "/merchants/page": "app/merchants/page.js",
-  "/page": "app/page.js"
-}
+{}

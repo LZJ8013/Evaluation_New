@@ -1,6 +1,6 @@
 'use client';
 
-import MerchantsListPage from './merchants-list';
+import MerchantsListPage from './campus-merchants-list';
 
 export default function MerchantsPage() {
   return <MerchantsListPage />;

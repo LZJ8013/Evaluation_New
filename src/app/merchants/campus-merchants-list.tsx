@@ -110,8 +110,8 @@ export default function MerchantsListPage() {
                 <TableCaption>校园商户目录 - 共 {filteredMerchants.length} 家商户</TableCaption>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>商户名称</TableHead>
                     <TableHead>商户编号</TableHead>
+                    <TableHead>商户名称</TableHead>
                     <TableHead>服务类别</TableHead>
                     <TableHead>经营项目</TableHead>
                     <TableHead>位置</TableHead>
@@ -124,8 +124,8 @@ export default function MerchantsListPage() {
                 <TableBody>
                   {filteredMerchants.map((merchant) => (
                     <TableRow key={merchant._id}>
-                      <TableCell className="font-medium">{merchant.name}</TableCell>
                       <TableCell>{merchant.merchantId}</TableCell>
+                      <TableCell className="font-medium">{merchant.name}</TableCell>
                       <TableCell>{merchant.serviceType}</TableCell>
                       <TableCell>{merchant.businessType}</TableCell>
                       <TableCell>{merchant.location}</TableCell>
