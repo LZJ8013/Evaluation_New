@@ -59,7 +59,7 @@ export default function MerchantDetailPage() {
         throw new Error('Failed to delete merchant');
       }
 
-      router.push('/merchants');
+      router.push('/merchants-list');
     } catch (error) {
       setError('Error deleting merchant');
       setDeleting(false);
@@ -83,7 +83,7 @@ export default function MerchantDetailPage() {
     return (
       <div className="container mx-auto py-8 text-center">
         <div className="mb-4">未找到商户信息</div>
-        <Button onClick={() => router.push('/merchants')}>返回商户列表</Button>
+        <Button onClick={() => router.push('/merchants-list')}>返回商户列表</Button>
       </div>
     );
   }
@@ -93,10 +93,10 @@ export default function MerchantDetailPage() {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">商户详情</h1>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => router.push('/merchants')}>
+          <Button variant="outline" onClick={() => router.push('/merchants-list')}>
             返回列表
           </Button>
-          <Link href={`/merchants/${params.id}/edit`}>
+          <Link href={`/merchants-list/${params.id}/edit`}>
             <Button variant="outline">编辑</Button>
           </Link>
           <Button variant="destructive" onClick={handleDelete}>删除</Button>

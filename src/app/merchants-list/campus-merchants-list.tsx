@@ -137,7 +137,7 @@ export default function MerchantsListPage() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <Link href={`/merchants/${merchant._id}`}>
+                        <Link href={`/merchants-list/${merchant._id}`}>
                           <Button variant="outline" size="sm">查看详情</Button>
                         </Link>
                       </TableCell>

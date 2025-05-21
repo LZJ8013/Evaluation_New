@@ -1,31 +1,62 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useRouter, useParams } from 'next/navigation';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CreateMerchantInput } from '@/models/merchant';
+import { Merchant, UpdateMerchantInput } from '@/models/merchant';
 
-export default function NewMerchantPage() {
+export default function EditMerchantPage() {
+  const params = useParams();
+  const id = params.id as string;
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [formData, setFormData] = useState<UpdateMerchantInput>({});
 
-  const [formData, setFormData] = useState<CreateMerchantInput>({
-    serviceType: '',
-    businessType: '',
-    name: '',
-    shortName: '',
-    location: '',
-    businessHours: '',
-    area: undefined,
-    companyName: '',
-    license: '',
-    department: '',
-    phone: '',
-    status: 'active',
-    notes: ''
-  });
+  useEffect(() => {
+    async function fetchMerchant() {
+      try {
+        setLoading(true);
+        const response = await fetch(`/api/merchants/${params.id}`);
+        
+        if (!response.ok) {
+          if (response.status === 404) {
+            throw new Error('商户不存在');
+          }
+          throw new Error('获取商户详情失败');
+        }
+        
+        const merchant: Merchant = await response.json();
+        // 将获取到的商户数据设置为表单初始值
+        setFormData({
+          serviceType: merchant.serviceType,
+          businessType: merchant.businessType,
+          name: merchant.name,
+          shortName: merchant.shortName || '',
+          location: merchant.location,
+          businessHours: merchant.businessHours,
+          area: merchant.area,
+          companyName: merchant.companyName,
+          license: merchant.license,
+          department: merchant.department || '',
+          phone: merchant.phone,
+          status: merchant.status,
+          notes: merchant.notes || ''
+        });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '未知错误');
+        console.error('获取商户详情失败:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    
+    if (params.id) {
+      fetchMerchant();
+    }
+  }, [params.id]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -37,12 +68,12 @@ export default function NewMerchantPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    setSubmitting(true);
     setError(null);
 
     try {
-      const response = await fetch('/api/merchants', {
-        method: 'POST',
+      const response = await fetch(`/api/merchants/${params.id}`, {
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -51,24 +82,37 @@ export default function NewMerchantPage() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || '创建商户失败');
+        throw new Error(errorData.error || '更新商户失败');
       }
 
-      router.push('/merchants');
+      router.push(`/merchants-list/${params.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : '未知错误');
-      console.error('创建商户失败:', err);
+      console.error('更新商户失败:', err);
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <div className="container mx-auto py-8 text-center">加载中...</div>;
+  }
+
+  if (error && !formData.name) {
+    return (
+      <div className="container mx-auto py-8 text-center">
+        <div className="text-red-500 mb-4">{error}</div>
+        <Button onClick={() => router.push('/merchants')}>返回商户列表</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto py-8">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">添加新商户</h1>
-        <Button variant="outline" onClick={() => router.push('/merchants')}>
-          返回列表
+        <h1 className="text-3xl font-bold">编辑商户</h1>
+        <Button variant="outline" onClick={() => router.push(`/merchants/${params.id}`)}>
+          返回详情
         </Button>
       </div>
 
@@ -300,12 +344,12 @@ export default function NewMerchantPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => router.push('/merchants')}
+                onClick={() => router.push(`/merchants-list/${params.id}`)}
               >
                 取消
               </Button>
-              <Button type="submit" disabled={loading}>
-                {loading ? '提交中...' : '保存'}
+              <Button type="submit" disabled={submitting}>
+                {submitting ? '保存中...' : '保存'}
               </Button>
             </div>
           </form>

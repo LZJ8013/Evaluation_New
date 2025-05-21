@@ -16,7 +16,7 @@ export default function AdminDashboard() {
                 <span className="text-blue-600 text-xl font-bold">商户评估系统</span>
               </div>
                <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
-                <Link href="/admin/admin-merchants" className="border-transparent text-gray-500 hover:border-blue-500 hover:text-blue-600 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                <Link href="/admin/merchants" className="border-transparent text-gray-500 hover:border-blue-500 hover:text-blue-600 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                   商户管理
                 </Link>
                 <Link href="/evaluations" className="border-transparent text-gray-500 hover:border-blue-500 hover:text-blue-600 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
@@ -71,7 +71,7 @@ export default function AdminDashboard() {
               <p className="text-gray-600">添加、编辑、删除商户信息，查看商户详情和评估历史。</p>
             </CardContent>
             <CardFooter>
-              <Link href="/admin/admin-merchants" className="w-full">
+              <Link href="/admin/merchants" className="w-full">
                 <Button className="w-full bg-blue-500 hover:bg-blue-600">进入商户管理</Button>
               </Link>
             </CardFooter>
