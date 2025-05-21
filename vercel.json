@@ -4,7 +4,8 @@
   "installCommand": "npm install",
   "framework": "nextjs",
   "env": {
-    "NODE_ENV": "production"
+    "NODE_ENV": "production",
+    "MONGODB_URI": "mongodb+srv://trae-evaluation:smzx62782313@evaluationcluster.zoylzwg.mongodb.net/?retryWrites=true&w=majority&appName=evaluationcluster"
   },
   "regions": ["hkg1"],
   "functions": {
