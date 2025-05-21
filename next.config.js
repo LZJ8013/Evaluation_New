@@ -1,7 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // 确保这些包在Node.js环境中运行，而不是Edge Runtime
-  serverExternalPackages: ['mongodb', 'jsonwebtoken', 'crypto'],
+  serverExternalPackages: [
+    'mongodb', 
+    'jsonwebtoken', 
+    'crypto', 
+    'mongodb-connection-string-url',
+    'bson',
+    '@mongodb-js/saslprep'
+  ],
   
   // 强制所有API路由在Node.js环境中运行
   experimental: {
