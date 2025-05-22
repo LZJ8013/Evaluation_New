@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createMerchant, getMerchantById, updateMerchant } from '@/lib/merchants';
+import { createMerchant, getMerchantById, updateMerchant, getMerchantsCollection } from '@/lib/merchants';
 import { CreateMerchantInput, UpdateMerchantInput } from '@/models/merchant';
+
+// 直接定义API路由配置，确保在Node.js环境中运行
+export const runtime = 'nodejs';
+export const preferredRegion = 'auto';
+export const dynamic = 'force-dynamic';
 
 // 处理文件上传和导入
 export async function POST(request: NextRequest) {
@@ -184,7 +189,6 @@ function parseCSVLine(line: string): string[] {
 
 // 根据商户编号查找商户
 async function getMerchantByMerchantId(merchantId: string) {
-  const { getMerchantsCollection } = await import('@/lib/merchants');
   const collection = await getMerchantsCollection();
   return collection.findOne({ merchantId });
 }

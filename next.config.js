@@ -10,6 +10,9 @@ const nextConfig = {
     '@mongodb-js/saslprep'
   ],
   
+  // 设置输出模式为独立模式，适合部署到 Vercel
+  output: 'standalone',
+  
   // 强制所有API路由在Node.js环境中运行
   experimental: {
     // 其他实验性配置

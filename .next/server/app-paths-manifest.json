@@ -1,1 +1,8 @@
-{}
+{
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/api/merchants/route": "app/api/merchants/route.js",
+  "/merchants-list/page": "app/merchants-list/page.js",
+  "/admin/page": "app/admin/page.js",
+  "/page": "app/page.js",
+  "/admin/merchants/page": "app/admin/merchants/page.js"
+}

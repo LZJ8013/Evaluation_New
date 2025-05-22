@@ -3,6 +3,7 @@ import clientPromise from '@/lib/mongodb';
 
 // 确保在Node.js环境中运行，而不是Edge Runtime
 export const runtime = 'nodejs';
+export const preferredRegion = 'auto';
 
 // 禁用缓存，确保每次请求都获取最新状态
 export const dynamic = 'force-dynamic';
@@ -15,18 +16,8 @@ export async function GET() {
   try {
     console.log('开始检查MongoDB连接状态...');
     
-    // 添加超时处理
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('MongoDB连接超时')), 10000);
-    });
-    
-    // 尝试连接MongoDB
-    const clientPromiseWithTimeout = Promise.race([
-      clientPromise,
-      timeoutPromise
-    ]) as Promise<any>;
-    
-    const client = await clientPromiseWithTimeout;
+    // 直接使用 clientPromise，不使用 Promise.race
+    const client = await clientPromise;
     console.log('MongoDB客户端连接成功');
     
     // 获取数据库信息
@@ -36,7 +27,7 @@ export async function GET() {
     
     // 获取集合列表
     const collections = await db.listCollections().toArray();
-    const collectionNames = collections.map(c => c.name);
+    const collectionNames = collections.map((c: { name: string }) => c.name);
     console.log(`数据库集合: ${collectionNames.join(', ')}`);
     
     // 返回连接状态和数据库信息

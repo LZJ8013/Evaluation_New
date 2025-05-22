@@ -9,10 +9,10 @@ export async function getDatabase(): Promise<Db> {
       throw new Error('getDatabase 只能在服务器端使用');
     }
     const client = await clientPromise;
-    return client.db('merchant_evaluation');
+    return client.db(process.env.MONGODB_DB || 'merchant_evaluation');
   } catch (error) {
     console.error('获取数据库连接失败:', error);
-    throw new Error('getDatabase 只能在服务器端使用');
+    throw new Error(`数据库连接失败: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
