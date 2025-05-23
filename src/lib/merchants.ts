@@ -23,8 +23,22 @@ export async function getMerchantsCollection() {
 
 // 获取所有商户
 export async function getAllMerchants() {
-  const collection = await getMerchantsCollection();
-  return collection.find({}).sort({ createdAt: -1 }).toArray();
+  try {
+    console.log('开始获取商户列表...');
+    console.log('MONGODB_URI:', process.env.MONGODB_URI ? '已设置' : '未设置');
+    console.log('MONGODB_DB:', process.env.MONGODB_DB);
+    
+    const collection = await getMerchantsCollection();
+    console.log('成功连接到商户集合');
+    
+    const merchants = await collection.find({}).sort({ createdAt: -1 }).toArray();
+    console.log(`成功获取 ${merchants.length} 个商户`);
+    
+    return merchants;
+  } catch (error) {
+    console.error('获取商户列表时发生错误:', error);
+    throw error;
+  }
 }
 
 // 根据ID获取商户

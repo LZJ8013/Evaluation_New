@@ -51,7 +51,14 @@ if (isClient) {
   }
   
   // 设置MongoDB客户端选项
-  const options = {};
+  const options = {
+    serverSelectionTimeoutMS: 5000, // 服务器选择超时
+    connectTimeoutMS: 10000, // 连接超时
+    socketTimeoutMS: 45000, // Socket超时
+    maxPoolSize: 10, // 连接池最大连接数
+    retryWrites: true, // 启用重试写入
+    w: 'majority' // 写入关注级别
+  };
   
   // 创建MongoDB客户端实例
   let client: any;
