@@ -1,25 +1,19 @@
 import { MongoClient } from 'mongodb';
 
-if (!process.env.MONGODB_URI) {
+if (!process.env.MONGODB_USER || !process.env.MONGODB_PASSWORD) {
+  throw new Error('请在.env.local文件中设置MONGODB_USER和MONGODB_PASSWORD环境变量');
+}
+
+// 手动构建连接字符串，替换环境变量
+const uri = process.env.MONGODB_URI
+  ? process.env.MONGODB_URI.replace('${MONGODB_USER}', process.env.MONGODB_USER)
+    .replace('${MONGODB_PASSWORD}', process.env.MONGODB_PASSWORD)
+  : '';
+
+if (!uri) {
   throw new Error('请添加MongoDB连接字符串到.env.local文件');
 }
 
-const uri = process.env.MONGODB_URI;
-// 添加更多连接选项以提高稳定性
-const options = {
-  // 增加连接超时时间
-  connectTimeoutMS: 30000,
-  // 增加socket超时时间
-  socketTimeoutMS: 45000,
-  // 启用重试写入
-  retryWrites: true,
-  // 启用自动重连
-  autoReconnect: true,
-  // 设置最大重连尝试次数
-  maxPoolSize: 10,
-  // 设置最小连接池大小
-  minPoolSize: 1,
-};
 
 let client;
 let clientPromise: Promise<MongoClient>;
@@ -56,7 +50,7 @@ if (isNextBuild) {
   clientPromise = Promise.resolve(mockClient);
 } else if (!globalWithMongo._mongoClientPromise) {
   console.log(`${process.env.NODE_ENV}环境: 创建新的MongoDB连接`);
-  client = new MongoClient(uri, options);
+  client = new MongoClient(uri);
   globalWithMongo._mongoClientPromise = client.connect()
     .then(client => {
       console.log(`${process.env.NODE_ENV}环境: MongoDB连接成功`);

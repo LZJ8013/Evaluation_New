@@ -24,8 +24,18 @@ export async function getMerchantsCollection() {
 
 // 获取所有商户
 export async function getAllMerchants() {
-  const collection = await getMerchantsCollection();
-  return collection.find({}).sort({ createdAt: -1 }).toArray();
+  try {
+    console.log('尝试获取商户集合...');
+    const collection = await getMerchantsCollection();
+    console.log('成功获取商户集合。');
+    console.log('尝试查询所有商户...');
+    const merchants = await collection.find({}).sort({ createdAt: -1 }).toArray();
+    console.log(`成功获取 ${merchants.length} 个商户。`);
+    return merchants;
+  } catch (error) {
+    console.error('getAllMerchants 内部错误:', error);
+    throw error; // 重新抛出错误以便上层捕获
+  }
 }
 
 // 根据ID获取商户

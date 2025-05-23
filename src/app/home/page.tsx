@@ -18,7 +18,7 @@ export default function HomePage() {
           </CardContent>
           <CardFooter>
             <Link href="/merchants">
-              <Button>查看商户列表</Button>
+              <Button>查看校园商户列表</Button>
             </Link>
           </CardFooter>
         </Card>

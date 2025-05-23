@@ -4,9 +4,11 @@
   "installCommand": "npm install",
   "framework": "nextjs",
   "env": {
-    "MONGODB_URI": "mongodb+srv://trae-evaluation:smzx62782313@evaluationcluster.zoylzwg.mongodb.net/?retryWrites=true&w=majority&appName=evaluationcluster",
+    "MONGODB_URI": "mongodb+srv://${MONGODB_USER}:${MONGODB_PASSWORD}@evaluationcluster.zoylzwg.mongodb.net/?retryWrites=true&w=majority&appName=evaluationcluster",
     "NODE_ENV": "production",
-    "MONGODB_DB": "merchant_evaluation"
+    "MONGODB_DB": "merchant_evaluation",
+    "MONGODB_USER": "trae-evaluation",
+    "MONGODB_PASSWORD": "smzx62782313"
   },
   "functions": {
     "src/app/api/**/*": {

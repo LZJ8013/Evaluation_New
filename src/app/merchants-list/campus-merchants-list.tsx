@@ -25,19 +25,24 @@ export default function MerchantsListPage() {
     async function fetchMerchants() {
       try {
         setLoading(true);
+        console.log('尝试从 /api/merchants 获取商户列表...');
         const response = await fetch('/api/merchants');
         
         if (!response.ok) {
-          throw new Error('获取商户列表失败');
+          const errorText = await response.text();
+          console.error('获取商户列表失败 - 响应不正常:', response.status, errorText);
+          throw new Error(`获取商户列表失败: ${response.status} ${response.statusText}`);
         }
         
         const data = await response.json();
+        console.log('成功获取商户列表:', data.length, '个商户');
         setMerchants(data);
       } catch (err) {
+        console.error('获取商户列表失败 - 捕获到错误:', err);
         setError(err instanceof Error ? err.message : '未知错误');
-        console.error('获取商户列表失败:', err);
       } finally {
         setLoading(false);
+        console.log('获取商户列表尝试完成。');
       }
     }
     

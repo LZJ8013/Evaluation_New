@@ -7,7 +7,7 @@ export function AdminLink() {
   return (
     <div className="fixed top-4 right-4 z-50">
       <Link href="/admin">
-        <Button variant="outline" className="bg-white/80 backdrop-blur-sm hover:bg-white/90 border-gray-300 shadow-md">
+        <Button className="bg-[#002140] text-[#00FFFF] border-[#003366] hover:bg-[#003366] shadow-md">
           <span className="flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
