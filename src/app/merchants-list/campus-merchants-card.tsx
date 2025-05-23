@@ -136,7 +136,7 @@ export default function MerchantsCardPage() {
                         <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-md text-xs">待审核</span>
                       )}
                     </div>
-                    <Link href={`/merchants/${merchant._id}`}>
+                    <Link href={`/merchants-list/${merchant._id}`}>
                       <Button variant="outline" size="sm">查看详情</Button>
                     </Link>
                   </CardFooter>

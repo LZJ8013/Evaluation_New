@@ -90,7 +90,7 @@ export default function MerchantsListPage() {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">校园商户目录</h1>
         <div className="flex space-x-4">
-          <Link href="/dashboard">
+          <Link href="/">
             <Button variant="outline">数据大屏</Button>
           </Link>
           <Link href="/admin">

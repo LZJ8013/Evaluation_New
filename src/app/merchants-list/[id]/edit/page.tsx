@@ -102,7 +102,7 @@ export default function EditMerchantPage() {
     return (
       <div className="container mx-auto py-8 text-center">
         <div className="text-red-500 mb-4">{error}</div>
-        <Button onClick={() => router.push('/merchants')}>返回商户列表</Button>
+        <Button onClick={() => router.push('/merchants-list')}>返回商户列表</Button>
       </div>
     );
   }
