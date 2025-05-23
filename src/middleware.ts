@@ -1,8 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-// 导入验证令牌函数
-import { verifyToken } from './lib/auth';
+// 导入验证令牌函数 - 使用jsonwebtoken直接验证，避免导入服务器端auth模块
+import jwt from 'jsonwebtoken';
 
 // 移除Edge Runtime配置，让中间件在Node.js环境中运行
+
+// JWT密钥，实际应用中应从环境变量获取
+const JWT_SECRET = process.env.JWT_SECRET || 'merchant-evaluation-jwt-secret';
+
+/**
+ * 验证JWT令牌
+ * @param token JWT令牌
+ * @returns 解码后的令牌数据或null
+ */
+function verifyToken(token: string): any {
+  try {
+    return jwt.verify(token, JWT_SECRET);
+  } catch (error) {
+    return null;
+  }
+}
 
 /**
  * 身份验证中间件
@@ -52,9 +68,10 @@ export function middleware(request: NextRequest) {
  */
 export const config = {
   matcher: [
-    // 只对需要认证的页面路由应用中间件
-    '/dashboard/:path*',
-    '/profile/:path*',
+    // 暂时注释掉所有路径，不进行认证保护
+    // '/', // 添加根路径以保护数据大屏
+    // '/dashboard/:path*',
+    // '/profile/:path*',
     // 移除/merchants/:path*，使其可以公开访问
     // 排除所有API路由、静态资源、登录和注册页面
     // 注意：不要使用否定匹配模式，它可能导致意外匹配API路由

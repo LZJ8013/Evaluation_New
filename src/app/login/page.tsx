@@ -49,7 +49,7 @@ export default function LoginPage() {
       localStorage.setItem('user', JSON.stringify(data.user));
 
       // 登录成功，重定向到用户页面
-      router.push('/users');
+      router.push('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : '登录过程中发生错误');
     } finally {

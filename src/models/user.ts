@@ -6,11 +6,15 @@ import { ObjectId } from 'mongodb';
  * - admin: 管理员，拥有所有权限
  * - manager: 经理，拥有部分管理权限
  * - user: 普通用户，拥有基本操作权限
+ * - editor: 编辑，拥有编辑权限
+ * - guest: 访客，拥有有限权限
  */
 export enum UserRole {
   ADMIN = 'admin',
   MANAGER = 'manager',
-  USER = 'user'
+  EDITOR = 'editor',
+  USER = 'user',
+  GUEST = 'guest'
 }
 
 /**
@@ -19,6 +23,7 @@ export enum UserRole {
 export interface User {
   _id?: ObjectId;
   username: string;         // 用户名
+  name?: string;            // 用户名 (可选)
   email: string;           // 电子邮件
   passwordHash: string;    // 密码哈希值
   salt: string;            // 密码盐值

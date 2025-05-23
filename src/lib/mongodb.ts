@@ -1,71 +1,68 @@
-import { MongoClient } from 'mongodb';
+// 移除server-only导入，改为使用环境检测
 
-if (!process.env.MONGODB_USER || !process.env.MONGODB_PASSWORD) {
-  throw new Error('请在.env.local文件中设置MONGODB_USER和MONGODB_PASSWORD环境变量');
+declare global {
+  var _mongoClientPromise: Promise<any>;
 }
 
-// 手动构建连接字符串，替换环境变量
-const uri = process.env.MONGODB_URI
-  ? process.env.MONGODB_URI.replace('${MONGODB_USER}', process.env.MONGODB_USER)
-    .replace('${MONGODB_PASSWORD}', process.env.MONGODB_PASSWORD)
-  : '';
-
-if (!uri) {
-  throw new Error('请添加MongoDB连接字符串到.env.local文件');
-}
-
-
-let client;
-let clientPromise: Promise<MongoClient>;
-
-// 添加调试日志
-console.log(`MongoDB连接环境: ${process.env.NODE_ENV}`);
-
-// 检查是否在构建过程中
-const isNextBuild = process.env.NEXT_PHASE === 'phase-production-build';
-
-// 使用单例模式，无论在开发环境还是生产环境
-let globalWithMongo = global as typeof globalThis & {
-  _mongoClientPromise?: Promise<MongoClient>;
+// 创建一个模拟的MongoDB客户端，用于客户端环境
+const createMockClient = () => {
+  console.warn('在客户端环境中使用了模拟的MongoDB客户端');
+  return {
+    connect: () => Promise.resolve({}),
+    db: () => ({
+      collection: () => ({
+        findOne: () => Promise.resolve(null),
+        find: () => ({
+          toArray: () => Promise.resolve([])
+        }),
+        insertOne: () => Promise.resolve({ insertedId: 'mock-id' }),
+        updateOne: () => Promise.resolve({ modifiedCount: 0 }),
+        deleteOne: () => Promise.resolve({ deletedCount: 0 })
+      }),
+      listCollections: () => ({
+        toArray: () => Promise.resolve([])
+      })
+    }),
+    close: () => Promise.resolve()
+  };
 };
 
-// 如果是构建过程，创建一个模拟的客户端
-if (isNextBuild) {
-  console.log('构建环境: 跳过MongoDB连接');
-  // 创建一个模拟的客户端，避免在构建时连接到实际的MongoDB
-  const mockClient = {
-    db: () => ({
-      databaseName: 'mock_db',
-      listCollections: () => ({ toArray: () => Promise.resolve([]) }),
-      collection: () => ({
-        find: () => ({ toArray: () => Promise.resolve([]) }),
-        findOne: () => Promise.resolve(null),
-        insertOne: () => Promise.resolve({ insertedId: 'mock_id' }),
-        updateOne: () => Promise.resolve({ modifiedCount: 1 }),
-        deleteOne: () => Promise.resolve({ deletedCount: 1 })
-      })
-    })
-  } as unknown as MongoClient;
-  
-  clientPromise = Promise.resolve(mockClient);
-} else if (!globalWithMongo._mongoClientPromise) {
-  console.log(`${process.env.NODE_ENV}环境: 创建新的MongoDB连接`);
-  client = new MongoClient(uri);
-  globalWithMongo._mongoClientPromise = client.connect()
-    .then(client => {
-      console.log(`${process.env.NODE_ENV}环境: MongoDB连接成功`);
-      return client;
-    })
-    .catch(err => {
-      console.error(`${process.env.NODE_ENV}环境: MongoDB连接失败:`, err);
-      throw err;
-    });
-  
-  clientPromise = globalWithMongo._mongoClientPromise;
+// 检查是否在客户端环境中
+const isClient = typeof window !== 'undefined';
+
+// 声明全局变量以缓存MongoDB客户端连接
+let clientPromise: Promise<any>;
+
+// 如果在客户端环境中，使用模拟客户端
+if (isClient) {
+  console.log('在客户端环境中使用模拟MongoDB客户端');
+  clientPromise = Promise.resolve(createMockClient());
 } else {
-  console.log(`${process.env.NODE_ENV}环境: 使用现有的MongoDB连接`);
-  clientPromise = globalWithMongo._mongoClientPromise;
+  // 在服务器端环境中，使用真实的MongoDB客户端
+  console.log('在服务器端环境中使用真实MongoDB客户端');
+  
+  // 动态导入MongoDB客户端，确保它只在服务器端被导入
+  const { MongoClient } = require('mongodb');
+  
+  // 获取MongoDB连接URI
+  const uri = process.env.MONGODB_URI || '';
+  if (!uri) {
+    throw new Error('请在环境变量中设置MONGODB_URI');
+  }
+  
+  // 设置MongoDB客户端选项
+  const options = {};
+  
+  // 创建MongoDB客户端实例
+  let client: any;
+  
+  if (!global._mongoClientPromise) {
+    client = new MongoClient(uri, options);
+    global._mongoClientPromise = client.connect();
+  }
+  
+  clientPromise = global._mongoClientPromise;
 }
 
-// 导出一个可以在整个应用中重用的MongoClient Promise
+// 导出MongoDB客户端连接Promise
 export default clientPromise;

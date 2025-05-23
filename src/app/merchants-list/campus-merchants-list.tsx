@@ -89,9 +89,14 @@ export default function MerchantsListPage() {
     <div className="container mx-auto py-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">校园商户目录</h1>
-        <Link href="/admin">
-          <Button variant="outline">管理后台</Button>
-        </Link>
+        <div className="flex space-x-4">
+          <Link href="/dashboard">
+            <Button variant="outline">数据大屏</Button>
+          </Link>
+          <Link href="/admin">
+            <Button variant="outline">管理后台</Button>
+          </Link>
+        </div>
       </div>
       
       <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="mb-6">
@@ -128,7 +133,7 @@ export default function MerchantsListPage() {
                 </TableHeader>
                 <TableBody>
                   {filteredMerchants.map((merchant) => (
-                    <TableRow key={merchant._id}>
+                    <TableRow key={merchant._id?.toString()}>
                       <TableCell>{merchant.merchantId}</TableCell>
                       <TableCell className="font-medium">{merchant.name}</TableCell>
                       <TableCell>{merchant.serviceType}</TableCell>
@@ -142,7 +147,7 @@ export default function MerchantsListPage() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <Link href={`/merchants-list/${merchant._id}`}>
+                        <Link href={`/merchants-list/${merchant._id?.toString()}`}>
                           <Button variant="outline" size="sm">查看详情</Button>
                         </Link>
                       </TableCell>

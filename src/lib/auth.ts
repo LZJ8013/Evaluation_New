@@ -1,159 +1,148 @@
-/**
- * 用户认证工具函数
- */
-import { User, UserRole } from '../models/user';
+import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 
-// 延迟加载服务器端模块的函数
-function getServerModules() {
-  if (typeof window !== 'undefined') {
-    throw new Error('这些函数只能在服务器端使用');
-  }
-  
-  // 仅在服务器端导入这些模块
-  // @ts-ignore - 这些模块只在服务器端使用
-  const crypto = require('crypto');
-  // @ts-ignore - 这些模块只在服务器端使用
-  const jsonwebtoken = require('jsonwebtoken');
-  // @ts-ignore - 这些模块只在服务器端使用
-  const clientPromise = require('./mongodb').default;
-  
-  // JWT密钥，实际应用中应从环境变量获取
-  const JWT_SECRET = process.env.JWT_SECRET || 'merchant-evaluation-jwt-secret';
-  
-  return { crypto, jsonwebtoken, clientPromise, JWT_SECRET };
-}
+// 检查是否在客户端环境中
+const isClient = typeof window !== 'undefined';
 
-// JWT密钥，实际应用中应从环境变量获取
-const JWT_SECRET = process.env.JWT_SECRET || 'merchant-evaluation-jwt-secret';
+// 创建一个模拟的MongoDB客户端，用于客户端环境
+const createMockClient = () => {
+  console.warn('在客户端环境中使用了模拟的MongoDB客户端');
+  return {
+    connect: () => Promise.resolve({}),
+    db: () => ({
+      collection: () => ({
+        findOne: () => Promise.resolve(null),
+        find: () => ({
+          toArray: () => Promise.resolve([])
+        }),
+        insertOne: () => Promise.resolve({ insertedId: 'mock-id' }),
+        updateOne: () => Promise.resolve({ modifiedCount: 0 }),
+        deleteOne: () => Promise.resolve({ deletedCount: 0 })
+      })
+    }),
+    close: () => Promise.resolve()
+  };
+};
+
+import { User, UserRole } from '@/models/user';
+
+// JWT密钥，应该存储在环境变量中
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
 /**
  * 生成随机盐值
- * @returns 随机生成的盐值
  */
-export function generateSalt(): string {
-  try {
-    const { crypto } = getServerModules();
-    return crypto.randomBytes(16).toString('hex');
-  } catch (error) {
-    console.warn('generateSalt 只能在服务器端使用');
-    return '';
-  }
+export function generateSalt(length = 16): string {
+  return crypto.randomBytes(Math.ceil(length / 2))
+    .toString('hex')
+    .slice(0, length);
 }
 
 /**
- * 使用PBKDF2算法哈希密码
- * @param password 原始密码
- * @param salt 盐值
- * @returns 哈希后的密码
+ * 使用盐值哈希密码
  */
 export function hashPassword(password: string, salt: string): string {
-  try {
-    const { crypto } = getServerModules();
-    return crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
-  } catch (error) {
-    console.warn('hashPassword 只能在服务器端使用');
-    return '';
-  }
+  const hash = crypto.createHmac('sha512', salt);
+  hash.update(password);
+  return hash.digest('hex');
 }
 
 /**
- * 验证密码是否正确
- * @param password 输入的密码
- * @param salt 用户的盐值
- * @param storedHash 存储的密码哈希值
- * @returns 密码是否匹配
+ * 验证密码是否匹配
  */
-export function verifyPassword(password: string, salt: string, storedHash: string): boolean {
-  const hash = hashPassword(password, salt);
-  return hash === storedHash;
+export function verifyPassword(password: string, hash: string, salt: string): boolean {
+  const passwordHash = hashPassword(password, salt);
+  return passwordHash === hash;
 }
 
 /**
  * 生成JWT令牌
- * @param user 用户对象
- * @returns JWT令牌
  */
-export function generateToken(user: Partial<User>): string {
-  try {
-    const { jsonwebtoken, JWT_SECRET } = getServerModules();
-    
-    // 不包含敏感信息
-    const payload = {
-      sub: user._id?.toString(),
-      username: user.username,
-      email: user.email,
-      role: user.role
-    };
-    
-    return jsonwebtoken.sign(payload, JWT_SECRET, { expiresIn: '24h' });
-  } catch (error) {
-    console.warn('generateToken 只能在服务器端使用');
-    return '';
+export function generateToken(user: User & { _id?: import('mongodb').ObjectId | string }): string {
+  // 确保_id存在且为字符串
+  if (!user._id) {
+    throw new Error('用户ID不能为空');
   }
+  
+  const userId = typeof user._id === 'string' ? user._id : user._id.toString();
+  const payload = {
+    sub: userId, // 确保_id是字符串
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    iat: Math.floor(Date.now() / 1000),
+    exp: Math.floor(Date.now() / 1000) + (60 * 60 * 24 * 7) // 7天过期
+  };
+  
+  return jwt.sign(payload, JWT_SECRET);
 }
 
 /**
  * 验证JWT令牌
- * @param token JWT令牌
- * @returns 解码后的令牌数据或null
  */
 export function verifyToken(token: string): any {
   try {
-    const { jsonwebtoken, JWT_SECRET } = getServerModules();
-    return jsonwebtoken.verify(token, JWT_SECRET);
+    return jwt.verify(token, JWT_SECRET);
   } catch (error) {
+    console.error('Token验证失败:', error);
     return null;
   }
 }
 
 /**
  * 检查用户是否有权限执行操作
- * @param user 用户对象
- * @param requiredRole 所需角色
- * @param requiredPermission 所需特定权限
- * @returns 是否有权限
  */
-export function hasPermission(
-  user: User, 
-  requiredRole: UserRole = UserRole.USER,
-  requiredPermission?: string
-): boolean {
-  // 管理员拥有所有权限
-  if (user.role === UserRole.ADMIN) return true;
+export function hasPermission(user: User, requiredRole: UserRole, specificPermission?: string): boolean {
+  if (!user) return false;
   
-  // 检查角色等级
-  const roleHierarchy = {
-    [UserRole.ADMIN]: 3,
-    [UserRole.MANAGER]: 2,
-    [UserRole.USER]: 1
+  // 管理员拥有所有权限
+  if (user.role === 'admin') return true;
+  
+  // 角色等级检查
+  const roleHierarchy: Record<UserRole, number> = {
+    'admin': 100,
+    'manager': 80,
+    'editor': 60,
+    'user': 40,
+    'guest': 20
   };
   
-  // 获取所需角色的等级值
-  const requiredRoleValue = roleHierarchy[requiredRole];
+  const userRoleLevel = roleHierarchy[user.role] || 0;
+  const requiredRoleLevel = roleHierarchy[requiredRole] || 0;
   
-  if (roleHierarchy[user.role] < requiredRoleValue) {
-    return false;
+  // 检查角色等级
+  if (userRoleLevel >= requiredRoleLevel) {
+    // 如果需要检查特定权限
+    if (specificPermission && user.permissions) {
+      return user.permissions.includes(specificPermission);
+    }
+    return true;
   }
   
-  // 检查特定权限
-  if (requiredPermission && user.permissions) {
-    return user.permissions.includes(requiredPermission);
-  }
-  
-  return true;
+  return false;
 }
 
 /**
  * 获取用户集合
- * @returns MongoDB用户集合
  */
 export async function getUsersCollection() {
+  // 在客户端环境中返回null
+  if (isClient) {
+    console.warn('在客户端环境中尝试访问用户集合');
+    return null;
+  }
+  
   try {
-    const { clientPromise } = getServerModules();
+    // 动态导入MongoDB客户端，确保它只在服务器端被导入
+    const clientPromise = isClient 
+      ? Promise.resolve(createMockClient())
+      : (await import('./mongodb')).default;
+    
     const client = await clientPromise;
-    return client.db(process.env.MONGODB_DB || 'merchant_evaluation').collection('users');
+    const db = client.db(process.env.MONGODB_DB || 'merchant_evaluation');
+    return db.collection('users');
   } catch (error) {
-    console.warn('getUsersCollection 只能在服务器端使用');
-    throw new Error('getUsersCollection 只能在服务器端使用');
+    console.error('获取用户集合失败:', error);
+    throw new Error('无法连接到用户数据库');
   }
 }

@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     const passwordHash = hashPassword(data.password, salt);
     
     // 创建新用户
-    const newUser: User = {
+    const newUser: User & { _id?: import('mongodb').ObjectId } = {
       username: data.username,
       email: data.email,
       passwordHash,
@@ -64,10 +64,15 @@ export async function POST(request: NextRequest) {
     
     // 保存用户到数据库
     const result = await usersCollection.insertOne(newUser);
-    
+
+    // 确保_id字段不为undefined
+    if (!newUser._id) {
+      newUser._id = result.insertedId;
+    }
+
     // 生成JWT令牌
     const token = generateToken(newUser);
-    
+
     // 返回用户信息（不包含密码相关字段）
     const { passwordHash: _, salt: __, ...userWithoutPassword } = newUser;
     

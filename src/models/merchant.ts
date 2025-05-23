@@ -1,7 +1,9 @@
 // 商户模型定义
+import { ObjectId } from 'mongodb';
 
 export interface Merchant {
-  _id?: string;
+  _id?: ObjectId;  // 修改为ObjectId类型
+  merchantNumber: string;  // 商户编号
   merchantId: string;      // 商户专用编号
   serviceType: string;     // 服务类别
   businessType: string;    // 经营项目
@@ -20,6 +22,7 @@ export interface Merchant {
   notes?: string;          // 备注信息
   createdAt: Date;         // 创建时间
   updatedAt: Date;         // 更新时间
+  evaluations?: any[];     // 评估记录
 }
 
 // 用于创建新商户的数据接口

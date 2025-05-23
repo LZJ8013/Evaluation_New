@@ -128,7 +128,7 @@ async function processCsvFile(file: File) {
             ...merchantData
           };
           
-          await updateMerchant(existingMerchant._id as string, updateData);
+          await updateMerchant(existingMerchant._id.toString(), updateData);
           results.updatedCount++;
         } else {
           // 创建新商户

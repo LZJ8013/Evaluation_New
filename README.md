@@ -30,10 +30,6 @@ bun dev
 
 在浏览器中打开 [http://localhost:3000](http://localhost:3000) 查看结果。
 
-您也可以访问以下链接检查MongoDB连接状态：
-- [http://localhost:3000/api/mongodb-status](http://localhost:3000/api/mongodb-status) - API端点，返回JSON格式的连接状态
-- [http://localhost:3000/mongodb-status](http://localhost:3000/mongodb-status) - 可视化界面，显示MongoDB连接状态
-
 您可以通过修改 `app/page.tsx` 来开始编辑页面。当您编辑文件时，页面会自动更新。
 
 本项目使用 [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) 自动优化并加载 [Geist](https://vercel.com/font)，这是 Vercel 的新字体系列。

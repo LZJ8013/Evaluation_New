@@ -17,7 +17,7 @@ export default function HomePage() {
             <p>浏览校园内所有商户的详细信息，包括服务类别、位置、营业时间等。</p>
           </CardContent>
           <CardFooter>
-            <Link href="/merchants">
+            <Link href="/merchants-list">
               <Button>查看校园商户列表</Button>
             </Link>
           </CardFooter>
@@ -32,7 +32,7 @@ export default function HomePage() {
             <p>添加新的校园商户信息，包括基本信息、位置、营业时间等详细资料。</p>
           </CardContent>
           <CardFooter>
-            <Link href="/merchants/new">
+            <Link href="/merchants-list/new">
               <Button>添加新商户</Button>
             </Link>
           </CardFooter>

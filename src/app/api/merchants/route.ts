@@ -8,8 +8,20 @@ import { getAllMerchants, createMerchant, getMerchantById, updateMerchant, delet
 import { CreateMerchantInput, UpdateMerchantInput } from '@/models/merchant';
 
 // 获取所有商户
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    // 暂时注释掉认证检查
+    // 检查认证头，确保请求经过了中间件认证
+    // const userId = request.headers.get('X-User-ID');
+    // const userRole = request.headers.get('X-User-Role');
+    // if (!userId || !userRole) {
+    //   // 如果没有认证头，返回未授权错误
+    //   return NextResponse.json(
+    //     { error: '未授权访问' },
+    //     { status: 401 }
+    //   );
+    // }
+
     const merchants = await getAllMerchants();
     return NextResponse.json(merchants);
   } catch (error) {

@@ -20,7 +20,25 @@ export default function AdminMerchantsPage() {
     async function fetchMerchants() {
       try {
         setLoading(true);
+        
+        // 暂时注释掉认证检查
+        // 获取认证令牌
+        // const token = localStorage.getItem('authToken');
+        // if (!token) {
+        //   throw new Error('请先登录');
+        // }
+        
+        // const response = await fetch('/api/merchants', {
+        //   headers: {
+        //     'Authorization': `Bearer ${token}`,
+        //   },
+        // });
+        
         const response = await fetch('/api/merchants');
+        
+        // if (response.status === 401) {
+        //   throw new Error('登录已过期，请重新登录');
+        // }
         
         if (!response.ok) {
           throw new Error('获取商户列表失败');
@@ -53,7 +71,7 @@ export default function AdminMerchantsPage() {
       }
       
       // 删除成功后刷新商户列表
-      setMerchants(merchants.filter(merchant => merchant._id !== id));
+      setMerchants(merchants.filter(merchant => merchant._id?.toString() !== id));
     } catch (err) {
       alert(err instanceof Error ? err.message : '删除商户时发生未知错误');
       console.error('删除商户失败:', err);
@@ -150,7 +168,7 @@ export default function AdminMerchantsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredMerchants.map(merchant => (
-            <Card key={merchant._id} className="overflow-hidden">
+            <Card key={merchant._id?.toString()} className="overflow-hidden">
               <CardHeader className="pb-2">
                 <CardTitle>{merchant.name}</CardTitle>
                 <CardDescription>{merchant.businessType} | {merchant.serviceType}</CardDescription>
@@ -174,17 +192,17 @@ export default function AdminMerchantsPage() {
                 </div>
               </CardContent>
               <CardFooter className="flex justify-between pt-2">
-                <Link href={`/admin/merchants/${merchant._id}`}>
+                <Link href={`/admin/merchants/${merchant._id?.toString()}`}>
                   <Button variant="outline" size="sm">查看详情</Button>
                 </Link>
                 <div className="space-x-2">
-                  <Link href={`/admin/merchants/${merchant._id}/edit`}>
+                  <Link href={`/admin/merchants/${merchant._id?.toString()}/edit`}>
                     <Button variant="outline" size="sm">编辑</Button>
                   </Link>
                   <Button 
                     variant="destructive" 
                     size="sm" 
-                    onClick={() => handleDelete(merchant._id!)}
+                    onClick={() => handleDelete(merchant._id?.toString()!)}
                   >
                     删除
                   </Button>
