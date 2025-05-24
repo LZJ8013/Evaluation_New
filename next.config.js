@@ -36,7 +36,13 @@ const nextConfig = {
   ],
   
   // Webpack配置
-  webpack: (config, { isServer }) => {
+  webpack: (config, { isServer, webpack }) => { // 添加 webpack 实例到参数
+    // 添加路径别名
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      '@': path.resolve(__dirname, 'src'),
+    };
+
     // 客户端构建时忽略这些模块
     if (!isServer) {
       // 创建一个空模块的路径
