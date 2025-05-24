@@ -4,11 +4,8 @@
   "installCommand": "npm install",
   "framework": "nextjs",
   "env": {
-    "MONGODB_URI": "mongodb+srv://trae-evaluation:smzx62782313@evaluationcluster.zoylzwg.mongodb.net/?retryWrites=true&w=majority&appName=evaluationcluster",
     "NODE_ENV": "production",
-    "MONGODB_DB": "merchant_evaluation",
-    "NEXTAUTH_URL": "https://evaluation-1tqg4sycj-lzjs-projects-13774a0f.vercel.app",
-    "NEXTAUTH_SECRET": "YOUR_NEXTAUTH_SECRET"
+    "MONGODB_DB": "merchant_evaluation"
   },
   "functions": {
     "src/app/api/**/*": {

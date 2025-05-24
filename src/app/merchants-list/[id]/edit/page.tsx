@@ -111,7 +111,7 @@ export default function EditMerchantPage() {
     <div className="container mx-auto py-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">编辑商户</h1>
-        <Button variant="outline" onClick={() => router.push(`/merchants/${params.id}`)}>
+        <Button variant="outline" onClick={() => router.push(`/merchants-list/${params.id}`)}>
           返回详情
         </Button>
       </div>

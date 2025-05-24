@@ -21,18 +21,17 @@ export async function getMerchantsCollection() {
   return db.collection<Merchant>('merchants');
 }
 
-// 获取所有商户
+/**
+ * 获取所有商户列表
+ * @returns {Promise<Merchant[]>} 返回所有商户的数组，按创建时间倒序排列
+ * @throws {Error} 当数据库操作失败时抛出错误
+ */
 export async function getAllMerchants() {
   try {
-    console.log('开始获取商户列表...');
-    console.log('MONGODB_URI:', process.env.MONGODB_URI ? '已设置' : '未设置');
-    console.log('MONGODB_DB:', process.env.MONGODB_DB);
-    
     const collection = await getMerchantsCollection();
-    console.log('成功连接到商户集合');
     
     const merchants = await collection.find({}).sort({ createdAt: -1 }).toArray();
-    console.log(`成功获取 ${merchants.length} 个商户`);
+    // 成功获取商户数据
     
     return merchants;
   } catch (error) {
@@ -42,12 +41,24 @@ export async function getAllMerchants() {
 }
 
 // 根据ID获取商户
+/**
+ * 根据ID获取单个商户信息
+ * @param {string} id - 商户的ObjectId字符串
+ * @returns {Promise<Merchant | null>} 返回商户对象，如果不存在则返回null
+ * @throws {Error} 当ID格式无效或数据库操作失败时抛出错误
+ */
 export async function getMerchantById(id: string) {
   const collection = await getMerchantsCollection();
   return collection.findOne({ _id: new ObjectId(id) });
 }
 
 // 生成商户编号
+/**
+ * 生成唯一的商户编号
+ * 格式：M + 年份后两位 + 月份 + 4位序号（如：M240100001）
+ * @returns {Promise<string>} 返回生成的商户编号
+ * @throws {Error} 当数据库操作失败时抛出错误
+ */
 async function generateMerchantNumber() {
   const collection = await getMerchantsCollection();
   
@@ -77,6 +88,12 @@ async function generateMerchantNumber() {
 }
 
 // 创建商户
+/**
+ * 创建新商户
+ * @param {CreateMerchantInput} data - 商户创建数据
+ * @returns {Promise<Merchant>} 返回创建的商户对象
+ * @throws {Error} 当数据验证失败或数据库操作失败时抛出错误
+ */
 export async function createMerchant(data: CreateMerchantInput) {
   const collection = await getMerchantsCollection();
   
@@ -101,6 +118,13 @@ export async function createMerchant(data: CreateMerchantInput) {
 }
 
 // 更新商户
+/**
+ * 更新商户信息
+ * @param {string} id - 商户的ObjectId字符串
+ * @param {UpdateMerchantInput} data - 要更新的商户数据
+ * @returns {Promise<Merchant>} 返回更新后的商户对象
+ * @throws {Error} 当商户不存在或数据库操作失败时抛出错误
+ */
 export async function updateMerchant(id: string, data: UpdateMerchantInput) {
   const collection = await getMerchantsCollection();
   
@@ -124,6 +148,12 @@ export async function updateMerchant(id: string, data: UpdateMerchantInput) {
 }
 
 // 删除商户
+/**
+ * 删除商户
+ * @param {string} id - 商户的ObjectId字符串
+ * @returns {Promise<boolean>} 删除成功返回true，失败返回false
+ * @throws {Error} 当数据库操作失败时抛出错误
+ */
 export async function deleteMerchant(id: string) {
   const collection = await getMerchantsCollection();
   const result = await collection.deleteOne({ _id: new ObjectId(id) });

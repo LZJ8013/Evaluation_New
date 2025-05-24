@@ -15,6 +15,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
+/**
+ * 校园商户列表页面组件
+ * 显示所有商户信息，支持按状态筛选（全部、活跃、非活跃）
+ * 提供查看详情和编辑功能
+ * @returns {JSX.Element} 商户列表页面
+ */
 export default function MerchantsListPage() {
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,10 +28,14 @@ export default function MerchantsListPage() {
   const [activeTab, setActiveTab] = useState('all');
 
   useEffect(() => {
+    /**
+     * 获取商户列表数据
+     * 从API获取所有商户信息并更新状态
+     */
     async function fetchMerchants() {
       try {
         setLoading(true);
-        console.log('尝试从 /api/merchants 获取商户列表...');
+        // 获取商户列表
         const response = await fetch('/api/merchants');
         
         if (!response.ok) {
@@ -35,21 +45,21 @@ export default function MerchantsListPage() {
         }
         
         const data = await response.json();
-        console.log('成功获取商户列表:', data.length, '个商户');
+        // 成功获取商户列表
         setMerchants(data);
       } catch (err) {
         console.error('获取商户列表失败 - 捕获到错误:', err);
         setError(err instanceof Error ? err.message : '未知错误');
       } finally {
         setLoading(false);
-        console.log('获取商户列表尝试完成。');
+        // 获取商户列表完成
       }
     }
     
     fetchMerchants();
   }, []);
 
-  // 按服务类别过滤商户
+  // 根据当前选中的标签页筛选商户
   const filteredMerchants = activeTab === 'all' 
     ? merchants 
     : merchants.filter(merchant => merchant.serviceType === activeTab);

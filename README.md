@@ -1,50 +1,113 @@
-# Merchant Evaluation System
+# 商户评价系统
 
-这是一个使用 [Next.js](https://nextjs.org) 和 MongoDB Atlas 构建的商户评估系统，项目使用 [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app) 引导创建。
+一个基于 Next.js 15 和 MongoDB Atlas 构建的现代化商户信息管理和评价系统。
 
-## 开始使用
+## 项目特性
 
-### 1. 连接MongoDB Atlas
+- 🚀 **现代技术栈**: Next.js 15 + React 19 + TypeScript
+- 🎨 **美观界面**: Tailwind CSS + Shadcn UI 组件库
+- 🔐 **安全认证**: NextAuth.js + JWT 令牌验证
+- 📊 **数据管理**: MongoDB Atlas 云数据库
+- 🌐 **云部署**: Vercel 平台一键部署
+- 📱 **响应式设计**: 支持桌面端和移动端
 
-在开始之前，您需要设置MongoDB Atlas连接：
+## 核心功能
 
-1. 按照 `mongodb-atlas-guide.md` 中的指南创建MongoDB Atlas账户和集群
-2. 复制 `.env.local.example` 文件为 `.env.local` 并填入您的MongoDB连接字符串
-3. 运行测试脚本验证连接：
+- **商户管理**: 商户信息的增删改查、列表展示、详情查看
+- **用户系统**: 用户注册登录、权限管理、角色分配
+- **管理后台**: 管理员专用的数据管理界面
+- **数据导入**: 支持批量导入商户数据
+- **搜索筛选**: 多条件搜索和数据筛选功能
+
+## 快速开始
+
+### 1. 环境配置
+
+复制环境变量模板并配置：
 
 ```bash
-node mongodb-connection-test.js
+cp .env.example .env.local
 ```
 
-### 2. 启动开发服务器
+编辑 `.env.local` 文件，填入必要的配置信息：
+
+```bash
+# MongoDB 数据库连接
+MONGODB_URI=your_mongodb_connection_string
+MONGODB_DB=merchant_evaluation
+
+# NextAuth 认证配置
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=your_secret_key
+
+# 环境设置
+NODE_ENV=development
+```
+
+### 2. 安装依赖
+
+```bash
+npm install
+```
+
+### 3. 启动开发服务器
 
 ```bash
 npm run dev
-# 或
-yarn dev
-# 或
-pnpm dev
-# 或
-bun dev
 ```
 
-在浏览器中打开 [http://localhost:3000](http://localhost:3000) 查看结果。
+在浏览器中访问 [http://localhost:3000](http://localhost:3000) 查看应用。
 
-您可以通过修改 `app/page.tsx` 来开始编辑页面。当您编辑文件时，页面会自动更新。
+### 4. 构建生产版本
 
-本项目使用 [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) 自动优化并加载 [Geist](https://vercel.com/font)，这是 Vercel 的新字体系列。
+```bash
+npm run build
+npm start
+```
 
-## 了解更多
+## 项目文档
 
-要了解有关 Next.js 的更多信息，请查看以下资源：
+- 📋 [架构文档](./ARCHITECTURE.md) - 详细的项目架构和技术说明
+- 🚀 [部署指南](./VERCEL_DEPLOYMENT_FINAL_FIX.md) - Vercel 部署配置和问题解决
+- 📁 [项目结构](./ARCHITECTURE.md#项目结构) - 完整的目录结构说明
 
-- [Next.js 文档](https://nextjs.org/docs) - 了解 Next.js 功能和 API。
-- [学习 Next.js](https://nextjs.org/learn) - 一个交互式 Next.js 教程。
+## 技术栈
 
-您可以查看 [Next.js GitHub 仓库](https://github.com/vercel/next.js) - 欢迎您的反馈和贡献！
+- **前端**: Next.js 15.3.1, React 19.0.0, TypeScript 5.7.2
+- **样式**: Tailwind CSS 3.4.17, Shadcn UI
+- **后端**: Next.js API Routes, MongoDB Atlas
+- **认证**: NextAuth.js, JWT
+- **部署**: Vercel
 
-## 在 Vercel 上部署
+## 开发指南
 
-部署 Next.js 应用程序的最简单方法是使用 Next.js 创建者提供的 [Vercel 平台](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme)。
+### 代码规范
 
-查看我们的 [Next.js 部署文档](https://nextjs.org/docs/app/building-your-application/deploying) 了解更多详情。
+- 使用 TypeScript 进行类型检查
+- 遵循 ESLint 代码规范
+- 使用 Prettier 格式化代码
+- 组件采用函数式组件 + Hooks
+
+### 目录结构
+
+```
+src/
+├── app/          # Next.js App Router 页面
+├── components/   # 可复用组件
+├── lib/          # 工具库和配置
+├── models/       # 数据模型
+├── types/        # TypeScript 类型定义
+└── middleware.ts # 路由中间件
+```
+
+## 贡献指南
+
+1. Fork 本仓库
+2. 创建功能分支 (`git checkout -b feature/AmazingFeature`)
+3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
+4. 推送到分支 (`git push origin feature/AmazingFeature`)
+5. 开启 Pull Request
+
+## 许可证
+
+本项目采用 MIT 许可证 - 查看 [LICENSE](LICENSE) 文件了解详情。

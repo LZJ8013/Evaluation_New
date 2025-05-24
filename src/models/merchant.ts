@@ -1,6 +1,13 @@
-// 商户模型定义
+/**
+ * 商户数据模型
+ * 定义了商户的完整数据结构，包括基本信息、评估数据和状态管理
+ */
 import { ObjectId } from 'mongodb';
 
+/**
+ * 商户接口定义
+ * 包含商户的所有基本信息和评估相关数据
+ */
 export interface Merchant {
   _id?: ObjectId;  // 修改为ObjectId类型
   merchantNumber: string;  // 商户编号
@@ -25,7 +32,10 @@ export interface Merchant {
   evaluations?: any[];     // 评估记录
 }
 
-// 用于创建新商户的数据接口
+/**
+ * 创建商户时的输入数据接口
+ * 包含创建新商户所需的必要字段，部分字段可选
+ */
 export interface CreateMerchantInput {
   merchantId?: string;     // 商户专用编号（可选，如果不提供将自动生成）
   serviceType: string;
@@ -43,7 +53,10 @@ export interface CreateMerchantInput {
   notes?: string;
 }
 
-// 用于更新商户的数据接口
+/**
+ * 更新商户时的输入数据接口
+ * 所有字段都是可选的，只更新提供的字段
+ */
 export interface UpdateMerchantInput {
   merchantId?: string;     // 商户专用编号
   serviceType?: string;

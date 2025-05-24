@@ -3,6 +3,11 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
+/**
+ * 管理后台链接组件
+ * 提供一个带有管理员图标的按钮，点击后跳转到管理后台页面
+ * @returns {JSX.Element} 管理后台链接按钮
+ */
 export function AdminLink() {
   return (
     <Link href="/admin">

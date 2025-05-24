@@ -45,8 +45,6 @@ const nextConfig = {
 
     // 客户端构建时忽略这些模块
     if (!isServer) {
-      // 创建一个空模块的路径
-      const emptyModulePath = path.resolve(__dirname, 'src/lib/empty-module.js');
       
       // 添加externals配置
       config.externals = [...(config.externals || []), 
@@ -98,13 +96,7 @@ const nextConfig = {
         'child_process': false,
       };
       
-      // 使用NormalModuleReplacementPlugin替换MongoDB相关模块
-      config.plugins.push(
-        new webpack.NormalModuleReplacementPlugin(
-          /mongodb|mongodb-client-encryption|aws4|socks|snappy|@napi-rs\/snappy-.*|kerberos|@aws-sdk\/credential-providers|bson-ext|saslprep|bson|mongodb-connection-string-url/,
-          emptyModulePath
-        )
-      );
+      // MongoDB相关模块在客户端通过fallback设为false来处理
       
       // 添加ProvidePlugin以提供全局变量
       config.plugins.push(

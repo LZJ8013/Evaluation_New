@@ -32,6 +32,11 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 /**
  * 生成随机盐值
  */
+/**
+ * 生成随机盐值用于密码加密
+ * @param {number} length - 盐值长度，默认16位
+ * @returns {string} 返回生成的盐值字符串
+ */
 export function generateSalt(length = 16): string {
   return crypto.randomBytes(Math.ceil(length / 2))
     .toString('hex')
@@ -40,6 +45,12 @@ export function generateSalt(length = 16): string {
 
 /**
  * 使用盐值哈希密码
+ */
+/**
+ * 使用盐值对密码进行哈希加密
+ * @param {string} password - 原始密码
+ * @param {string} salt - 盐值
+ * @returns {string} 返回加密后的密码哈希值
  */
 export function hashPassword(password: string, salt: string): string {
   const hash = crypto.createHmac('sha512', salt);
@@ -50,6 +61,13 @@ export function hashPassword(password: string, salt: string): string {
 /**
  * 验证密码是否匹配
  */
+/**
+ * 验证密码是否正确
+ * @param {string} password - 待验证的密码
+ * @param {string} hash - 存储的密码哈希值
+ * @param {string} salt - 盐值
+ * @returns {boolean} 密码正确返回true，否则返回false
+ */
 export function verifyPassword(password: string, hash: string, salt: string): boolean {
   const passwordHash = hashPassword(password, salt);
   return passwordHash === hash;
@@ -57,6 +75,11 @@ export function verifyPassword(password: string, hash: string, salt: string): bo
 
 /**
  * 生成JWT令牌
+ */
+/**
+ * 为用户生成JWT令牌
+ * @param {User & { _id?: ObjectId | string }} user - 用户对象
+ * @returns {string} 返回生成的JWT令牌
  */
 export function generateToken(user: User & { _id?: import('mongodb').ObjectId | string }): string {
   // 确保_id存在且为字符串
@@ -79,6 +102,12 @@ export function generateToken(user: User & { _id?: import('mongodb').ObjectId | 
 
 /**
  * 验证JWT令牌
+ */
+/**
+ * 验证JWT令牌的有效性
+ * @param {string} token - JWT令牌
+ * @returns {any} 返回解码后的令牌载荷
+ * @throws {Error} 当令牌无效或过期时抛出错误
  */
 export function verifyToken(token: string): any {
   try {

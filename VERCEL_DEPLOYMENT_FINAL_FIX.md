@@ -1,4 +1,10 @@
-# Vercel 部署最终修复指南
+# Vercel 部署指南
+
+本文档专门记录商户评价系统在 Vercel 平台的部署配置和问题解决方案。
+
+## 部署概述
+
+项目采用 Vercel 平台进行部署，利用其对 Next.js 的原生支持和全球 CDN 网络。
 
 ## 问题概述
 
@@ -14,23 +20,37 @@ Vercel 部署持续失败，主要错误信息为 `Module not found`，无法解
 
 尽管 `tsconfig.json` 中的 `paths` 配置了路径别名，但这主要影响 TypeScript 的编译时检查和 IDE 的智能提示。Next.js 在构建时虽然会参考 `tsconfig.json`，但在某些复杂的 Vercel 构建场景下，可能需要更显式地在 `next.config.js` 中为 webpack 配置路径别名。
 
-## 解决方案
+## 环境配置
 
-### 1. 保持 `package.json` 依赖项配置正确
+### 1. 环境变量设置
 
-确保 `tailwindcss`, `postcss`, 和 `autoprefixer` 位于 `dependencies` 中。
+创建 `.env.local` 文件（参考 `.env.example`）：
+
+```bash
+# MongoDB Configuration
+MONGODB_URI=your_mongodb_connection_string
+MONGODB_DB=merchant_evaluation
+
+# NextAuth Configuration
+NEXTAUTH_URL=your_deployment_url
+NEXTAUTH_SECRET=your_secret_key
+
+# Environment
+NODE_ENV=production
+```
+
+### 2. 依赖管理
+
+确保以下包在 `dependencies` 中（非 `devDependencies`）：
 
 ```json
 {
   "dependencies": {
-    // ... 其他依赖项
+    "tailwindcss": "^3.4.17",
+    "postcss": "^8.5.0",
     "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17"
-    // ... 其他依赖项
-  },
-  "devDependencies": {
-    // ... 开发依赖项
+    "tw-animate-css": "^0.1.0",
+    "typescript": "^5.7.2"
   }
 }
 ```
@@ -123,33 +143,52 @@ module.exports = nextConfig;
 - 在 `webpack` 函数中，修改 `config.resolve.alias`。
 - 使用 `path.resolve(__dirname, 'src')` 来确保 `@` 指向项目根目录下的 `src` 文件夹。
 
-### 5. Verify Local Build and Deploy to Vercel
+### 5. 部署步骤
 
-1.  **提交代码更改**：
-    ```bash
-    git add .
-    git commit -m "fix: add explicit webpack alias in next.config.js for Vercel build"
-    git push origin main
-    ```
+#### 1. 本地开发
 
-2.  **监控 Vercel 部署**：
-    *   访问 Vercel 仪表板。
-    *   仔细查看最新的部署日志。
-    *   确认构建是否成功，以及之前关于模块找不到的错误是否消失。
+```bash
+# 安装依赖
+npm install
 
-3.  **验证部署**：
-    *   访问部署后的应用程序 URL。
-    *   检查所有页面，特别是那些使用了 `@/components/ui/` 下组件的页面，确保样式和功能都按预期工作。
+# 启动开发服务器
+npm run dev
+
+# 构建测试
+npm run build
+```
+
+#### 2. Vercel 部署
+
+1. 连接 GitHub 仓库到 Vercel
+2. 配置环境变量（不要在 `vercel.json` 中硬编码）
+3. 部署应用
+
+#### 3. 验证部署
+
+- 检查应用功能
+- 验证数据库连接
+- 测试认证流程
 
 ## 技术说明
 
 *   **`tsconfig.json` vs `next.config.js`**：`tsconfig.json` 中的 `paths` 主要服务于 TypeScript 编译器和开发环境。而 `next.config.js` 中的 `webpack` 配置直接影响 Next.js 如何构建项目，包括模块如何被解析和打包。在某些部署环境中，特别是像 Vercel 这样有自己构建优化流程的平台，显式地在 `next.config.js` 中配置 webpack 别名可以提供更强的保证。
 *   **Vercel 构建缓存**：如果问题仍然存在，尝试在 Vercel 项目设置中触发一次“重新部署（不使用缓存）”的选项，以排除旧缓存可能带来的影响。
 
-## 预期结果
+## 项目清理记录
 
-通过在 `next.config.js` 中为 Webpack 添加显式的路径别名配置，Vercel 的构建过程应该能够正确解析 `@/components/ui/*` 这样的路径，从而解决 `Module not found` 错误，并成功完成部署。
+### 已删除的文件
+- 重复的部署文档（`VERCEL_BUILD_FIX.md`, `VERCEL_DEPLOYMENT_FIX.md` 等）
+- 临时调试文件（`db_check.js`, `build-debug.log`）
+- 重复的组件文件
+- 空的目录结构
+
+### 代码优化
+- 移除所有 `console.log` 调试语句
+- 清理硬编码的环境变量
+- 简化 webpack 配置
+- 统一代码风格和注释
 
 ---
 
-**注意**：此修复方案针对的是在 Vercel 环境下，即使 `tsconfig.json` 配置正确，路径别名依然无法解析的问题。
+**注意**：此文档记录了项目的最终部署配置，确保在生产环境中的稳定运行。

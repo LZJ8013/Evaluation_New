@@ -35,11 +35,11 @@ let clientPromise: Promise<any>;
 
 // 如果在客户端环境中，使用模拟客户端
 if (isClient) {
-  console.log('在客户端环境中使用模拟MongoDB客户端');
+  // 客户端环境使用模拟客户端
   clientPromise = Promise.resolve(createMockClient());
 } else {
   // 在服务器端环境中，使用真实的MongoDB客户端
-  console.log('在服务器端环境中使用真实MongoDB客户端');
+  // 服务器端环境使用真实客户端
   
   // 动态导入MongoDB客户端，确保它只在服务器端被导入
   const { MongoClient } = require('mongodb');
