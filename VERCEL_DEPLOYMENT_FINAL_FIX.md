@@ -10,7 +10,7 @@ Vercel 部署持续失败，主要错误信息为 `Module not found`，无法解
 
 ## 根本原因分析
 
-经过多次排查，本地配置（`tsconfig.json` 路径别名、文件存在性及大小写、`package.json` 依赖项）均正确无误，本地构建 (`npm run build`) 也能够成功。这表明问题可能出在 Vercel 的构建环境如何处理或覆盖 Next.js 的 webpack 配置，特别是路径别名解析。
+经过多次排查，本地配置（`tsconfig.json` 路径别名、文件存在性及大小写、`package.json` 依赖项）均正确无误，After applying these changes (moving `tailwindcss`, `postcss`, `autoprefixer` and `tw-animate-css` to `dependencies`, and configuring webpack aliases), the local build should succeed.这表明问题可能出在 Vercel 的构建环境如何处理或覆盖 Next.js 的 webpack 配置，特别是路径别名解析。
 
 尽管 `tsconfig.json` 中的 `paths` 配置了路径别名，但这主要影响 TypeScript 的编译时检查和 IDE 的智能提示。Next.js 在构建时虽然会参考 `tsconfig.json`，但在某些复杂的 Vercel 构建场景下，可能需要更显式地在 `next.config.js` 中为 webpack 配置路径别名。
 
@@ -35,7 +35,33 @@ Vercel 部署持续失败，主要错误信息为 `Module not found`，无法解
 }
 ```
 
-### 2. 在 `next.config.js` 中显式配置 Webpack 别名
+### 2. Ensure `tw-animate-css` is in `dependencies`
+
+- **Problem**: The Vercel build log showed `Module not found: Can't resolve 'tw-animate-css'`.
+- **Root Cause**: The `tw-animate-css` package was listed in `devDependencies` in `package.json`. Vercel's production build process typically only installs packages listed in `dependencies`.
+- **Solution**: Moved `tw-animate-css` from `devDependencies` to `dependencies` in `package.json`.
+
+```diff
+--- a/package.json
++++ b/package.json
+@@ -41,5 +41,6 @@
+       "autoprefixer": "^10.4.20",
+       "postcss": "^8.4.49",
+-      "tailwindcss": "^3.4.17"
++      "tailwindcss": "^3.4.17",
++      "tw-animate-css": "^1.3.0"
+     },
+     "devDependencies": {
+@@ -48,5 +49,4 @@
+       "@types/react-dom": "^19",
+       "dotenv": "^16.5.0",
+-      "tw-animate-css": "^1.3.0",
+       "typescript": "^5"
+     }
+ 
+```
+
+### 3. Explicitly Configure Webpack Aliases in `next.config.js`
 
 为了确保 Vercel 构建过程中的 Webpack 能够正确解析 `@/*` 路径别名，我们需要在 `next.config.js` 文件中进行显式配置。
 
@@ -70,7 +96,7 @@ module.exports = nextConfig;
 - 在 `webpack` 函数中，修改 `config.resolve.alias`。
 - 使用 `path.resolve(__dirname, 'src')` 来确保 `@` 指向项目根目录下的 `src` 文件夹。
 
-## 部署步骤
+### 4. Verify Local Build and Deploy to Vercel
 
 1.  **提交代码更改**：
     ```bash
