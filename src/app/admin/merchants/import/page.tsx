@@ -5,13 +5,37 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Upload, Download, FileText, AlertTriangle } from 'lucide-react';
+
+// 重复数据类型定义
+interface DuplicateData {
+  rowIndex: number;
+  newData: any;
+  existingMerchant: any;
+  conflictFields: string[];
+}
+
+interface ImportResult {
+  importedCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  duplicates?: DuplicateData[];
+  errors: string[];
+}
 
 export default function ImportMerchantsPage() {
   const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [duplicates, setDuplicates] = useState<DuplicateData[]>([]);
+  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
+  const [duplicateActions, setDuplicateActions] = useState<string[]>([]);
   const [preview, setPreview] = useState<any[]>([]);
   const router = useRouter();
 
@@ -24,16 +48,71 @@ export default function ImportMerchantsPage() {
         'application/vnd.ms-excel',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       ].includes(selectedFile.type)) {
-        setError('请上传CSV或Excel文件');
+        setMessage({ type: 'error', text: '请上传CSV或Excel文件' });
         setFile(null);
         return;
       }
       
       setFile(selectedFile);
-      setError(null);
-      setSuccess(null);
+      setMessage(null);
       previewFile(selectedFile);
     }
+  };
+
+  // 处理重复数据确认
+  const handleDuplicateConfirm = async () => {
+    setIsLoading(true);
+    
+    try {
+      const response = await fetch('/api/merchants/import/confirm', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          duplicates,
+          actions: duplicateActions,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || '处理重复数据失败');
+      }
+
+      setMessage({
+        type: 'success',
+        text: `处理完成！导入 ${result.results.importedCount} 个商户，更新 ${result.results.updatedCount} 个商户，跳过 ${result.results.skippedCount} 个商户${result.results.errors?.length ? `，${result.results.errors.length} 个错误` : ''}`
+      });
+      
+      // 关闭对话框并清空数据
+      setShowDuplicateDialog(false);
+      setDuplicates([]);
+      setFile(null);
+      setPreview([]);
+      
+      // 3秒后跳转到商户列表
+      setTimeout(() => {
+        router.push('/admin/merchants');
+      }, 3000);
+      
+    } catch (error) {
+      console.error('处理重复数据失败:', error);
+      setMessage({
+        type: 'error',
+        text: error instanceof Error ? error.message : '处理重复数据失败'
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 更新重复数据处理动作
+  const updateDuplicateAction = (index: number, action: string) => {
+    const newActions = [...duplicateActions];
+    newActions[index] = action;
+    setDuplicateActions(newActions);
   };
 
   const previewFile = async (file: File) => {
@@ -68,40 +147,61 @@ export default function ImportMerchantsPage() {
     e.preventDefault();
     
     if (!file) {
-      setError('请选择要上传的文件');
+      setMessage({ type: 'error', text: '请选择要导入的CSV文件' });
       return;
     }
-    
+
+    setIsLoading(true);
+    setMessage(null);
+
     try {
-      setUploading(true);
-      setError(null);
-      
       const formData = new FormData();
       formData.append('file', file);
-      
+
       const response = await fetch('/api/merchants/import', {
         method: 'POST',
         body: formData,
       });
-      
+
+      const result: ImportResult = await response.json();
+
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || '导入失败');
+        throw new Error(result.errors?.[0] || '导入失败');
+      }
+
+      // 检查是否有重复数据需要处理
+      if (result.duplicates && result.duplicates.length > 0) {
+        setDuplicates(result.duplicates);
+        setDuplicateActions(new Array(result.duplicates.length).fill('skip'));
+        setShowDuplicateDialog(true);
+        setMessage({
+          type: 'error',
+          text: `发现 ${result.duplicates.length} 条重复数据，请选择处理方式`
+        });
+      } else {
+        setMessage({
+          type: 'success',
+          text: `导入成功！共导入 ${result.importedCount} 个商户，更新 ${result.updatedCount} 个商户${result.errors?.length ? `，${result.errors.length} 个错误` : ''}`
+        });
+        
+        // 清空文件选择
+        setFile(null);
+        setPreview([]);
+        
+        // 3秒后跳转到商户列表
+        setTimeout(() => {
+          router.push('/admin/merchants');
+        }, 3000);
       }
       
-      const result = await response.json();
-      setSuccess(`成功导入 ${result.importedCount} 条商户记录`);
-      setFile(null);
-      setPreview([]);
-      
-      // 清除文件输入
-      const fileInput = document.getElementById('file-upload') as HTMLInputElement;
-      if (fileInput) fileInput.value = '';
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '导入商户时发生未知错误');
-      console.error('导入商户失败:', err);
+    } catch (error) {
+      console.error('导入失败:', error);
+      setMessage({
+        type: 'error',
+        text: error instanceof Error ? error.message : '导入失败，请检查文件格式'
+      });
     } finally {
-      setUploading(false);
+      setIsLoading(false);
     }
   };
 
@@ -116,17 +216,10 @@ export default function ImportMerchantsPage() {
         </div>
       </div>
 
-      {error && (
-        <Alert variant="destructive" className="mb-6">
-          <AlertTitle>错误</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
-      {success && (
-        <Alert className="mb-6 bg-green-50 text-green-800 border-green-200">
-          <AlertTitle>成功</AlertTitle>
-          <AlertDescription>{success}</AlertDescription>
+      {message && (
+        <Alert variant={message.type === 'error' ? 'destructive' : 'default'} className={`mb-6 ${message.type === 'success' ? 'bg-green-50 text-green-800 border-green-200' : ''}`}>
+          <AlertTitle>{message.type === 'error' ? '错误' : '成功'}</AlertTitle>
+          <AlertDescription>{message.text}</AlertDescription>
         </Alert>
       )}
 
@@ -215,12 +308,86 @@ export default function ImportMerchantsPage() {
             )}
           </CardContent>
           <CardFooter className="flex justify-end">
-            <Button type="submit" disabled={uploading || !file}>
-              {uploading ? '导入中...' : '开始导入'}
+            <Button type="submit" disabled={isLoading || !file}>
+              {isLoading ? '导入中...' : '开始导入'}
             </Button>
           </CardFooter>
         </form>
       </Card>
+
+      {/* 重复数据确认对话框 */}
+      <Dialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-yellow-500" />
+              发现重复数据
+            </DialogTitle>
+            <DialogDescription>
+              系统检测到以下数据可能与现有商户重复，请选择处理方式：
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>行号</TableHead>
+                  <TableHead>商户名称</TableHead>
+                  <TableHead>位置</TableHead>
+                  <TableHead>冲突字段</TableHead>
+                  <TableHead>处理方式</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {duplicates.map((duplicate, index) => (
+                  <TableRow key={index}>
+                    <TableCell>{duplicate.rowIndex}</TableCell>
+                    <TableCell>{duplicate.newData.name}</TableCell>
+                    <TableCell>{duplicate.newData.location}</TableCell>
+                    <TableCell>
+                      <div className="text-sm text-gray-600">
+                        {duplicate.conflictFields?.join(', ') || '名称或位置重复'}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={duplicateActions[index]}
+                        onValueChange={(value) => updateDuplicateAction(index, value)}
+                      >
+                        <SelectTrigger className="w-32">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="skip">跳过</SelectItem>
+                          <SelectItem value="replace">替换</SelectItem>
+                          <SelectItem value="create_new">创建新记录</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowDuplicateDialog(false)}
+              disabled={isLoading}
+            >
+              取消
+            </Button>
+            <Button
+              onClick={handleDuplicateConfirm}
+              disabled={isLoading}
+            >
+              {isLoading ? '处理中...' : '确认处理'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="mt-8">
         <h2 className="text-xl font-semibold mb-4">批量导入说明</h2>
@@ -228,7 +395,8 @@ export default function ImportMerchantsPage() {
           <ul className="list-disc list-inside space-y-2">
             <li>请确保您的数据文件格式正确，列名与系统要求一致</li>
             <li>导入过程中，系统会验证每条记录的必填字段</li>
-            <li>如果商户编号已存在，系统将更新该商户信息</li>
+            <li>如果发现重复数据，系统会提示您选择处理方式</li>
+            <li>支持自动识别常见的字段名称变体</li>
             <li>导入完成后，您可以在商户列表中查看所有导入的商户</li>
             <li>建议在导入大量数据前先测试少量数据</li>
           </ul>

@@ -1,0 +1,182 @@
+import { ObjectId } from 'mongodb';
+
+// 评价批次信息
+export interface EvaluationBatch {
+  _id?: ObjectId;
+  batchId: string; // 批次编号，如 "2025-spring"
+  name: string; // 批次名称，如 "2025年春季学期"
+  year: number; // 年份
+  semester: 'spring' | 'autumn'; // 学期：春季或秋季
+  status: 'active' | 'completed' | 'draft'; // 状态：进行中、已完成、草稿
+  startDate: Date; // 评价开始时间
+  endDate?: Date; // 评价结束时间
+  description?: string; // 批次描述
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// 主评价数据（企业实力、硬件设施、运营情况）
+export interface MainEvaluation {
+  _id?: ObjectId;
+  batchId: string; // 关联评价批次
+  merchantId: string; // 关联商户编号
+  merchantName: string; // 商户名称（冗余字段，便于查询）
+  
+  // 企业实力评价
+  enterpriseStrength: {
+    score: number; // 得分
+    maxScore: number; // 满分
+    details: {
+      qualification: number; // 资质情况
+      management: number; // 管理水平
+      reputation: number; // 信誉状况
+      [key: string]: number; // 其他细项
+    };
+    notes?: string; // 备注
+  };
+  
+  // 硬件设施评价
+  hardwareFacilities: {
+    score: number;
+    maxScore: number;
+    details: {
+      equipment: number; // 设备设施
+      environment: number; // 环境卫生
+      safety: number; // 安全设施
+      [key: string]: number;
+    };
+    notes?: string;
+  };
+  
+  // 运营情况评价
+  operationStatus: {
+    score: number;
+    maxScore: number;
+    details: {
+      service: number; // 服务质量
+      compliance: number; // 规范经营
+      efficiency: number; // 运营效率
+      [key: string]: number;
+    };
+    notes?: string;
+  };
+  
+  // 总分
+  totalScore: number;
+  maxTotalScore: number;
+  
+  // 评价等级
+  grade: 'A' | 'B' | 'C' | 'D';
+  
+  // 评价人员
+  evaluator: string;
+  evaluatedAt: Date;
+  
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// 升降级记录
+export interface UpgradeDowngradeRecord {
+  _id?: ObjectId;
+  batchId: string; // 关联评价批次
+  merchantId: string; // 关联商户编号
+  merchantName: string; // 商户名称
+  
+  type: 'upgrade' | 'downgrade'; // 升级或降级
+  category: string; // 升降级类别
+  reason: string; // 升降级原因
+  description: string; // 详细描述
+  
+  // 分值影响
+  scoreImpact: number; // 分值变化（正数为加分，负数为扣分）
+  
+  // 审核状态
+  status: 'pending' | 'approved' | 'rejected';
+  
+  // 审核信息
+  reviewer?: string; // 审核人
+  reviewedAt?: Date; // 审核时间
+  reviewNotes?: string; // 审核备注
+  
+  // 记录人员
+  recorder: string; // 记录人
+  recordedAt: Date; // 记录时间
+  
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// 创建主评价数据的输入类型
+export interface CreateMainEvaluationInput {
+  batchId: string;
+  merchantId: string;
+  merchantName: string;
+  enterpriseStrength: MainEvaluation['enterpriseStrength'];
+  hardwareFacilities: MainEvaluation['hardwareFacilities'];
+  operationStatus: MainEvaluation['operationStatus'];
+  totalScore: number;
+  maxTotalScore: number;
+  grade: 'A' | 'B' | 'C' | 'D';
+  evaluator: string;
+  evaluatedAt: Date;
+}
+
+// 更新主评价数据的输入类型
+export interface UpdateMainEvaluationInput {
+  enterpriseStrength?: MainEvaluation['enterpriseStrength'];
+  hardwareFacilities?: MainEvaluation['hardwareFacilities'];
+  operationStatus?: MainEvaluation['operationStatus'];
+  totalScore?: number;
+  maxTotalScore?: number;
+  grade?: 'A' | 'B' | 'C' | 'D';
+  evaluator?: string;
+  evaluatedAt?: Date;
+}
+
+// 创建升降级记录的输入类型
+export interface CreateUpgradeDowngradeInput {
+  batchId: string;
+  merchantId: string;
+  merchantName: string;
+  type: 'upgrade' | 'downgrade';
+  category: string;
+  reason: string;
+  description: string;
+  scoreImpact: number;
+  recorder: string;
+  recordedAt: Date;
+}
+
+// 更新升降级记录的输入类型
+export interface UpdateUpgradeDowngradeInput {
+  type?: 'upgrade' | 'downgrade';
+  category?: string;
+  reason?: string;
+  description?: string;
+  scoreImpact?: number;
+  status?: 'pending' | 'approved' | 'rejected';
+  reviewer?: string;
+  reviewedAt?: Date;
+  reviewNotes?: string;
+}
+
+// 创建评价批次的输入类型
+export interface CreateEvaluationBatchInput {
+  batchId: string;
+  name: string;
+  year: number;
+  semester: 'spring' | 'autumn';
+  startDate: Date;
+  endDate?: Date;
+  description?: string;
+}
+
+// 更新评价批次的输入类型
+export interface UpdateEvaluationBatchInput {
+  name?: string;
+  status?: 'active' | 'completed' | 'draft';
+  startDate?: Date;
+  endDate?: Date;
+  description?: string;
+}
