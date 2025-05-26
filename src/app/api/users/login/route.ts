@@ -26,6 +26,12 @@ export async function POST(request: NextRequest) {
     
     // 获取用户集合
     const usersCollection = await getUsersCollection();
+    if (!usersCollection) { // Add null check
+      return NextResponse.json(
+        { error: '无法连接到用户数据库' },
+        { status: 500 }
+      );
+    }
     
     // 查找用户
     const user = await usersCollection.findOne({ email: data.email });

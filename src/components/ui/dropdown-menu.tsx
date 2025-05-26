@@ -5,7 +5,8 @@ import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface DropdownMenuProps {
-  children: React.ReactNode
+  children: React.ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }
 
 interface DropdownMenuTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -24,18 +25,26 @@ interface DropdownMenuItemProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const DropdownMenuContext = React.createContext<{
-  open: boolean
-  setOpen: (open: boolean) => void
-}>({ open: false, setOpen: () => {} })
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  handleOpenChange: (open: boolean) => void;
+}>({ open: false, setOpen: () => {}, handleOpenChange: () => {} });
 
-const DropdownMenu: React.FC<DropdownMenuProps> = ({ children }) => {
+const DropdownMenu: React.FC<DropdownMenuProps> = ({ children, onOpenChange }) => {
   const [open, setOpen] = React.useState(false)
+
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen);
+    if (onOpenChange) {
+      onOpenChange(newOpen);
+    }
+  };
   
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Element
       if (!target.closest('[data-dropdown-menu]')) {
-        setOpen(false)
+        handleOpenChange(false);
       }
     }
     
@@ -46,7 +55,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ children }) => {
   }, [open])
   
   return (
-    <DropdownMenuContext.Provider value={{ open, setOpen }}>
+    <DropdownMenuContext.Provider value={{ open, setOpen, handleOpenChange }}>
       <div className="relative" data-dropdown-menu>
         {children}
       </div>
@@ -56,11 +65,11 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ children }) => {
 
 const DropdownMenuTrigger = React.forwardRef<HTMLButtonElement, DropdownMenuTriggerProps>(
   ({ className, children, asChild, ...props }, ref) => {
-    const { open, setOpen } = React.useContext(DropdownMenuContext)
+    const { open, handleOpenChange } = React.useContext(DropdownMenuContext)
     
     if (asChild) {
       return React.cloneElement(children as React.ReactElement, {
-        onClick: () => setOpen(!open),
+        onClick: () => handleOpenChange(!open),
         ...props
       })
     }
@@ -72,7 +81,7 @@ const DropdownMenuTrigger = React.forwardRef<HTMLButtonElement, DropdownMenuTrig
           "flex items-center justify-center px-3 py-2 text-sm font-medium transition-colors hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500",
           className
         )}
-        onClick={() => setOpen(!open)}
+        onClick={() => handleOpenChange(!open)}
         {...props}
       >
         {children}
@@ -107,7 +116,7 @@ DropdownMenuContent.displayName = "DropdownMenuContent"
 
 const DropdownMenuItem = React.forwardRef<HTMLDivElement, DropdownMenuItemProps>(
   ({ className, inset, children, asChild, ...props }, ref) => {
-    const { setOpen } = React.useContext(DropdownMenuContext)
+    const { handleOpenChange } = React.useContext(DropdownMenuContext)
     
     if (asChild) {
       const child = children as React.ReactElement
@@ -119,7 +128,7 @@ const DropdownMenuItem = React.forwardRef<HTMLDivElement, DropdownMenuItemProps>
           (child.props as any)?.className
         ),
         onClick: (e: React.MouseEvent) => {
-          setOpen(false)
+          handleOpenChange(false);
           if ((child.props as any)?.onClick) {
             (child.props as any).onClick(e)
           }
@@ -135,8 +144,8 @@ const DropdownMenuItem = React.forwardRef<HTMLDivElement, DropdownMenuItemProps>
           "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-gray-100 focus:bg-gray-100",
           inset && "pl-8",
           className
-        )}
-        onClick={() => setOpen(false)}
+      )}
+      onClick={() => handleOpenChange(false)}
         {...props}
       >
         {children}

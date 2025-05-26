@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { AdminNav } from '@/components/admin-nav';
+import AdminNav from '@/components/admin-nav';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 

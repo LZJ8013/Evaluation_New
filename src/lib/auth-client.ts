@@ -48,23 +48,22 @@ export function hasPermission(
 
 /**
  * 解析JWT令牌（客户端版本，仅用于UI显示）
- * 注意：这不是安全的验证，仅用于UI展示
+ * 注意：这个函数不验证令牌的有效性，仅用于解析令牌内容
  * @param token JWT令牌
- * @returns 解码后的令牌数据或null
+ * @returns 解析后的用户信息或null
  */
-export function parseToken(token: string): any {
+export function parseTokenClient(token: string): any {
   try {
-    // 简单解析JWT令牌（不验证签名）
+    // 简单的JWT解析，不验证签名（仅用于客户端显示）
     const base64Url = token.split('.')[1];
     const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
-      atob(base64).split('').map(function(c) {
-        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-      }).join('')
-    );
+    const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+    }).join(''));
+    
     return JSON.parse(jsonPayload);
   } catch (error) {
-    console.error('解析令牌失败:', error);
+    // 解析令牌失败
     return null;
   }
 }

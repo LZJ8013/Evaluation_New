@@ -1,12 +1,13 @@
 import 'server-only';
-import { ObjectId, Db } from 'mongodb';
+import { connectToDatabase } from './mongodb';
 import clientPromise from './mongodb';
+import { ObjectId, Db } from 'mongodb';
 import { CreateMerchantInput, Merchant, UpdateMerchantInput } from '@/models/merchant';
 
-// 强制检查客户端环境
+// 检查是否在客户端环境
 if (typeof window !== 'undefined') {
-  console.error('商户模块被客户端导入，这是不允许的');
-  throw new Error('商户模块只能在服务器端使用');
+  // 商户模块被客户端导入，这是不允许的
+  throw new Error('Merchants module should not be imported on client side');
 }
 
 // 获取数据库实例
@@ -26,17 +27,18 @@ export async function getMerchantsCollection() {
  * @returns {Promise<Merchant[]>} 返回所有商户的数组，按创建时间倒序排列
  * @throws {Error} 当数据库操作失败时抛出错误
  */
-export async function getAllMerchants() {
+export async function getAllMerchants(): Promise<Merchant[]> {
   try {
-    const collection = await getMerchantsCollection();
+    const { db } = await connectToDatabase();
+    const collection = db.collection<Merchant>('merchants');
     
+    // 获取所有商户，按创建时间倒序排列
     const merchants = await collection.find({}).sort({ createdAt: -1 }).toArray();
-    // 成功获取商户数据
     
     return merchants;
   } catch (error) {
-    console.error('获取商户列表时发生错误:', error);
-    throw error;
+    // 获取商户列表时发生错误
+    throw new Error('Failed to fetch merchants');
   }
 }
 

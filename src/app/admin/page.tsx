@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { AdminNav } from '@/components/admin-nav';
+import AdminNav from '@/components/admin-nav';
 
 export default function AdminDashboard() {
   return (
@@ -16,7 +16,7 @@ export default function AdminDashboard() {
         <h1 className="text-3xl font-bold text-gray-900 mb-6">管理后台</h1>
         
         {/* 最常用功能卡片 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 max-w-4xl mx-auto">
           <Card className="bg-white shadow-md hover:shadow-lg transition-shadow duration-300">
             <CardHeader>
               <CardTitle className="text-blue-600">商户管理</CardTitle>
@@ -43,21 +43,6 @@ export default function AdminDashboard() {
             <CardFooter>
               <Link href="/admin/evaluations" className="w-full">
                 <Button className="w-full bg-blue-500 hover:bg-blue-600">进入评价管理</Button>
-              </Link>
-            </CardFooter>
-          </Card>
-          
-          <Card className="bg-white shadow-md hover:shadow-lg transition-shadow duration-300">
-            <CardHeader>
-              <CardTitle className="text-blue-600">数据大屏</CardTitle>
-              <CardDescription>查看系统数据可视化大屏</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-gray-600">查看商户评估的统计数据、评级分布和趋势分析等可视化信息。</p>
-            </CardContent>
-            <CardFooter>
-              <Link href="/" className="w-full">
-                <Button className="w-full bg-blue-500 hover:bg-blue-600">查看数据大屏</Button>
               </Link>
             </CardFooter>
           </Card>

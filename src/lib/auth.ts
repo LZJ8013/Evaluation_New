@@ -1,12 +1,13 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import { Collection, Db, ObjectId } from 'mongodb'; // Add ObjectId import
 
 // 检查是否在客户端环境中
 const isClient = typeof window !== 'undefined';
 
 // 创建一个模拟的MongoDB客户端，用于客户端环境
 const createMockClient = () => {
-  console.warn('在客户端环境中使用了模拟的MongoDB客户端');
+  // 在客户端环境中使用模拟的MongoDB客户端
   return {
     connect: () => Promise.resolve({}),
     db: () => ({
@@ -109,11 +110,14 @@ export function generateToken(user: User & { _id?: import('mongodb').ObjectId | 
  * @returns {any} 返回解码后的令牌载荷
  * @throws {Error} 当令牌无效或过期时抛出错误
  */
-export function verifyToken(token: string): any {
+export async function verifyToken(token: string): Promise<User | null> {
   try {
-    return jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET) as any;
+    const usersCollection = await getUsersCollection();
+    const user = await usersCollection.findOne({ _id: new ObjectId(decoded.userId) });
+    return user;
   } catch (error) {
-    console.error('Token验证失败:', error);
+    // Token验证失败
     return null;
   }
 }
@@ -154,24 +158,18 @@ export function hasPermission(user: User, requiredRole: UserRole, specificPermis
 /**
  * 获取用户集合
  */
-export async function getUsersCollection() {
-  // 在客户端环境中返回null
+export async function getUsersCollection(): Promise<Collection<User>> {
   if (isClient) {
-    console.warn('在客户端环境中尝试访问用户集合');
-    return null;
+    // 在客户端环境中尝试访问用户集合
+    throw new Error('Cannot access users collection on client side');
   }
   
   try {
-    // 动态导入MongoDB客户端，确保它只在服务器端被导入
-    const clientPromise = isClient 
-      ? Promise.resolve(createMockClient())
-      : (await import('./mongodb')).default;
-    
-    const client = await clientPromise;
-    const db = client.db(process.env.MONGODB_DB || 'merchant_evaluation');
-    return db.collection('users');
+    const { connectToDatabase } = await import('./mongodb');
+    const { db } = await connectToDatabase();
+    return db.collection<User>('users');
   } catch (error) {
-    console.error('获取用户集合失败:', error);
-    throw new Error('无法连接到用户数据库');
+    // 获取用户集合失败
+    throw error;
   }
 }

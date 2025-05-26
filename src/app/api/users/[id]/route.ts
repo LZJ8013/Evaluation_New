@@ -13,6 +13,9 @@ export const dynamic = 'force-dynamic';
  * @param request 请求对象
  * @returns 用户信息或错误
  */
+/**
+ * 获取当前用户信息
+ */
 async function getCurrentUser(request: NextRequest) {
   const authHeader = request.headers.get('Authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -20,13 +23,12 @@ async function getCurrentUser(request: NextRequest) {
   }
   
   const token = authHeader.split(' ')[1];
-  const decoded = verifyToken(token);
-  if (!decoded) {
+  const user = await verifyToken(token);
+  if (!user) {
     return null;
   }
   
-  const usersCollection = await getUsersCollection();
-  return await usersCollection.findOne({ _id: new ObjectId(decoded.sub) });
+  return user;
 }
 
 /**
@@ -48,7 +50,7 @@ export async function GET(request: NextRequest) {
     
     // 获取当前用户
     const currentUser = await getCurrentUser(request);
-    if (!currentUser) {
+    if (!currentUser || !currentUser._id) {
       return NextResponse.json(
         { error: '未授权访问' },
         { status: 401 }
@@ -67,6 +69,12 @@ export async function GET(request: NextRequest) {
     
     // 获取用户集合
     const usersCollection = await getUsersCollection();
+    if (!usersCollection) { // Add null check
+      return NextResponse.json(
+        { error: '无法连接到用户数据库' },
+        { status: 500 }
+      );
+    }
     
     // 查找用户
     const user = await usersCollection.findOne(
@@ -111,7 +119,7 @@ export async function PATCH(request: NextRequest) {
     
     // 获取当前用户
     const currentUser = await getCurrentUser(request);
-    if (!currentUser) {
+    if (!currentUser || !currentUser._id) {
       return NextResponse.json(
         { error: '未授权访问' },
         { status: 401 }
@@ -144,6 +152,12 @@ export async function PATCH(request: NextRequest) {
     
     // 获取用户集合
     const usersCollection = await getUsersCollection();
+    if (!usersCollection) { // Add null check
+      return NextResponse.json(
+        { error: '无法连接到用户数据库' },
+        { status: 500 }
+      );
+    }
     
     // 更新用户
     const result = await usersCollection.updateOne(
@@ -151,7 +165,7 @@ export async function PATCH(request: NextRequest) {
       { $set: allowedUpdates }
     );
     
-    if (result.matchedCount === 0) {
+    if (result.modifiedCount === 0) { // Change matchedCount to modifiedCount
       return NextResponse.json(
         { error: '用户不存在' },
         { status: 404 }
@@ -197,7 +211,7 @@ export async function DELETE(request: NextRequest) {
     
     // 获取当前用户
     const currentUser = await getCurrentUser(request);
-    if (!currentUser) {
+    if (!currentUser || !currentUser._id) {
       return NextResponse.json(
         { error: '未授权访问' },
         { status: 401 }
@@ -214,6 +228,12 @@ export async function DELETE(request: NextRequest) {
     
     // 获取用户集合
     const usersCollection = await getUsersCollection();
+    if (!usersCollection) { // Add null check
+      return NextResponse.json(
+        { error: '无法连接到用户数据库' },
+        { status: 500 }
+      );
+    }
     
     // 删除用户
     const result = await usersCollection.deleteOne({ _id: new ObjectId(id) });

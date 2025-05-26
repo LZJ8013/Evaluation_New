@@ -26,6 +26,12 @@ export async function POST(request: NextRequest) {
     
     // 获取用户集合
     const usersCollection = await getUsersCollection();
+    if (!usersCollection) { // Add null check
+      return NextResponse.json(
+        { error: '无法连接到用户数据库' },
+        { status: 500 }
+      );
+    }
     
     // 检查邮箱是否已存在
     const existingUser = await usersCollection.findOne({ email: data.email });
@@ -96,6 +102,12 @@ export async function PUT(request: NextRequest) {
     
     // 获取用户集合
     const usersCollection = await getUsersCollection();
+    if (!usersCollection) { // Add null check
+      return NextResponse.json(
+        { error: '无法连接到用户数据库' },
+        { status: 500 }
+      );
+    }
     
     // 查找用户
     const user = await usersCollection.findOne({ email: data.email }) as User | null;
@@ -160,6 +172,12 @@ export async function GET(request: NextRequest) {
   try {
     // 获取用户集合
     const usersCollection = await getUsersCollection();
+    if (!usersCollection) { // Add null check
+      return NextResponse.json(
+        { error: '无法连接到用户数据库' },
+        { status: 500 }
+      );
+    }
     
     // 获取所有用户（不返回密码相关字段）
     const users = await usersCollection.find({}).project({ passwordHash: 0, salt: 0 }).toArray();
