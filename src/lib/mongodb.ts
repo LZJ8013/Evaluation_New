@@ -32,7 +32,7 @@ if (process.env.NODE_ENV === 'development') {
 // 连接到数据库的函数
 export async function connectToDatabase() {
   const client = await clientPromise;
-  const db = client.db(process.env.MONGODB_DB || 'merchant_evaluation');
+  const db = client.db(process.env.MONGODB_DB || 'campus_evaluation');
   return { client, db };
 }
 

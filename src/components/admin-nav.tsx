@@ -108,6 +108,10 @@ export default function AdminNav() {
               <Settings size={16} />
               <span>系统设置</span>
             </Link>
+            <Link href="/admin/database" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <Database size={16} />
+              <span>数据库管理</span>
+            </Link>
           </HoverMenu>
 
           {/* 商户管理 Dropdown */}
@@ -150,19 +154,27 @@ export default function AdminNav() {
           >
             <Link href="/admin/evaluations" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />
-              <span>评价列表</span>
+              <span>评价批次</span>
             </Link>
-            <Link href="/admin/evaluations/batches/new" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+            <Link href="/admin/evaluations/entry" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />
-              <span>新建评价批次</span>
-            </Link>
-            <Link href="/admin/evaluations/deductions" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-              <Star size={16} />
-              <span>减分项管理</span>
+              <span>评价录入</span>
             </Link>
             <Link href="/admin/evaluations/formula" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />
-              <span>公式设置</span>
+              <span>评价参数设置</span>
+            </Link>
+            <Link href="/admin/evaluations/deductions" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <Star size={16} />
+              <span>加减分管理</span>
+            </Link>
+            <Link href="/admin/analytics" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <BarChart2 size={16} />
+              <span>数据分析</span>
+            </Link>
+            <Link href="/admin/reports" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <BarChart2 size={16} />
+              <span>评价报告</span>
             </Link>
           </HoverMenu>
         </div>

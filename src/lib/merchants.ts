@@ -1,6 +1,5 @@
 import 'server-only';
 import { connectToDatabase } from './mongodb';
-import clientPromise from './mongodb';
 import { ObjectId, Db } from 'mongodb';
 import { CreateMerchantInput, Merchant, UpdateMerchantInput } from '@/models/merchant';
 
@@ -10,15 +9,9 @@ if (typeof window !== 'undefined') {
   throw new Error('Merchants module should not be imported on client side');
 }
 
-// 获取数据库实例
-export async function getDatabase(): Promise<Db> {
-  const client = await clientPromise;
-  return client.db(process.env.MONGODB_DB || 'merchant_evaluation');
-}
-
 // 获取商户集合
 export async function getMerchantsCollection() {
-  const db: Db = await getDatabase();
+  const { db } = await connectToDatabase();
   return db.collection<Merchant>('merchants');
 }
 

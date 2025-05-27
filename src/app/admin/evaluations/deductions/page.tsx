@@ -261,27 +261,32 @@ export default function DeductionsPage() {
                 返回
               </Button>
             </Link>
-            <h1 className="text-3xl font-bold text-gray-900">减分项管理</h1>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">加减分管理</h1>
+              <p className="text-muted-foreground">管理评价加减分项规则和记录</p>
+            </div>
           </div>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>
+                <PlusIcon className="h-4 w-4 mr-2" />
+                新增规则
+              </Button>
+            </DialogTrigger>
+          </Dialog>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full max-w-md grid-cols-2">
-            <TabsTrigger value="rules">减分规则</TabsTrigger>
-            <TabsTrigger value="records">减分记录</TabsTrigger>
+            <TabsTrigger value="rules">加减分规则</TabsTrigger>
+            <TabsTrigger value="records">加减分记录</TabsTrigger>
           </TabsList>
           
           <TabsContent value="rules" className="mt-6">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle>减分规则列表</CardTitle>
-                  <CardDescription>管理评价减分项规则</CardDescription>
-                </div>
-                <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>
-                  <PlusIcon className="h-4 w-4 mr-2" />
-                  新增规则
-                </Button>
+              <CardHeader>
+                <CardTitle>加减分规则列表</CardTitle>
+                <CardDescription>管理评价加减分项规则</CardDescription>
               </CardHeader>
               <CardContent>
                 <Table>
@@ -289,7 +294,7 @@ export default function DeductionsPage() {
                     <TableRow>
                       <TableHead>规则名称</TableHead>
                       <TableHead>类型</TableHead>
-                      <TableHead>扣分值</TableHead>
+                      <TableHead>加减分值</TableHead>
                       <TableHead>恢复条件</TableHead>
                       <TableHead>恢复周期</TableHead>
                       <TableHead>状态</TableHead>
@@ -301,7 +306,7 @@ export default function DeductionsPage() {
                       <TableRow key={rule._id?.toString()}>
                         <TableCell className="font-medium">{rule.name}</TableCell>
                         <TableCell>{getTypeText(rule.type)}</TableCell>
-                        <TableCell className="text-red-600">{rule.points}</TableCell>
+                        <TableCell className={rule.points < 0 ? 'text-red-600' : 'text-green-600'}>{rule.points > 0 ? '+' : ''}{rule.points}</TableCell>
                         <TableCell>{rule.recoveryCondition}</TableCell>
                         <TableCell>{rule.recoveryPeriod}</TableCell>
                         <TableCell>
@@ -331,8 +336,8 @@ export default function DeductionsPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle>减分记录列表</CardTitle>
-                  <CardDescription>查看商户减分记录</CardDescription>
+                  <CardTitle>加减分记录列表</CardTitle>
+                  <CardDescription>查看商户加减分记录</CardDescription>
                 </div>
                 <Link href="/admin/evaluations/deductions/new">
                   <Button>
@@ -346,8 +351,8 @@ export default function DeductionsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>商户名称</TableHead>
-                      <TableHead>减分项</TableHead>
-                      <TableHead>扣分值</TableHead>
+                      <TableHead>加减分项</TableHead>
+                      <TableHead>加减分值</TableHead>
                       <TableHead>记录时间</TableHead>
                       <TableHead>记录人</TableHead>
                       <TableHead>状态</TableHead>
@@ -359,7 +364,7 @@ export default function DeductionsPage() {
                       <TableRow key={record._id?.toString()}>
                         <TableCell className="font-medium">{record.merchantName}</TableCell>
                         <TableCell>{record.ruleName}</TableCell>
-                        <TableCell className="text-red-600">{record.points}</TableCell>
+                        <TableCell className={record.points < 0 ? 'text-red-600' : 'text-green-600'}>{record.points > 0 ? '+' : ''}{record.points}</TableCell>
                         <TableCell>{record.recordedAt.toLocaleDateString()}</TableCell>
                         <TableCell>{record.recorder}</TableCell>
                         <TableCell>{getStatusBadge(record.status)}</TableCell>
@@ -384,9 +389,9 @@ export default function DeductionsPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
-            <DialogTitle>{currentRuleId ? '编辑减分规则' : '新增减分规则'}</DialogTitle>
+            <DialogTitle>{currentRuleId ? '编辑加减分规则' : '新增加减分规则'}</DialogTitle>
             <DialogDescription>
-              {currentRuleId ? '修改减分规则信息' : '创建新的减分规则'}
+              {currentRuleId ? '修改加减分规则信息' : '创建新的加减分规则'}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
@@ -433,16 +438,15 @@ export default function DeductionsPage() {
               
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="points">扣分值</Label>
+                  <Label htmlFor="points">加减分值</Label>
                   <Input
                     id="points"
                     type="number"
                     value={formData.points}
                     onChange={(e) => handleInputChange('points', parseInt(e.target.value))}
-                    max={0}
                     required
                   />
-                  <p className="text-sm text-gray-500">请输入负数，如 -5、-10</p>
+                  <p className="text-sm text-gray-500">正数为加分，负数为减分，如 +5、-10</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="isActive">状态</Label>
@@ -498,7 +502,7 @@ export default function DeductionsPage() {
               确认删除
             </DialogTitle>
             <DialogDescription>
-              您确定要删除这条减分规则吗？此操作不可恢复。
+              您确定要删除这条加减分规则吗？此操作不可恢复。
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:justify-end">

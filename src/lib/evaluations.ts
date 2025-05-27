@@ -1,5 +1,5 @@
 import { Collection, MongoClient, Db, ObjectId } from 'mongodb';
-import clientPromise from './mongodb';
+import { connectToDatabase } from './mongodb';
 import {
   EvaluationBatch,
   MainEvaluation,
@@ -14,22 +14,19 @@ import {
 
 // 获取评价批次集合
 export async function getEvaluationBatchesCollection(): Promise<Collection<EvaluationBatch>> {
-  const client = await clientPromise as MongoClient;
-  const db: Db = client.db('evaluation');
+  const { db } = await connectToDatabase();
   return db.collection<EvaluationBatch>('evaluation_batches');
 }
 
 // 获取主评价数据集合
 export async function getMainEvaluationsCollection(): Promise<Collection<MainEvaluation>> {
-  const client = await clientPromise as MongoClient;
-  const db: Db = client.db('evaluation');
+  const { db } = await connectToDatabase();
   return db.collection<MainEvaluation>('main_evaluations');
 }
 
 // 获取升降级记录集合
 export async function getUpgradeDowngradeCollection(): Promise<Collection<UpgradeDowngradeRecord>> {
-  const client = await clientPromise as MongoClient;
-  const db: Db = client.db('evaluation');
+  const { db } = await connectToDatabase();
   return db.collection<UpgradeDowngradeRecord>('upgrade_downgrade_records');
 }
 

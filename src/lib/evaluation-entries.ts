@@ -1,0 +1,380 @@
+import { Collection, ObjectId } from 'mongodb';
+import { connectToDatabase } from './mongodb';
+import {
+  EvaluationEntry,
+  CreateEvaluationEntryInput,
+  UpdateEvaluationEntryInput,
+  ReviewEvaluationEntryInput,
+  EvaluationEntryQuery,
+  EvaluationEntryStats
+} from '@/models/evaluation-entry';
+import { getMerchantsCollection } from './merchants';
+
+// 获取评价录入集合
+export async function getEvaluationEntriesCollection(): Promise<Collection<EvaluationEntry>> {
+  const { db } = await connectToDatabase();
+  return db.collection<EvaluationEntry>('evaluation_entries');
+}
+
+// 生成评价录入编号
+function generateEntryId(): string {
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
+  const randomStr = Math.random().toString(36).substr(2, 4).toUpperCase();
+  return `ENTRY-${dateStr}-${randomStr}`;
+}
+
+// ===== 评价录入管理 =====
+
+// 创建评价录入
+export async function createEvaluationEntry(input: CreateEvaluationEntryInput): Promise<EvaluationEntry> {
+  const collection = await getEvaluationEntriesCollection();
+  const merchantsCollection = await getMerchantsCollection();
+  
+  // 获取商户信息
+  const merchant = await merchantsCollection.findOne({ code: input.merchantCode });
+  if (!merchant) {
+    throw new Error(`商户编号 ${input.merchantCode} 不存在`);
+  }
+  
+  // 检查是否已存在相同批次和商户的录入记录
+  const existing = await collection.findOne({ 
+    batchId: input.batchId, 
+    merchantCode: input.merchantCode 
+  });
+  if (existing) {
+    throw new Error(`批次 ${input.batchId} 中商户 ${input.merchantCode} 的评价录入已存在`);
+  }
+  
+  const now = new Date();
+  const entry: EvaluationEntry = {
+    entryId: generateEntryId(),
+    batchId: input.batchId,
+    merchantCode: input.merchantCode,
+    merchantSnapshot: {
+      name: merchant.name,
+      category: merchant.serviceType,
+      contactPerson: merchant.companyName,
+      phone: merchant.phone
+    },
+    businessInfo: input.businessInfo,
+    staffAndFiles: input.staffAndFiles,
+    venueInfo: input.venueInfo,
+    equipmentInfo: input.equipmentInfo,
+    serviceInfo: input.serviceInfo,
+    status: 'draft',
+    entryInfo: {
+      entryPerson: input.entryPerson,
+      entryDate: now
+    },
+    notes: input.notes,
+    createdAt: now,
+    updatedAt: now
+  };
+  
+  const result = await collection.insertOne(entry);
+  return { ...entry, _id: result.insertedId };
+}
+
+// 更新评价录入
+export async function updateEvaluationEntry(
+  entryId: string, 
+  input: UpdateEvaluationEntryInput
+): Promise<EvaluationEntry | null> {
+  const collection = await getEvaluationEntriesCollection();
+  
+  const updateData: any = {
+    ...input,
+    updatedAt: new Date()
+  };
+  
+  if (input.lastModifiedBy) {
+    updateData['entryInfo.lastModifiedBy'] = input.lastModifiedBy;
+    updateData['entryInfo.lastModifiedAt'] = new Date();
+  }
+  
+  const result = await collection.findOneAndUpdate(
+    { entryId },
+    { $set: updateData },
+    { returnDocument: 'after' }
+  );
+  
+  return result;
+}
+
+// 审核评价录入
+export async function reviewEvaluationEntry(
+  entryId: string,
+  input: ReviewEvaluationEntryInput
+): Promise<EvaluationEntry | null> {
+  const collection = await getEvaluationEntriesCollection();
+  
+  const updateData = {
+    status: input.reviewResult === 'approved' ? 'approved' as const : 'rejected' as const,
+    reviewInfo: {
+      reviewer: input.reviewer,
+      reviewedAt: new Date(),
+      reviewNotes: input.reviewNotes,
+      reviewResult: input.reviewResult
+    },
+    updatedAt: new Date()
+  };
+  
+  const result = await collection.findOneAndUpdate(
+    { entryId },
+    { $set: updateData },
+    { returnDocument: 'after' }
+  );
+  
+  return result;
+}
+
+// 提交评价录入
+export async function submitEvaluationEntry(entryId: string): Promise<EvaluationEntry | null> {
+  const collection = await getEvaluationEntriesCollection();
+  
+  const result = await collection.findOneAndUpdate(
+    { entryId, status: 'draft' },
+    { 
+      $set: { 
+        status: 'submitted',
+        updatedAt: new Date()
+      }
+    },
+    { returnDocument: 'after' }
+  );
+  
+  return result;
+}
+
+// 删除评价录入
+export async function deleteEvaluationEntry(entryId: string): Promise<boolean> {
+  const collection = await getEvaluationEntriesCollection();
+  
+  const result = await collection.deleteOne({ entryId });
+  return result.deletedCount > 0;
+}
+
+// ===== 查询功能 =====
+
+// 根据ID获取评价录入
+export async function getEvaluationEntryById(entryId: string): Promise<EvaluationEntry | null> {
+  const collection = await getEvaluationEntriesCollection();
+  return await collection.findOne({ entryId });
+}
+
+// 根据ObjectId获取评价录入
+export async function getEvaluationEntryByObjectId(id: string): Promise<EvaluationEntry | null> {
+  const collection = await getEvaluationEntriesCollection();
+  return await collection.findOne({ _id: new ObjectId(id) });
+}
+
+// 查询评价录入列表
+export async function getEvaluationEntries(query: EvaluationEntryQuery = {}): Promise<{
+  entries: EvaluationEntry[];
+  total: number;
+  page: number;
+  limit: number;
+}> {
+  const collection = await getEvaluationEntriesCollection();
+  
+  const filter: any = {};
+  
+  if (query.batchId) {
+    filter.batchId = query.batchId;
+  }
+  
+  if (query.merchantCode) {
+    filter.merchantCode = query.merchantCode;
+  }
+  
+  if (query.status) {
+    filter.status = query.status;
+  }
+  
+  if (query.entryPerson) {
+    filter['entryInfo.entryPerson'] = query.entryPerson;
+  }
+  
+  if (query.startDate || query.endDate) {
+    filter.createdAt = {};
+    if (query.startDate) {
+      filter.createdAt.$gte = query.startDate;
+    }
+    if (query.endDate) {
+      filter.createdAt.$lte = query.endDate;
+    }
+  }
+  
+  const page = query.page || 1;
+  const limit = query.limit || 20;
+  const skip = (page - 1) * limit;
+  
+  const [entries, total] = await Promise.all([
+    collection.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .toArray(),
+    collection.countDocuments(filter)
+  ]);
+  
+  return {
+    entries,
+    total,
+    page,
+    limit
+  };
+}
+
+// 根据商户编号获取评价录入
+export async function getEvaluationEntriesByMerchant(merchantCode: string): Promise<EvaluationEntry[]> {
+  const collection = await getEvaluationEntriesCollection();
+  return await collection.find({ merchantCode }).sort({ createdAt: -1 }).toArray();
+}
+
+// 根据批次获取评价录入
+export async function getEvaluationEntriesByBatch(batchId: string): Promise<EvaluationEntry[]> {
+  const collection = await getEvaluationEntriesCollection();
+  return await collection.find({ batchId }).sort({ createdAt: -1 }).toArray();
+}
+
+// ===== 统计功能 =====
+
+// 获取评价录入统计信息
+export async function getEvaluationEntryStats(): Promise<EvaluationEntryStats> {
+  const collection = await getEvaluationEntriesCollection();
+  
+  // 总数统计
+  const total = await collection.countDocuments();
+  
+  // 按状态统计
+  const statusStats = await collection.aggregate([
+    {
+      $group: {
+        _id: '$status',
+        count: { $sum: 1 }
+      }
+    }
+  ]).toArray();
+  
+  const byStatus = {
+    draft: 0,
+    submitted: 0,
+    reviewed: 0,
+    approved: 0,
+    rejected: 0
+  };
+  
+  statusStats.forEach(stat => {
+    if (stat._id in byStatus) {
+      byStatus[stat._id as keyof typeof byStatus] = stat.count;
+    }
+  });
+  
+  // 按批次统计
+  const batchStats = await collection.aggregate([
+    {
+      $group: {
+        _id: '$batchId',
+        count: { $sum: 1 }
+      }
+    },
+    {
+      $sort: { count: -1 }
+    },
+    {
+      $limit: 10
+    }
+  ]).toArray();
+  
+  const byBatch = batchStats.map(stat => ({
+    batchId: stat._id,
+    batchName: stat._id, // 这里可以后续关联批次表获取名称
+    count: stat.count
+  }));
+  
+  // 最近录入统计（最近7天）
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  
+  const recentStats = await collection.aggregate([
+    {
+      $match: {
+        createdAt: { $gte: sevenDaysAgo }
+      }
+    },
+    {
+      $group: {
+        _id: {
+          $dateToString: {
+            format: '%Y-%m-%d',
+            date: '$createdAt'
+          }
+        },
+        count: { $sum: 1 }
+      }
+    },
+    {
+      $sort: { _id: 1 }
+    }
+  ]).toArray();
+  
+  const recentEntries = recentStats.map(stat => ({
+    date: stat._id,
+    count: stat.count
+  }));
+  
+  return {
+    total,
+    byStatus,
+    byBatch,
+    recentEntries
+  };
+}
+
+// 检查商户是否已有评价录入
+export async function checkMerchantHasEntry(merchantCode: string, batchId: string): Promise<boolean> {
+  const collection = await getEvaluationEntriesCollection();
+  const count = await collection.countDocuments({ merchantCode, batchId });
+  return count > 0;
+}
+
+// 批量导入评价录入
+export async function batchCreateEvaluationEntries(
+  entries: CreateEvaluationEntryInput[]
+): Promise<{ success: number; failed: number; errors: string[] }> {
+  const collection = await getEvaluationEntriesCollection();
+  const merchantsCollection = await getMerchantsCollection();
+  
+  let success = 0;
+  let failed = 0;
+  const errors: string[] = [];
+  
+  for (const input of entries) {
+    try {
+      // 验证商户是否存在
+      const merchant = await merchantsCollection.findOne({ code: input.merchantCode });
+      if (!merchant) {
+        throw new Error(`商户编号 ${input.merchantCode} 不存在`);
+      }
+      
+      // 检查是否已存在
+      const existing = await collection.findOne({ 
+        batchId: input.batchId, 
+        merchantCode: input.merchantCode 
+      });
+      if (existing) {
+        throw new Error(`批次 ${input.batchId} 中商户 ${input.merchantCode} 的评价录入已存在`);
+      }
+      
+      await createEvaluationEntry(input);
+      success++;
+    } catch (error) {
+      failed++;
+      errors.push(`商户 ${input.merchantCode}: ${error instanceof Error ? error.message : '未知错误'}`);
+    }
+  }
+  
+  return { success, failed, errors };
+}

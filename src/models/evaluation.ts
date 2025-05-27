@@ -170,6 +170,9 @@ export interface CreateEvaluationBatchInput {
   startDate: Date;
   endDate?: Date;
   description?: string;
+  evaluator?: string;
+  status?: 'active' | 'completed' | 'draft';
+  targetMerchants?: string[];
 }
 
 // 更新评价批次的输入类型

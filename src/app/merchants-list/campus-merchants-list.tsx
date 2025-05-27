@@ -1,19 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Merchant } from '@/models/merchant';
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { MagnifyingGlassIcon, PersonIcon as PhoneIcon } from '@radix-ui/react-icons'; // Replaced PhoneIcon with PersonIcon as a temporary fix
 
 /**
  * 校园商户列表页面组件
@@ -26,6 +21,8 @@ export default function MerchantsListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState('name');
 
   useEffect(() => {
     /**
@@ -59,16 +56,45 @@ export default function MerchantsListPage() {
     fetchMerchants();
   }, []);
 
-  // 根据当前选中的标签页筛选商户
-  const filteredMerchants = activeTab === 'all' 
-    ? merchants 
-    : merchants.filter(merchant => merchant.serviceType === activeTab);
+  // 使用useMemo优化过滤逻辑，减少重复计算
+  const filteredMerchants = useMemo(() => {
+    return merchants.filter(merchant => {
+      // 首先按服务类别过滤
+      const typeMatch = activeTab === 'all' || merchant.serviceType === activeTab;
+      
+      // 然后按搜索条件过滤
+      if (!searchTerm.trim()) {
+        return typeMatch;
+      }
+      
+      const searchValue = searchTerm.toLowerCase();
+      let fieldMatch = false;
+      
+      switch (searchField) {
+        case 'name':
+          fieldMatch = merchant.name.toLowerCase().includes(searchValue);
+          break;
+        case 'businessType':
+          fieldMatch = merchant.businessType.toLowerCase().includes(searchValue);
+          break;
+        case 'location':
+          fieldMatch = merchant.location.toLowerCase().includes(searchValue);
+          break;
+        default:
+          fieldMatch = false;
+      }
+      
+      return typeMatch && fieldMatch;
+    });
+  }, [merchants, activeTab, searchTerm, searchField]);
 
-  // 获取所有唯一的服务类别
-  const serviceTypes = [...new Set(merchants.map(merchant => merchant.serviceType))];
+  // 使用useMemo优化服务类别计算
+  const serviceTypes = useMemo(() => {
+    return [...new Set(merchants.map(merchant => merchant.serviceType))];
+  }, [merchants]);
 
-  // 获取状态标签的颜色
-  const getStatusColor = (status: string) => {
+  // 使用useCallback优化状态处理函数
+  const getStatusColor = useCallback((status: string) => {
     switch (status) {
       case 'active':
         return 'bg-green-100 text-green-800';
@@ -79,10 +105,9 @@ export default function MerchantsListPage() {
       default:
         return 'bg-gray-100 text-gray-800';
     }
-  };
+  }, []);
 
-  // 获取状态标签的文本
-  const getStatusText = (status: string) => {
+  const getStatusText = useCallback((status: string) => {
     switch (status) {
       case 'active':
         return '营业中';
@@ -93,7 +118,17 @@ export default function MerchantsListPage() {
       default:
         return '未知状态';
     }
-  };
+  }, []);
+
+  // 优化搜索清除函数
+  const handleClearSearch = useCallback(() => {
+    setSearchTerm('');
+  }, []);
+
+  // 优化搜索输入处理
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(e.target.value);
+  }, []);
 
   return (
     <div className="container mx-auto py-8">
@@ -108,6 +143,39 @@ export default function MerchantsListPage() {
           </Link>
         </div>
       </div>
+
+      {/* 搜索功能 */}
+      <div className="flex items-center space-x-4 mb-6 p-4 bg-gray-50 rounded-lg">
+        <div className="flex items-center space-x-2">
+          <MagnifyingGlassIcon className="h-4 w-4 text-gray-500" />
+          <span className="text-sm font-medium text-gray-700">搜索商户：</span>
+        </div>
+        <Select value={searchField} onValueChange={setSearchField}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="选择搜索字段" />
+          </SelectTrigger>
+          <SelectContent className="bg-white border border-gray-200 shadow-lg">
+            <SelectItem value="name">商户名称</SelectItem>
+            <SelectItem value="businessType">经营项目</SelectItem>
+            <SelectItem value="location">位置</SelectItem>
+          </SelectContent>
+        </Select>
+        <Input
+          placeholder={`请输入${searchField === 'name' ? '商户名称' : searchField === 'businessType' ? '经营项目' : '位置'}...`}
+          value={searchTerm}
+          onChange={handleSearchChange}
+          className="flex-1 max-w-md"
+        />
+        {searchTerm && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleClearSearch}
+          >
+            清除
+          </Button>
+        )}
+      </div>
       
       <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="mb-6">
         <TabsList className="mb-4">
@@ -117,54 +185,58 @@ export default function MerchantsListPage() {
           ))}
         </TabsList>
 
-        <TabsContent value={activeTab}>
+        <TabsContent value={activeTab} className="mt-0">
           {loading ? (
-            <div className="text-center py-10">加载中...</div>
+            <div className="text-center py-10">
+              <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]"></div>
+              <p className="mt-2">加载中...</p>
+            </div>
           ) : error ? (
             <div className="text-center py-10 text-red-500">{error}</div>
           ) : filteredMerchants.length === 0 ? (
             <div className="text-center py-10">没有找到商户</div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableCaption>校园商户目录 - 共 {filteredMerchants.length} 家商户</TableCaption>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>商户编号</TableHead>
-                    <TableHead>商户名称</TableHead>
-                    <TableHead>服务类别</TableHead>
-                    <TableHead>经营项目</TableHead>
-                    <TableHead>位置</TableHead>
-                    <TableHead>营业时间</TableHead>
-                    <TableHead>联系电话</TableHead>
-                    <TableHead>状态</TableHead>
-                    <TableHead>操作</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredMerchants.map((merchant) => (
-                    <TableRow key={merchant._id?.toString()}>
-                      <TableCell>{merchant.merchantId}</TableCell>
-                      <TableCell className="font-medium">{merchant.name}</TableCell>
-                      <TableCell>{merchant.serviceType}</TableCell>
-                      <TableCell>{merchant.businessType}</TableCell>
-                      <TableCell>{merchant.location}</TableCell>
-                      <TableCell>{merchant.businessHours}</TableCell>
-                      <TableCell>{merchant.phone}</TableCell>
-                      <TableCell>
-                        <span className={`px-2 py-1 rounded-full text-xs ${getStatusColor(merchant.status)}`}>
-                          {getStatusText(merchant.status)}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={`/merchants-list/${merchant._id?.toString()}`}>
-                          <Button variant="outline" size="sm">查看详情</Button>
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredMerchants.map((merchant) => (
+                <Card key={merchant._id?.toString()} className="overflow-hidden hover:shadow-lg transition-shadow">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">{merchant.name}</CardTitle>
+                    <CardDescription className="text-sm">
+                      <span className={`px-2 py-1 rounded-full text-xs ${getStatusColor(merchant.status)}`}>
+                        {getStatusText(merchant.status)}
+                      </span>
+                      <span className="ml-2">{merchant.serviceType}</span>
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="pb-3">
+                    <div className="space-y-2">
+                      <div className="text-sm text-gray-600">
+                        <strong>经营项目：</strong>{merchant.businessType}
+                      </div>
+                      <div className="text-sm text-gray-600">
+                        <strong>位置：</strong>{merchant.location}
+                      </div>
+                      <div className="text-sm text-gray-600">
+                        <strong>营业时间：</strong>{merchant.businessHours}
+                      </div>
+                    </div>
+                  </CardContent>
+                  <CardFooter className="flex justify-between items-end pt-3">
+                    <Link href={`/merchants-list/${merchant._id?.toString()}`}>
+                      <Button variant="outline" size="sm">查看详情</Button>
+                    </Link>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => window.open(`tel:${merchant.phone}`, '_self')}
+                      className="flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white border-red-600 hover:border-red-700"
+                    >
+                      <PhoneIcon className="h-4 w-4" />
+                      <span>{merchant.phone}</span>
+                    </Button>
+                  </CardFooter>
+                </Card>
+              ))}
             </div>
           )}
         </TabsContent>

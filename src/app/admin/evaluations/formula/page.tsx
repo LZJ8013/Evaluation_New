@@ -11,8 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, Edit, Trash2, Save, X, Settings } from 'lucide-react'
+import { Plus, Edit, Trash2, Save, X, Settings, Calculator, Target, History } from 'lucide-react'
 import { FormulaItem, GradeThreshold, FormulaVersion } from '@/models/formula'
+import { DeductionRule, DeductionRecord, DeductionType } from '@/models/deduction'
+import AdminNav from '@/components/admin-nav'
 
 // 模拟数据
 const mockFormulaItems: FormulaItem[] = [
@@ -115,15 +117,96 @@ const mockFormulaVersions: FormulaVersion[] = [
   }
 ]
 
+// 减分规则模拟数据
+const mockDeductionRules: DeductionRule[] = [
+  {
+    _id: { toString: () => '1' } as any,
+    type: 'no_license',
+    name: '无证经营',
+    description: '商户未取得有效经营许可证进行经营活动',
+    points: -15,
+    recoveryCondition: '证照齐全',
+    recoveryPeriod: '次年免除',
+    isActive: true,
+    createdAt: new Date('2023-01-01'),
+    updatedAt: new Date('2023-01-01')
+  },
+  {
+    _id: { toString: () => '2' } as any,
+    type: 'repeated_issue',
+    name: '重复问题',
+    description: '同一问题在短期内多次出现',
+    points: -15,
+    recoveryCondition: '整改完成',
+    recoveryPeriod: '次年免除',
+    isActive: true,
+    createdAt: new Date('2023-01-02'),
+    updatedAt: new Date('2023-01-02')
+  },
+  {
+    _id: { toString: () => '3' } as any,
+    type: 'inspection_resistance',
+    name: '抗拒检查',
+    description: '商户拒绝或阻挠正常检查工作',
+    points: -30,
+    recoveryCondition: '整改态度',
+    recoveryPeriod: '整改半年后免除',
+    isActive: true,
+    createdAt: new Date('2023-01-03'),
+    updatedAt: new Date('2023-01-03')
+  }
+]
+
+// 减分记录模拟数据
+const mockDeductionRecords: DeductionRecord[] = [
+  {
+    _id: { toString: () => '1' } as any,
+    batchId: '2023-spring',
+    merchantId: '1',
+    merchantName: '金鼎轩酒楼',
+    ruleId: '1',
+    ruleName: '无证经营',
+    points: -15,
+    description: '未取得食品经营许可证',
+    evidence: '检查照片',
+    status: 'active',
+    recorder: '张三',
+    recordedAt: new Date('2023-03-15'),
+    createdAt: new Date('2023-03-15'),
+    updatedAt: new Date('2023-03-15')
+  },
+  {
+    _id: { toString: () => '2' } as any,
+    batchId: '2023-spring',
+    merchantId: '2',
+    merchantName: '华联超市',
+    ruleId: '2',
+    ruleName: '重复问题',
+    points: -15,
+    description: '卫生问题多次整改不到位',
+    status: 'recovered',
+    recoveredAt: new Date('2023-09-20'),
+    recoveryNotes: '已完成整改并通过复查',
+    recorder: '李四',
+    recordedAt: new Date('2023-06-10'),
+    createdAt: new Date('2023-06-10'),
+    updatedAt: new Date('2023-09-20')
+  }
+]
+
 export default function FormulaSettingsPage() {
   const [formulaItems, setFormulaItems] = useState<FormulaItem[]>(mockFormulaItems)
   const [gradeThresholds, setGradeThresholds] = useState<GradeThreshold[]>(mockGradeThresholds)
   const [formulaVersions, setFormulaVersions] = useState<FormulaVersion[]>(mockFormulaVersions)
+  const [deductionRules, setDeductionRules] = useState<DeductionRule[]>(mockDeductionRules)
+  const [deductionRecords, setDeductionRecords] = useState<DeductionRecord[]>(mockDeductionRecords)
   const [activeTab, setActiveTab] = useState('items')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<FormulaItem | null>(null)
   const [editingThreshold, setEditingThreshold] = useState<GradeThreshold | null>(null)
   const [editingVersion, setEditingVersion] = useState<FormulaVersion | null>(null)
+  const [editingRule, setEditingRule] = useState<DeductionRule | null>(null)
+  const [editingRecord, setEditingRecord] = useState<DeductionRecord | null>(null)
 
   // 公式项表单状态
   const [itemForm, setItemForm] = useState({
@@ -149,6 +232,29 @@ export default function FormulaSettingsPage() {
     version: '',
     name: '',
     description: ''
+  })
+
+  // 减分规则表单状态
+  const [ruleForm, setRuleForm] = useState({
+    type: 'no_license' as DeductionType,
+    name: '',
+    description: '',
+    points: 0,
+    recoveryCondition: '',
+    recoveryPeriod: ''
+  })
+
+  // 减分记录表单状态
+  const [recordForm, setRecordForm] = useState({
+    batchId: '',
+    merchantId: '',
+    merchantName: '',
+    ruleId: '',
+    ruleName: '',
+    points: 0,
+    description: '',
+    evidence: '',
+    recorder: ''
   })
 
   const handleEditItem = (item: FormulaItem) => {
@@ -292,20 +398,46 @@ export default function FormulaSettingsPage() {
   }
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-3xl font-bold">公式设置</h1>
-          <p className="text-gray-600 mt-2">管理评价公式、等级阈值和版本配置</p>
+    <div className="min-h-screen bg-gray-50">
+      <AdminNav />
+      
+      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">评价参数设置</h1>
+            <p className="text-gray-600 mt-2">管理评价公式、等级阈值和版本配置</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" className="bg-white">
+              <Calculator className="w-4 h-4 mr-2" />
+              公式预览
+            </Button>
+            <Button className="bg-blue-500 hover:bg-blue-600">
+              <Save className="w-4 h-4 mr-2" />
+              保存配置
+            </Button>
+          </div>
         </div>
-      </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="items">公式项目</TabsTrigger>
-          <TabsTrigger value="thresholds">等级阈值</TabsTrigger>
-          <TabsTrigger value="versions">版本管理</TabsTrigger>
-        </TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4 bg-white">
+            <TabsTrigger value="items" className="flex items-center gap-2">
+              <Calculator className="w-4 h-4" />
+              公式项目
+            </TabsTrigger>
+            <TabsTrigger value="thresholds" className="flex items-center gap-2">
+              <Target className="w-4 h-4" />
+              等级阈值
+            </TabsTrigger>
+            <TabsTrigger value="deductions" className="flex items-center gap-2">
+              <Settings className="w-4 h-4" />
+              加减分项
+            </TabsTrigger>
+            <TabsTrigger value="versions" className="flex items-center gap-2">
+              <History className="w-4 h-4" />
+              版本管理
+            </TabsTrigger>
+          </TabsList>
 
         {/* 公式项目 */}
         <TabsContent value="items" className="space-y-6">
@@ -374,7 +506,7 @@ export default function FormulaSettingsPage() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="CORE">核心评分</SelectItem>
-                          <SelectItem value="DEDUCTION">减分项</SelectItem>
+                          <SelectItem value="DEDUCTION">加减分项</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -565,6 +697,215 @@ export default function FormulaSettingsPage() {
           </Table>
         </TabsContent>
 
+        {/* 加减分项管理 */}
+        <TabsContent value="deductions" className="space-y-6">
+          <div className="grid gap-6">
+            {/* 减分规则管理 */}
+            <Card>
+              <CardHeader>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <CardTitle>减分规则管理</CardTitle>
+                    <CardDescription>管理评价减分项规则</CardDescription>
+                  </div>
+                  <Dialog open={isDialogOpen && activeTab === 'deductions' && editingRule !== undefined} onOpenChange={setIsDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button onClick={() => { setEditingRule(null); setActiveTab('deductions'); }}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        添加减分规则
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>{editingRule ? '编辑减分规则' : '添加减分规则'}</DialogTitle>
+                        <DialogDescription>
+                          配置评价减分项规则
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="grid gap-4 py-4">
+                        <div>
+                          <Label htmlFor="rule-type">减分类型</Label>
+                          <Select value={ruleForm.type} onValueChange={(value: DeductionType) => setRuleForm({ ...ruleForm, type: value })}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="选择减分类型" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="no_license">无证经营</SelectItem>
+                              <SelectItem value="repeated_issue">重复问题</SelectItem>
+                              <SelectItem value="inspection_resistance">抗拒检查</SelectItem>
+                              <SelectItem value="food_safety">食品安全事故</SelectItem>
+                              <SelectItem value="custom">自定义</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label htmlFor="rule-name">规则名称</Label>
+                          <Input
+                            id="rule-name"
+                            value={ruleForm.name}
+                            onChange={(e) => setRuleForm({ ...ruleForm, name: e.target.value })}
+                            placeholder="如：无证经营"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="rule-description">规则描述</Label>
+                          <Textarea
+                            id="rule-description"
+                            value={ruleForm.description}
+                            onChange={(e) => setRuleForm({ ...ruleForm, description: e.target.value })}
+                            placeholder="详细描述减分规则"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="rule-points">减分分值</Label>
+                          <Input
+                            id="rule-points"
+                            type="number"
+                            value={ruleForm.points}
+                            onChange={(e) => setRuleForm({ ...ruleForm, points: Number(e.target.value) })}
+                            placeholder="如：-15"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="recovery-condition">恢复条件</Label>
+                          <Input
+                            id="recovery-condition"
+                            value={ruleForm.recoveryCondition}
+                            onChange={(e) => setRuleForm({ ...ruleForm, recoveryCondition: e.target.value })}
+                            placeholder="如：证照齐全"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="recovery-period">恢复期限</Label>
+                          <Input
+                            id="recovery-period"
+                            value={ruleForm.recoveryPeriod}
+                            onChange={(e) => setRuleForm({ ...ruleForm, recoveryPeriod: e.target.value })}
+                            placeholder="如：次年免除"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex justify-end space-x-2">
+                        <Button variant="outline" onClick={resetForm}>
+                          <X className="w-4 h-4 mr-2" />
+                          取消
+                        </Button>
+                        <Button onClick={() => {}}>
+                          <Save className="w-4 h-4 mr-2" />
+                          保存
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>规则名称</TableHead>
+                      <TableHead>类型</TableHead>
+                      <TableHead>减分分值</TableHead>
+                      <TableHead>恢复条件</TableHead>
+                      <TableHead>状态</TableHead>
+                      <TableHead>操作</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {deductionRules.map((rule) => (
+                      <TableRow key={rule._id?.toString()}>
+                        <TableCell className="font-medium">{rule.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">
+                            {rule.type === 'no_license' ? '无证经营' :
+                             rule.type === 'repeated_issue' ? '重复问题' :
+                             rule.type === 'inspection_resistance' ? '抗拒检查' :
+                             rule.type === 'food_safety' ? '食品安全事故' : '自定义'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-red-600 font-medium">{rule.points}</span>
+                        </TableCell>
+                        <TableCell>{rule.recoveryCondition}</TableCell>
+                        <TableCell>
+                          <Badge variant={rule.isActive ? 'default' : 'secondary'}>
+                            {rule.isActive ? '启用' : '禁用'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex space-x-2">
+                            <Button variant="outline" size="sm" onClick={() => {}}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button variant="outline" size="sm" onClick={() => {}}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+
+            {/* 减分记录管理 */}
+            <Card>
+              <CardHeader>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <CardTitle>减分记录管理</CardTitle>
+                    <CardDescription>查看和管理商户减分记录</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>商户名称</TableHead>
+                      <TableHead>减分项</TableHead>
+                      <TableHead>减分分值</TableHead>
+                      <TableHead>记录时间</TableHead>
+                      <TableHead>状态</TableHead>
+                      <TableHead>操作</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {deductionRecords.map((record) => (
+                      <TableRow key={record._id?.toString()}>
+                        <TableCell className="font-medium">{record.merchantName}</TableCell>
+                        <TableCell>{record.ruleName}</TableCell>
+                        <TableCell>
+                          <span className="text-red-600 font-medium">{record.points}</span>
+                        </TableCell>
+                        <TableCell>{record.recordedAt.toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          <Badge variant={record.status === 'active' ? 'destructive' : 'default'}>
+                            {record.status === 'active' ? '生效中' : '已恢复'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex space-x-2">
+                            <Button variant="outline" size="sm" onClick={() => {}}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            {record.status === 'active' && (
+                              <Button variant="outline" size="sm" onClick={() => {}}>
+                                恢复
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
         {/* 版本管理 */}
         <TabsContent value="versions" className="space-y-6">
           <div className="flex justify-between items-center">
@@ -668,6 +1009,7 @@ export default function FormulaSettingsPage() {
           </div>
         </TabsContent>
       </Tabs>
+      </div>
     </div>
   )
 }

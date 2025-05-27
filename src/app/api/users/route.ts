@@ -182,9 +182,7 @@ export async function GET(request: NextRequest) {
     // 获取所有用户（不返回密码相关字段）
     const users = await usersCollection.find({}).project({ passwordHash: 0, salt: 0 }).toArray();
     
-    return NextResponse.json({
-      users
-    });
+    return NextResponse.json(users);
     
   } catch (error) {
     console.error('获取用户列表错误:', error);

@@ -3,13 +3,23 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Merchant } from '@/models/merchant';
-import { PlusIcon, UploadIcon, ArrowLeftIcon, MagnifyingGlassIcon } from '@radix-ui/react-icons';
+import { PlusIcon, UploadIcon, ArrowLeftIcon, MagnifyingGlassIcon, Pencil1Icon, TrashIcon } from '@radix-ui/react-icons';
+import { MapPin } from 'lucide-react';
+import AdminNav from '@/components/admin-nav';
 
 export default function AdminMerchantsPage() {
   const [merchants, setMerchants] = useState<Merchant[]>([]);
@@ -124,64 +134,55 @@ export default function AdminMerchantsPage() {
   // 获取所有唯一的服务类别
   const serviceTypes = [...new Set(merchants.map(merchant => merchant.serviceType))];
 
-  // 状态标签颜色
+  // 状态颜色映射函数
   const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = {
-      active: 'bg-green-100 text-green-800',
-      inactive: 'bg-red-100 text-red-800',
-      pending: 'bg-yellow-100 text-yellow-800'
+    const colors = {
+      'active': 'bg-green-100 text-green-800',
+      'inactive': 'bg-red-100 text-red-800',
+      'pending': 'bg-yellow-100 text-yellow-800',
+      'suspended': 'bg-gray-100 text-gray-800'
     };
-    return colors[status] || 'bg-gray-100 text-gray-800';
+    return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
   };
 
-  // 状态文本
+  // 状态文本映射函数
   const getStatusText = (status: string) => {
-    const text: Record<string, string> = {
-      active: '营业中',
-      inactive: '已停业',
-      pending: '待审核'
+    const texts = {
+      'active': '营业中',
+      'inactive': '停业',
+      'pending': '待审核',
+      'suspended': '暂停营业'
     };
-    return text[status] || '未知状态';
-  };
-  
-  // 预定义状态颜色和文本，用于模板中
-  const statusColors: Record<string, string> = {
-    active: 'bg-green-100 text-green-800',
-    inactive: 'bg-red-100 text-red-800',
-    pending: 'bg-yellow-100 text-yellow-800'
-  };
-  
-  const statusText: Record<string, string> = {
-    active: '营业中',
-    inactive: '已停业',
-    pending: '待审核'
+    return texts[status as keyof typeof texts] || '未知状态';
   };
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold tracking-tight">商户管理</h1>
-        <div className="flex items-center space-x-2">
-          <Link href="/admin/merchants/import">
-            <Button variant="outline">
-              <UploadIcon className="mr-2 h-4 w-4" />
-              批量导入
-            </Button>
-          </Link>
-          <Link href="/admin/merchants/new">
-            <Button>
-              <PlusIcon className="mr-2 h-4 w-4" />
-              添加商户
-            </Button>
-          </Link>
-          <Link href="/admin">
-            <Button variant="outline">
-              <ArrowLeftIcon className="mr-2 h-4 w-4" />
-              返回管理后台
-            </Button>
-          </Link>
+    <div className="min-h-screen bg-gray-50">
+      <AdminNav />
+      <div className="container mx-auto px-4 py-4">
+        <div className="flex items-center justify-between mb-6 bg-white p-4 rounded-lg shadow-sm">
+          <h1 className="text-2xl font-bold tracking-tight">商户管理</h1>
+          <div className="flex items-center space-x-2">
+            <Link href="/admin/merchants/import">
+              <Button variant="outline">
+                <UploadIcon className="mr-2 h-4 w-4" />
+                批量导入
+              </Button>
+            </Link>
+            <Link href="/admin/merchants/new">
+              <Button>
+                <PlusIcon className="mr-2 h-4 w-4" />
+                添加商户
+              </Button>
+            </Link>
+            <Link href="/admin">
+              <Button variant="outline">
+                <ArrowLeftIcon className="mr-2 h-4 w-4" />
+                返回管理后台
+              </Button>
+            </Link>
+          </div>
         </div>
-      </div>
 
       {/* 搜索功能 */}
       <div className="flex items-center space-x-4 mb-6 p-4 bg-gray-50 rounded-lg">
@@ -240,53 +241,67 @@ export default function AdminMerchantsPage() {
           <p className="mt-2">加载中...</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredMerchants.map(merchant => (
-            <Card key={merchant._id?.toString()} className="overflow-hidden">
-              <CardHeader className="pb-2">
-                <CardTitle>{merchant.name}</CardTitle>
-                <CardDescription>{merchant.businessType} | {merchant.serviceType}</CardDescription>
-              </CardHeader>
-              <CardContent className="pb-2">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-500">商户编号</span>
-                    <span className="text-sm font-medium">{merchant.merchantId || '未设置'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-500">联系电话</span>
-                    <span className="text-sm font-medium">{merchant.phone}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-500">状态</span>
-                    <span className={`text-sm font-medium px-2 py-0.5 rounded-full ${statusColors[merchant.status] || 'bg-gray-100 text-gray-800'}`}>
-                      {statusText[merchant.status] || '未知状态'}
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-              <CardFooter className="flex justify-between pt-2">
-                <Link href={`/admin/merchants/${merchant._id?.toString()}`}>
-                  <Button variant="outline" size="sm">查看详情</Button>
-                </Link>
-                <div className="space-x-2">
-                  <Link href={`/admin/merchants/${merchant._id?.toString()}/edit`}>
-                    <Button variant="outline" size="sm">编辑</Button>
-                  </Link>
-                  <Button 
-                    variant="destructive" 
-                    size="sm" 
-                    onClick={() => handleDelete(merchant._id?.toString()!)}
-                    className="bg-red-600 hover:bg-red-700 text-white border-red-600 hover:border-red-700"
-                  >
-                    删除
-                  </Button>
-                </div>
-              </CardFooter>
-            </Card>
-          ))}
+        <div className="overflow-x-auto max-w-full">
+          <div className="min-w-[1200px]">
+          <Table>
+            <TableCaption>商户管理 - 共 {filteredMerchants.length} 家商户</TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>商户编号</TableHead>
+                <TableHead>服务类别</TableHead>
+                <TableHead>经营项目</TableHead>
+                <TableHead>商户名称</TableHead>
+                <TableHead>单位名称</TableHead>
+                <TableHead className="text-center">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredMerchants.map((merchant) => (
+                <TableRow key={merchant._id?.toString()}>
+                  <TableCell className="font-mono text-sm">{merchant.merchantId || '未设置'}</TableCell>
+                  <TableCell>{merchant.serviceType}</TableCell>
+                  <TableCell>{merchant.businessType}</TableCell>
+                  <TableCell className="font-medium">{merchant.name}</TableCell>
+                  <TableCell>
+                    <div className="relative group flex items-center">
+                      <span className="mr-2">{merchant.companyName}</span>
+                      <MapPin className="h-4 w-4 text-gray-500 cursor-help" />
+                      <div className="absolute bottom-full left-0 mb-2 px-2 py-1 bg-gray-800 text-white text-sm rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-10">
+                        位置：{merchant.location || '未设置'}
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-center space-x-2">
+                      <Link href={`/admin/merchants/${merchant._id?.toString()}`}>
+                        <Button variant="outline" size="sm" title="查看详情">
+                          查看详情
+                        </Button>
+                      </Link>
+                      <Link href={`/admin/merchants/${merchant._id?.toString()}/edit`}>
+                        <Button variant="outline" size="sm" title="编辑商户">
+                          <Pencil1Icon className="h-4 w-4" />
+                        </Button>
+                      </Link>
+                      <Button 
+                        variant="destructive" 
+                        size="sm" 
+                        onClick={() => handleDelete(merchant._id?.toString()!)}
+                        className="bg-red-600 hover:bg-red-700 text-white border-red-600 hover:border-red-700"
+                        title="删除商户"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

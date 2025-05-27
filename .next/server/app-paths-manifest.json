@@ -1,8 +1,5 @@
 {
   "/api/merchants/route": "app/api/merchants/route.js",
-  "/admin/merchants/page": "app/admin/merchants/page.js",
-  "/merchants-list/page": "app/merchants-list/page.js",
   "/admin/page": "app/admin/page.js",
-  "/page": "app/page.js",
-  "/admin/evaluations/formula/page": "app/admin/evaluations/formula/page.js"
+  "/admin/evaluations/entry/page": "app/admin/evaluations/entry/page.js"
 }

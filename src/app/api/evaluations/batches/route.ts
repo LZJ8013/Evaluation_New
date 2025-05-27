@@ -28,48 +28,50 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, year, semester, startDate, endDate, description } = body;
+    const { name, evaluator, description, startDate, endDate, status, targetMerchants } = body;
 
     // 验证必填字段
-    if (!name || !year || !semester || !startDate) {
+    if (!name || !evaluator || !startDate || !endDate) {
       return NextResponse.json(
-        { error: '缺少必填字段：名称、年份、学期、开始时间' },
+        { error: '缺少必填字段：名称、评价员、开始日期、结束日期' },
         { status: 400 }
       );
     }
 
-    // 验证学期值
-    if (!['spring', 'autumn'].includes(semester)) {
+    // 验证日期
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    if (start >= end) {
       return NextResponse.json(
-        { error: '学期必须是 spring 或 autumn' },
+        { error: '结束日期必须晚于开始日期' },
         { status: 400 }
       );
     }
 
-    // 验证年份
-    const yearNum = parseInt(year);
-    if (isNaN(yearNum) || yearNum < 2020 || yearNum > 2050) {
-      return NextResponse.json(
-        { error: '年份必须是2020-2050之间的有效数字' },
-        { status: 400 }
-      );
-    }
-
-    // 生成批次ID
-    const batchId = generateBatchId(yearNum, semester);
+    // 生成批次ID（使用当前年份和时间戳）
+    const now = new Date();
+    const year = now.getFullYear();
+    const timestamp = now.getTime().toString().slice(-6);
+    const batchId = `BATCH_${year}_${timestamp}`;
 
     const createData: CreateEvaluationBatchInput = {
       batchId,
       name,
-      year: yearNum,
-      semester,
-      startDate: new Date(startDate),
-      endDate: endDate ? new Date(endDate) : undefined,
-      description
+      year,
+      semester: 'spring', // 默认值，可以根据需要调整
+      startDate: start,
+      endDate: end,
+      description: description || '',
+      evaluator,
+      status: status || 'draft',
+      targetMerchants: targetMerchants || []
     };
 
     const batch = await createEvaluationBatch(createData);
-    return NextResponse.json(batch, { status: 201 });
+    return NextResponse.json({ 
+      message: '评价批次创建成功',
+      batch 
+    }, { status: 201 });
   } catch (error) {
     console.error('创建评价批次失败:', error);
     return NextResponse.json(

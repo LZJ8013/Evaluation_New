@@ -58,16 +58,44 @@ export default function NewBatchPage() {
         return;
       }
 
-      // 模拟API调用
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // 获取所有商户作为目标商户
+      const merchantsResponse = await fetch('/api/merchants');
+      if (!merchantsResponse.ok) {
+        throw new Error('获取商户列表失败');
+      }
+      const merchants = await merchantsResponse.json();
+      const allMerchantIds = merchants.map((m: any) => m._id?.toString() || m.id);
       
-      console.log('创建评价批次:', formData);
+      // 创建批次数据
+      const batchData = {
+        ...formData,
+        targetMerchants: allMerchantIds, // 包含所有商户
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      // 调用API创建批次
+      const response = await fetch('/api/evaluations/batches', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(batchData),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || '创建批次失败');
+      }
+      
+      const result = await response.json();
+      console.log('批次创建成功:', result);
       
       // 创建成功后跳转
       router.push('/admin/evaluations');
     } catch (error) {
       console.error('创建批次失败:', error);
-      alert('创建批次失败，请重试');
+      alert(error instanceof Error ? error.message : '创建批次失败，请重试');
     } finally {
       setLoading(false);
     }
@@ -198,43 +226,20 @@ export default function NewBatchPage() {
               </CardContent>
             </Card>
 
-            {/* 目标商户 */}
+            {/* 评价范围说明 */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-blue-600 flex items-center gap-2">
                   <UsersIcon className="h-5 w-5" />
-                  目标商户
+                  评价范围
                 </CardTitle>
-                <CardDescription>选择需要评价的商户</CardDescription>
+                <CardDescription>此批次将包含所有商户</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="text-sm text-gray-600">
-                    选择此批次需要评价的商户（可多选）
-                  </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {mockMerchants.map((merchant) => (
-                      <label key={merchant.id} className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={formData.targetMerchants.includes(merchant.id)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              handleInputChange('targetMerchants', [...formData.targetMerchants, merchant.id]);
-                            } else {
-                              handleInputChange('targetMerchants', formData.targetMerchants.filter(id => id !== merchant.id));
-                            }
-                          }}
-                          className="rounded border-gray-300"
-                        />
-                        <span className="text-sm font-medium">{merchant.name}</span>
-                      </label>
-                    ))}
-                  </div>
-                  
-                  <div className="text-sm text-gray-500">
-                    已选择 {formData.targetMerchants.length} 个商户
+                <div className="text-sm text-gray-600 p-4 bg-blue-50 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    <span>本批次将自动包含系统中的所有商户进行评价</span>
                   </div>
                 </div>
               </CardContent>
