@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
-import User from '@/models/User';
+import UserModel from '@/models/User';
 import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.NEXTAUTH_SECRET || 'merchant-evaluation-jwt-secret';
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 查找用户
-    const user = await User.findById(decoded.sub).select('-passwordHash -salt');
+    const user = await UserModel.findById(decoded.sub).select('-passwordHash -salt');
     if (!user) {
       return NextResponse.json(
         { error: '用户不存在' },

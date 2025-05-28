@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import bcrypt from 'bcryptjs';
 import { connectDB } from '@/lib/db';
-import User from '@/models/User';
+import UserModel from '@/models/User';
 
 /**
  * 修改用户密码
@@ -42,7 +42,7 @@ export async function PATCH(request: NextRequest) {
     await connectDB();
 
     // 检查用户是否存在
-    const existingUser = await User.findById(id);
+    const existingUser = await UserModel.findById(id);
     if (!existingUser) {
       return NextResponse.json(
         { error: '用户不存在' },
@@ -55,7 +55,7 @@ export async function PATCH(request: NextRequest) {
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
     // 更新用户密码
-    await User.findByIdAndUpdate(id, {
+    await UserModel.findByIdAndUpdate(id, {
       passwordHash: hashedPassword,
       updatedAt: new Date()
     });

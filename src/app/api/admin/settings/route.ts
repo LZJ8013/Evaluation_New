@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
-import User from '@/models/User';
+import UserModel from '@/models/User';
 import SystemSettings from '@/models/SystemSettings';
 import jwt from 'jsonwebtoken';
 
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       }
 
       // 验证用户是否为管理员
-      const user = await User.findById(decoded.sub);
+      const user = await UserModel.findById(decoded.sub);
       if (!user || user.role !== 'admin') {
         return NextResponse.json(
           { error: '权限不足' },
@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
       }
 
       // 验证用户是否为管理员
-      const user = await User.findById(decoded.sub);
+      const user = await UserModel.findById(decoded.sub);
       if (!user || user.role !== 'admin') {
         return NextResponse.json(
           { error: '权限不足' },
