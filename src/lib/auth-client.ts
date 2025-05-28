@@ -2,7 +2,7 @@
  * 客户端安全版本的认证工具函数
  * 不包含任何服务器端特定的代码或MongoDB依赖
  */
-import { User, UserRole } from '../models/User';
+import { User, UserRole } from '../models/user';
 
 // JWT密钥，实际应用中应从环境变量获取
 const JWT_SECRET = 'merchant-evaluation-jwt-secret';

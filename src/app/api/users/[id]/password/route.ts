@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import bcrypt from 'bcryptjs';
 import { connectDB } from '@/lib/db';
-import UserModel from '@/models/User';
+import UserModel from '@/models/user';
 
 /**
  * 修改用户密码
