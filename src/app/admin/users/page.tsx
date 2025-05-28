@@ -25,12 +25,19 @@ export default function UsersPage() {
 
   const fetchUsers = async () => {
     try {
-      const response = await fetch('/api/users');
+      const response = await fetch('/api/users', {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
       if (response.ok) {
         const data = await response.json();
         setUsers(data);
       } else {
-        setError('获取用户列表失败');
+        const errorData = await response.json();
+        setError(errorData.error || '获取用户列表失败');
       }
     } catch (error) {
       setError('网络错误');
@@ -45,12 +52,17 @@ export default function UsersPage() {
     try {
       const response = await fetch(`/api/users/${userId}`, {
         method: 'DELETE',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
 
       if (response.ok) {
-        setUsers(users.filter(user => user._id !== userId));
+        setUsers(users.filter(user => user._id?.toString() !== userId));
       } else {
-        alert('删除用户失败');
+        const errorData = await response.json();
+        alert(errorData.error || '删除用户失败');
       }
     } catch (error) {
       alert('删除用户时发生错误');
@@ -104,13 +116,13 @@ export default function UsersPage() {
                   </p>
                 </div>
                 <div className="flex gap-2 mt-4">
-                  <Link href={`/admin/users/${user._id}/edit`} className="flex-1">
+                  <Link href={`/admin/users/${user._id?.toString()}/edit`} className="flex-1">
                     <Button variant="outline" className="w-full">编辑</Button>
                   </Link>
                   <Button 
                     variant="destructive" 
                     className="flex-1"
-                    onClick={() => handleDeleteUser(user._id)}
+                    onClick={() => handleDeleteUser(user._id?.toString() || '')}
                   >
                     删除
                   </Button>

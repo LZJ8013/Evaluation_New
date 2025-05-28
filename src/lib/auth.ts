@@ -25,10 +25,10 @@ const createMockClient = () => {
   };
 };
 
-import { User, UserRole } from '@/models/user';
+import { User, UserRole } from '@/models/User';
 
 // JWT密钥，应该存储在环境变量中
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
+const JWT_SECRET = process.env.NEXTAUTH_SECRET || 'merchant-evaluation-jwt-secret';
 
 /**
  * 生成随机盐值
@@ -114,7 +114,7 @@ export async function verifyToken(token: string): Promise<User | null> {
   try {
     const decoded = jwt.verify(token, JWT_SECRET) as any;
     const usersCollection = await getUsersCollection();
-    const user = await usersCollection.findOne({ _id: new ObjectId(decoded.userId) });
+    const user = await usersCollection.findOne({ _id: new ObjectId(decoded.sub) });
     return user;
   } catch (error) {
     // Token验证失败

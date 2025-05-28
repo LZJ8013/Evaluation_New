@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { UserLoginRequest } from '@/models/user';
+import { UserLoginRequest } from '@/models/User';
 import { verifyPassword, generateToken, getUsersCollection } from '@/lib/auth';
 
 // 直接定义API路由配置，确保在Node.js环境中运行
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     // 验证必填字段
     if (!data.email || !data.password) {
       return NextResponse.json(
-        { error: '邮箱和密码为必填项' },
+        { error: '邮箱和密码不能为空' },
         { status: 400 }
       );
     }
@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
     // 获取用户集合
     const usersCollection = await getUsersCollection();
     if (!usersCollection) { // Add null check
+      console.log('数据库连接失败');
       return NextResponse.json(
         { error: '无法连接到用户数据库' },
         { status: 500 }
@@ -39,13 +40,14 @@ export async function POST(request: NextRequest) {
     // 检查用户是否存在
     if (!user) {
       return NextResponse.json(
-        { error: '用户不存在或密码错误' },
+        { error: '用户不存在' },
         { status: 401 }
       );
     }
     
     // 验证密码
-    const isPasswordValid = verifyPassword(data.password, user.salt, user.passwordHash);
+    const isPasswordValid = verifyPassword(data.password, user.passwordHash, user.salt);
+    
     if (!isPasswordValid) {
       return NextResponse.json(
         { error: '用户不存在或密码错误' },
@@ -69,15 +71,22 @@ export async function POST(request: NextRequest) {
     
     // 生成JWT令牌
     const token = generateToken(user);
-    
     // 返回用户信息（不包含密码相关字段）
     const { passwordHash: _, salt: __, ...userWithoutPassword } = user;
     
-    return NextResponse.json({
+    // 设置 token 到 cookie
+    const response = NextResponse.json({
       message: '登录成功',
       user: userWithoutPassword,
       token
     });
+    response.cookies.set('authToken', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7 // 7 天
+    });
+    return response;
     
   } catch (error) {
     console.error('用户登录错误:', error);

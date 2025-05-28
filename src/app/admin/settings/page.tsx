@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AdminNav from '@/components/admin-nav';
@@ -19,6 +19,8 @@ interface SystemSettings {
   enableNotifications: boolean;
   backupFrequency: string;
   sessionTimeout: number;
+  enableLoginAuth: boolean;
+  enableBackendUserAuth: boolean;
 }
 
 export default function SettingsPage() {
@@ -29,10 +31,31 @@ export default function SettingsPage() {
     maxFileSize: 10,
     enableNotifications: true,
     backupFrequency: 'daily',
-    sessionTimeout: 30
+    sessionTimeout: 30,
+    enableLoginAuth: true,
+    enableBackendUserAuth: false
   });
 
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
+
+  useEffect(() => {
+    loadSettings();
+  }, []);
+
+  const loadSettings = async () => {
+    try {
+      const response = await fetch('/api/admin/settings');
+      if (response.ok) {
+        const data = await response.json();
+        setSettings(data);
+      }
+    } catch (error) {
+      console.error('加载设置失败:', error);
+    } finally {
+      setInitialLoading(false);
+    }
+  };
 
   const handleInputChange = (field: keyof SystemSettings, value: any) => {
     setSettings(prev => ({
@@ -46,9 +69,20 @@ export default function SettingsPage() {
   const handleSaveSettings = async () => {
     setLoading(true);
     try {
-      // 这里可以添加保存设置到后端的逻辑
-      await new Promise(resolve => setTimeout(resolve, 1000)); // 模拟API调用
-      alert('设置已保存成功！');
+      const response = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(settings)
+      });
+
+      if (response.ok) {
+        alert('设置已保存成功！');
+      } else {
+        const error = await response.json();
+        alert(error.error || '保存设置失败，请重试。');
+      }
     } catch (error) {
       alert('保存设置失败，请重试。');
     } finally {
@@ -65,7 +99,9 @@ export default function SettingsPage() {
         maxFileSize: 10,
         enableNotifications: true,
         backupFrequency: 'daily',
-        sessionTimeout: 30
+        sessionTimeout: 30,
+        enableLoginAuth: true,
+        enableBackendUserAuth: false
       });
     }
   };
@@ -94,6 +130,13 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {initialLoading && (
+          <div className="text-center py-8">
+            <p className="text-gray-500">加载中...</p>
+          </div>
+        )}
+
+        {!initialLoading && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           {/* 基本设置 */}
@@ -172,6 +215,68 @@ export default function SettingsPage() {
                 />
                 <Label htmlFor="notifications">启用系统通知</Label>
               </div>
+              {/* 安全设置 */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-blue-600">安全设置</CardTitle>
+                  <CardDescription>系统安全相关配置</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg shadow">
+                    <div>
+                      <Label htmlFor="enableLoginAuth" className="text-base font-medium text-gray-700">
+                        启用登录验证
+                      </Label>
+                      <p className="text-sm text-gray-500">
+                        开启后，所有用户访问后台均需登录验证。
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        id="enableLoginAuth"
+                        className="sr-only"
+                        checked={settings.enableLoginAuth}
+                        onChange={(e) => handleInputChange('enableLoginAuth', e.target.checked)}
+                      />
+                      <div className={`w-11 h-6 rounded-full transition-colors duration-200 ease-in-out ${
+                        settings.enableLoginAuth ? 'bg-green-500' : 'bg-gray-300'
+                      }`}>
+                        <div className={`absolute top-0.5 bg-white border border-gray-300 rounded-full h-5 w-5 transition-transform duration-200 ease-in-out ${
+                          settings.enableLoginAuth ? 'transform translate-x-5 left-0.5' : 'left-0.5'
+                        }`} />
+                      </div>
+                    </label>
+                  </div>
+
+                  <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg shadow">
+                    <div>
+                      <Label htmlFor="enableBackendUserAuth" className="text-base font-medium text-gray-700">
+                        启用API权限控制
+                      </Label>
+                      <p className="text-sm text-gray-500">
+                        开启后，所有API接口将验证用户角色权限，非管理员用户无法访问敏感数据。
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        id="enableBackendUserAuth"
+                        className="sr-only"
+                        checked={settings.enableBackendUserAuth}
+                        onChange={(e) => handleInputChange('enableBackendUserAuth', e.target.checked)}
+                      />
+                      <div className={`w-11 h-6 rounded-full transition-colors duration-200 ease-in-out ${
+                        settings.enableBackendUserAuth ? 'bg-green-500' : 'bg-gray-300'
+                      }`}>
+                        <div className={`absolute top-0.5 bg-white border border-gray-300 rounded-full h-5 w-5 transition-transform duration-200 ease-in-out ${
+                          settings.enableBackendUserAuth ? 'transform translate-x-5 left-0.5' : 'left-0.5'
+                        }`} />
+                      </div>
+                    </label>
+                  </div>
+                </CardContent>
+              </Card>
               <div>
                 <Label htmlFor="backupFrequency">备份频率</Label>
                 <Select 
@@ -193,7 +298,10 @@ export default function SettingsPage() {
           </Card>
 
 
+
+
         </div>
+        )}
       </div>
     </div>
   );

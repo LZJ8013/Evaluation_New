@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ArrowRight,
 } from 'lucide-react';
+import UserInfo from '@/components/user-info';
 
 export default function AdminNav() {
   const pathname = usePathname();
@@ -112,6 +113,10 @@ export default function AdminNav() {
               <Database size={16} />
               <span>数据库管理</span>
             </Link>
+            <Link href="/admin/env-check" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <Settings size={16} />
+              <span>环境变量检查</span>
+            </Link>
           </HoverMenu>
 
           {/* 商户管理 Dropdown */}
@@ -152,6 +157,10 @@ export default function AdminNav() {
               </>
             }
           >
+            <Link href="/admin/evaluations/parameters" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <Star size={16} />
+              <span>评价参数设置</span>
+            </Link>
             <Link href="/admin/evaluations" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />
               <span>评价批次</span>
@@ -160,13 +169,9 @@ export default function AdminNav() {
               <Star size={16} />
               <span>评价录入</span>
             </Link>
-            <Link href="/admin/evaluations/formula" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+            <Link href="/admin/evaluations/scoring-records" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />
-              <span>评价参数设置</span>
-            </Link>
-            <Link href="/admin/evaluations/deductions" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-              <Star size={16} />
-              <span>加减分管理</span>
+              <span>评分记录管理</span>
             </Link>
             <Link href="/admin/analytics" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <BarChart2 size={16} />
@@ -179,13 +184,16 @@ export default function AdminNav() {
           </HoverMenu>
         </div>
       </div>
-      <Link
-        href="/"
-        className="flex items-center space-x-2 bg-white text-purple-600 px-4 py-2 rounded-full shadow-md transition-all duration-300 hover:shadow-lg hover:scale-105"
-      >
-        <ArrowRight size={18} />
-        <span>返回数据大屏</span>
-      </Link>
+      <div className="flex items-center space-x-4">
+        <UserInfo />
+        <Link
+          href="/"
+          className="flex items-center space-x-2 bg-white text-purple-600 px-4 py-2 rounded-full shadow-md transition-all duration-300 hover:shadow-lg hover:scale-105"
+        >
+          <ArrowRight size={18} />
+          <span>返回数据大屏</span>
+        </Link>
+      </div>
     </nav>
   );
 }

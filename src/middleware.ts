@@ -5,7 +5,16 @@ import jwt from 'jsonwebtoken';
 // 移除Edge Runtime配置，让中间件在Node.js环境中运行
 
 // JWT密钥，实际应用中应从环境变量获取
-const JWT_SECRET = process.env.JWT_SECRET || 'merchant-evaluation-jwt-secret';
+const JWT_SECRET = process.env.NEXTAUTH_SECRET || 'merchant-evaluation-jwt-secret';
+
+/**
+ * 检查是否启用登录验证
+ * 简化逻辑，默认不启用登录验证
+ */
+function isLoginAuthEnabled(): boolean {
+  // 默认不启用登录验证，可以通过环境变量控制
+  return process.env.ENABLE_LOGIN_AUTH === 'true';
+}
 
 /**
  * 验证JWT令牌
@@ -26,27 +35,33 @@ function verifyToken(token: string): any {
  * 数据库验证将在API路由中进行
  */
 export function middleware(request: NextRequest) {
-  // 获取Authorization头
-  const authHeader = request.headers.get('Authorization');
+  // 检查是否启用登录验证
+  const authEnabled = isLoginAuthEnabled();
   
-  // 如果没有Authorization头或不是Bearer令牌，返回未授权错误
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return NextResponse.json(
-      { error: '未授权访问' },
-      { status: 401 }
-    );
+  // 如果未启用登录验证，直接放行
+  if (!authEnabled) {
+    return NextResponse.next();
   }
   
-  // 提取令牌
-  const token = authHeader.split(' ')[1];
+  // 对于页面路由，检查cookie中的token
+  const token = request.cookies.get('authToken')?.value;
+  
+  // 如果没有token，重定向到登录页面
+  if (!token) {
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('returnUrl', request.nextUrl.pathname + request.nextUrl.search);
+    return NextResponse.redirect(loginUrl);
+  }
   
   // 验证令牌
   const decoded = verifyToken(token);
   if (!decoded) {
-    return NextResponse.json(
-      { error: '无效或过期的令牌' },
-      { status: 401 }
-    );
+    // 清除无效token并重定向到登录页面
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('returnUrl', request.nextUrl.pathname + request.nextUrl.search);
+    const response = NextResponse.redirect(loginUrl);
+    response.cookies.delete('authToken');
+    return response;
   }
   
   // 将用户ID添加到请求头中，以便API路由可以使用
@@ -64,16 +79,10 @@ export function middleware(request: NextRequest) {
 
 /**
  * 中间件配置
- * 只对需要认证的页面路由应用中间件
+ * 只对需要认证的页面路由应用中间件，明确排除API路由
  */
 export const config = {
   matcher: [
-    // 暂时注释掉所有路径，不进行认证保护
-    // '/', // 添加根路径以保护数据大屏
-    // '/dashboard/:path*',
-    // '/profile/:path*',
-    // 移除/merchants/:path*，使其可以公开访问
-    // 排除所有API路由、静态资源、登录和注册页面
-    // 注意：不要使用否定匹配模式，它可能导致意外匹配API路由
+    '/((?!api|_next/static|_next/image|favicon.ico|login|register).*)',
   ],
 };

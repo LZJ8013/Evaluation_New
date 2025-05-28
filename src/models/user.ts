@@ -1,5 +1,6 @@
 // 用户模型定义
 import { ObjectId } from 'mongodb';
+import mongoose, { Schema, Document } from 'mongoose';
 
 /**
  * 用户角色枚举
@@ -60,3 +61,70 @@ export interface UserLoginResponse {
   user: Omit<User, 'passwordHash' | 'salt'>;
   token: string;
 }
+
+/**
+ * 用户文档接口，扩展User接口以包含Document类型
+ */
+export interface UserDocument extends Omit<User, '_id'>, Document {
+  _id: string;
+}
+
+/**
+ * 用户Mongoose Schema
+ */
+const userSchema = new Schema<UserDocument>({
+  username: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true
+  },
+  name: {
+    type: String,
+    required: false,
+    trim: true
+  },
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true
+  },
+  passwordHash: {
+    type: String,
+    required: true
+  },
+  salt: {
+    type: String,
+    required: true
+  },
+  role: {
+    type: String,
+    enum: Object.values(UserRole),
+    required: true,
+    default: UserRole.USER
+  },
+  permissions: {
+    type: [String],
+    required: false,
+    default: []
+  },
+  lastLogin: {
+    type: Date,
+    required: false
+  },
+  isActive: {
+    type: Boolean,
+    required: true,
+    default: true
+  }
+}, {
+  timestamps: true // 自动添加createdAt和updatedAt字段
+});
+
+/**
+ * 用户Mongoose模型
+ */
+const UserModel = mongoose.models.User || mongoose.model<UserDocument>('User', userSchema);
+
+export default UserModel;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getUsersCollection, hasPermission, verifyToken } from '@/lib/auth';
-import { UserRole } from '@/models/user';
+import { UserRole } from '@/models/User';
 
 // 直接定义API路由配置，确保在Node.js环境中运行
 export const runtime = 'nodejs';
@@ -126,46 +126,77 @@ export async function PATCH(request: NextRequest) {
       );
     }
     
-    // 检查权限：只有管理员可以更新其他用户信息
+    // 检查权限：只有管理员可以修改任何用户，普通用户只能修改自己
     const isSelfUpdate = currentUser._id.toString() === id;
-    // 直接检查用户角色，避免使用枚举
     if (!isSelfUpdate && currentUser.role !== 'admin') {
       return NextResponse.json(
-        { error: '没有权限更新其他用户信息' },
+        { error: '没有权限修改其他用户信息' },
         { status: 403 }
       );
     }
     
     // 解析请求体
-    const updateData = await request.json();
+    const body = await request.json();
+    const { username, email, role } = body;
     
-    // 不允许更新敏感字段
-    const { passwordHash, salt, role, _id, ...allowedUpdates } = updateData;
-    
-    // 管理员可以更新角色
-    if (currentUser.role === 'admin' && updateData.role) {
-      allowedUpdates.role = updateData.role;
+    // 验证必填字段
+    if (!username || !email) {
+      return NextResponse.json(
+        { error: '用户名和邮箱不能为空' },
+        { status: 400 }
+      );
     }
     
-    // 添加更新时间
-    allowedUpdates.updatedAt = new Date();
+    // 验证邮箱格式
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return NextResponse.json(
+        { error: '邮箱格式不正确' },
+        { status: 400 }
+      );
+    }
     
     // 获取用户集合
     const usersCollection = await getUsersCollection();
-    if (!usersCollection) { // Add null check
+    if (!usersCollection) {
       return NextResponse.json(
         { error: '无法连接到用户数据库' },
         { status: 500 }
       );
     }
     
-    // 更新用户
+    // 检查邮箱是否已被其他用户使用
+    const existingUser = await usersCollection.findOne({
+      email: email,
+      _id: { $ne: new ObjectId(id) }
+    });
+    
+    if (existingUser) {
+      return NextResponse.json(
+        { error: '该邮箱已被其他用户使用' },
+        { status: 400 }
+      );
+    }
+    
+    // 准备更新数据
+    const updateData: any = {
+      username,
+      email,
+      updatedAt: new Date()
+    };
+    
+    // 只有管理员可以修改角色
+    if (role && currentUser.role === 'admin') {
+      updateData.role = role;
+    }
+    
+    // 更新用户信息
     const result = await usersCollection.updateOne(
       { _id: new ObjectId(id) },
-      { $set: allowedUpdates }
+      { $set: updateData }
     );
     
-    if (result.modifiedCount === 0) { // Change matchedCount to modifiedCount
+    if (result.matchedCount === 0) {
       return NextResponse.json(
         { error: '用户不存在' },
         { status: 404 }

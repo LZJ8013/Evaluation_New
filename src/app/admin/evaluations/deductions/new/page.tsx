@@ -1,300 +1,156 @@
-'use client';
+'use client'
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeftIcon } from 'lucide-react';
-import AdminNav from '@/components/admin-nav';
-import { DeductionRule, DeductionRecord } from '@/models/deduction';
+import { useState } from 'react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { ArrowLeft, Save } from 'lucide-react'
+import AdminNav from '@/components/admin-nav'
 
-// 模拟数据 - 实际应用中应从API获取
-const mockDeductionRules: DeductionRule[] = [
-  {
-    _id: { toString: () => '1' } as any,
-    type: 'no_license',
-    name: '无证经营',
-    description: '商户未取得有效经营许可证进行经营活动',
-    points: -15,
-    recoveryCondition: '证照齐全',
-    recoveryPeriod: '次年免除',
-    isActive: true,
-    createdAt: new Date('2023-01-01'),
-    updatedAt: new Date('2023-01-01')
-  },
-  {
-    _id: { toString: () => '2' } as any,
-    type: 'repeated_issue',
-    name: '重复问题',
-    description: '同一问题在短期内多次出现',
-    points: -15,
-    recoveryCondition: '整改完成',
-    recoveryPeriod: '次年免除',
-    isActive: true,
-    createdAt: new Date('2023-01-02'),
-    updatedAt: new Date('2023-01-02')
-  },
-  {
-    _id: { toString: () => '3' } as any,
-    type: 'inspection_resistance',
-    name: '抗拒检查',
-    description: '商户拒绝或阻挠正常检查工作',
-    points: -30,
-    recoveryCondition: '整改态度',
-    recoveryPeriod: '整改半年后免除',
-    isActive: true,
-    createdAt: new Date('2023-01-03'),
-    updatedAt: new Date('2023-01-03')
-  },
-  {
-    _id: { toString: () => '4' } as any,
-    type: 'food_safety',
-    name: '食品安全事故',
-    description: '发生食品安全事故或重大食品安全隐患',
-    points: -30,
-    recoveryCondition: '恢复营业',
-    recoveryPeriod: '恢复营业满一年免除',
-    isActive: true,
-    createdAt: new Date('2023-01-04'),
-    updatedAt: new Date('2023-01-04')
-  }
-];
-
-// 模拟批次数据
-const mockBatches = [
-  { id: '2023-spring', name: '2023年春季评价' },
-  { id: '2023-fall', name: '2023年秋季评价' },
-  { id: '2024-spring', name: '2024年春季评价' },
-];
-
-// 模拟商户数据
-const mockMerchants = [
-  { id: '1', name: '金鼎轩酒楼' },
-  { id: '2', name: '华联超市' },
-  { id: '3', name: '星巴克咖啡' },
-  { id: '4', name: '麦当劳' },
-  { id: '5', name: '肯德基' },
-];
-
-interface FormData {
-  batchId: string;
-  merchantId: string;
-  ruleId: string;
-  description: string;
-  evidence: string;
-  recorder: string;
-}
-
-export default function NewDeductionRecordPage() {
-  const router = useRouter();
-  const [rules, setRules] = useState<DeductionRule[]>(mockDeductionRules);
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState<FormData>({
-    batchId: '',
-    merchantId: '',
-    ruleId: '',
+export default function NewDeductionPage() {
+  const [form, setForm] = useState({
+    name: '',
     description: '',
-    evidence: '',
-    recorder: ''
-  });
+    category: '',
+    points: 0,
+    severity: 'low'
+  })
 
-  useEffect(() => {
-    // 实际应用中应从API获取数据
-    // fetchRules();
-    // fetchBatches();
-    // fetchMerchants();
-  }, []);
-
-  const handleInputChange = (field: keyof FormData, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
+  const handleSave = async () => {
     try {
-      // 获取选中的规则信息
-      const selectedRule = rules.find(rule => rule._id?.toString() === formData.ruleId);
-      if (!selectedRule) {
-        throw new Error('未找到选中的减分规则');
+      const response = await fetch('/api/evaluations/deductions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(form)
+      })
+
+      if (response.ok) {
+        alert('扣分项保存成功！')
+        // 返回列表页面
+        window.location.href = '/admin/evaluations/deductions'
+      } else {
+        alert('保存失败，请重试')
       }
-
-      // 获取选中的商户信息
-      const selectedMerchant = mockMerchants.find(merchant => merchant.id === formData.merchantId);
-      if (!selectedMerchant) {
-        throw new Error('未找到选中的商户');
-      }
-
-      // 创建减分记录对象
-      const newRecord: Partial<DeductionRecord> = {
-        batchId: formData.batchId,
-        merchantId: formData.merchantId,
-        merchantName: selectedMerchant.name,
-        ruleId: formData.ruleId,
-        ruleName: selectedRule.name,
-        points: selectedRule.points,
-        description: formData.description,
-        evidence: formData.evidence,
-        status: 'active',
-        recorder: formData.recorder,
-        recordedAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date()
-      };
-
-      // 实际应用中应调用API保存记录
-      console.log('新增减分记录:', newRecord);
-      
-      // 保存成功后跳转到减分记录列表页
-      router.push('/admin/evaluations/deductions?tab=records');
     } catch (error) {
-      console.error('保存减分记录失败:', error);
-      alert('保存失败，请重试');
-    } finally {
-      setLoading(false);
+      console.error('保存失败:', error)
+      alert('保存失败，请重试')
     }
-  };
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
       <AdminNav />
-      
-      <div className="max-w-4xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-4 mb-6">
-          <Link href="/admin/evaluations/deductions">
-            <Button variant="outline" size="sm">
-              <ArrowLeftIcon className="h-4 w-4 mr-2" />
-              返回
-            </Button>
-          </Link>
-          <h1 className="text-3xl font-bold text-gray-900">新增减分记录</h1>
+      <div className="container mx-auto py-8 space-y-6">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="outline"
+            onClick={() => window.history.back()}
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            返回
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">新增扣分项</h1>
+            <p className="text-muted-foreground">
+              创建新的评价扣分项目
+            </p>
+          </div>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>减分记录信息</CardTitle>
-            <CardDescription>为商户添加减分项记录</CardDescription>
+            <CardTitle>扣分项信息</CardTitle>
+            <CardDescription>
+              填写扣分项的详细信息
+            </CardDescription>
           </CardHeader>
-          <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="batchId">评价批次</Label>
-                  <Select 
-                    value={formData.batchId} 
-                    onValueChange={(value) => handleInputChange('batchId', value)}
-                    required
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="选择评价批次" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {mockBatches.map(batch => (
-                        <SelectItem key={batch.id} value={batch.id}>{batch.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="merchantId">商户</Label>
-                  <Select 
-                    value={formData.merchantId} 
-                    onValueChange={(value) => handleInputChange('merchantId', value)}
-                    required
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="选择商户" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {mockMerchants.map(merchant => (
-                        <SelectItem key={merchant.id} value={merchant.id}>{merchant.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="name">扣分项名称</Label>
+                <Input
+                  id="name"
+                  value={form.name}
+                  onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder="输入扣分项名称"
+                />
               </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="ruleId">减分规则</Label>
-                <Select 
-                  value={formData.ruleId} 
-                  onValueChange={(value) => handleInputChange('ruleId', value)}
-                  required
+              <div>
+                <Label htmlFor="category">分类</Label>
+                <Select
+                  value={form.category}
+                  onValueChange={(value) => setForm(prev => ({ ...prev, category: value }))}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="选择减分规则" />
+                    <SelectValue placeholder="选择分类" />
                   </SelectTrigger>
                   <SelectContent>
-                    {rules.filter(rule => rule.isActive).map(rule => (
-                      <SelectItem key={rule._id?.toString()} value={rule._id?.toString() || ''}>
-                        {rule.name} ({rule.points}分)
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="service">服务质量</SelectItem>
+                    <SelectItem value="hygiene">卫生安全</SelectItem>
+                    <SelectItem value="management">经营管理</SelectItem>
+                    <SelectItem value="compliance">合规性</SelectItem>
                   </SelectContent>
                 </Select>
-                {formData.ruleId && (
-                  <p className="text-sm text-gray-500 mt-1">
-                    {rules.find(r => r._id?.toString() === formData.ruleId)?.description}
-                  </p>
-                )}
               </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="description">具体情况描述</Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => handleInputChange('description', e.target.value)}
-                  placeholder="请详细描述减分原因和具体情况"
-                  rows={4}
-                  required
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="evidence">证据说明</Label>
-                <Textarea
-                  id="evidence"
-                  value={formData.evidence}
-                  onChange={(e) => handleInputChange('evidence', e.target.value)}
-                  placeholder="请描述相关证据（如照片、视频、文件等）"
-                  rows={2}
-                />
-                <p className="text-sm text-gray-500">实际应用中可添加文件上传功能</p>
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="recorder">记录人</Label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="points">扣分分值</Label>
                 <Input
-                  id="recorder"
-                  value={formData.recorder}
-                  onChange={(e) => handleInputChange('recorder', e.target.value)}
-                  placeholder="输入记录人姓名"
-                  required
+                  id="points"
+                  type="number"
+                  value={form.points}
+                  onChange={(e) => setForm(prev => ({ ...prev, points: Number(e.target.value) }))}
+                  placeholder="输入扣分分值"
                 />
               </div>
-            </CardContent>
-            <CardFooter className="flex justify-between">
-              <Link href="/admin/evaluations/deductions">
-                <Button type="button" variant="outline">取消</Button>
-              </Link>
-              <Button type="submit" disabled={loading}>
-                {loading ? '保存中...' : '保存记录'}
+              <div>
+                <Label htmlFor="severity">严重程度</Label>
+                <Select
+                  value={form.severity}
+                  onValueChange={(value) => setForm(prev => ({ ...prev, severity: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="选择严重程度" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">轻微</SelectItem>
+                    <SelectItem value="medium">一般</SelectItem>
+                    <SelectItem value="high">严重</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="description">描述</Label>
+              <Textarea
+                id="description"
+                value={form.description}
+                onChange={(e) => setForm(prev => ({ ...prev, description: e.target.value }))}
+                placeholder="输入扣分项的详细描述"
+                rows={4}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => window.history.back()}>
+                取消
               </Button>
-            </CardFooter>
-          </form>
+              <Button onClick={handleSave}>
+                <Save className="w-4 h-4 mr-2" />
+                保存
+              </Button>
+            </div>
+          </CardContent>
         </Card>
       </div>
     </div>
-  );
+  )
 }

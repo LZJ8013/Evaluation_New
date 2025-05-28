@@ -5,7 +5,7 @@
   "framework": "nextjs",
   "env": {
     "NODE_ENV": "production",
-    "MONGODB_DB": "merchant_evaluation"
+    "MONGODB_DB": "campus_evaluation"
   },
   "functions": {
     "src/app/api/**/*": {

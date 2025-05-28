@@ -49,74 +49,57 @@ export default function DatabasePage() {
   const checkDatabase = async () => {
     setLoading(true);
     try {
-      // 模拟API调用
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const response = await fetch('/api/admin/database/status');
+      const result = await response.json();
       
-      // 模拟数据库状态
-      const mockDbStatus: DatabaseStatus = {
-        connection: true,
-        responseTime: 45,
-        version: 'PostgreSQL 14.2',
-        uptime: '15天 8小时 32分钟',
-        size: '2.3 GB',
-        tables: 12,
-        records: 15847
-      };
-      
-      // 模拟表信息
-      const mockTables: TableInfo[] = [
-        {
-          name: 'merchants',
-          records: 156,
-          size: '45.2 MB',
-          lastUpdated: '2024-01-15 14:30:25',
-          status: 'healthy'
-        },
-        {
-          name: 'main_evaluations',
-          records: 324,
-          size: '78.5 MB',
-          lastUpdated: '2024-01-15 16:45:12',
-          status: 'healthy'
-        },
-        {
-          name: 'upgrade_downgrade_records',
-          records: 89,
-          size: '12.3 MB',
-          lastUpdated: '2024-01-15 15:20:08',
-          status: 'warning'
-        },
-        {
-          name: 'users',
-          records: 25,
-          size: '5.8 MB',
-          lastUpdated: '2024-01-14 09:15:33',
-          status: 'healthy'
-        },
-        {
-          name: 'system_logs',
-          records: 12456,
-          size: '234.7 MB',
-          lastUpdated: '2024-01-15 16:50:01',
-          status: 'healthy'
-        }
-      ];
-      
-      // 模拟系统健康状态
-      const mockSystemHealth: SystemHealth = {
-        cpu: 35,
-        memory: 68,
-        disk: 42,
-        connections: 8,
-        maxConnections: 100
-      };
-      
-      setDbStatus(mockDbStatus);
-      setTables(mockTables);
-      setSystemHealth(mockSystemHealth);
-      setLastCheck(new Date());
+      if (result.success) {
+        setDbStatus(result.data.dbStatus);
+        setTables(result.data.tables);
+        setSystemHealth(result.data.systemHealth);
+        setLastCheck(new Date(result.data.lastCheck));
+      } else {
+        // 如果API调用失败，显示错误状态
+        setDbStatus({
+          connection: false,
+          responseTime: 0,
+          version: 'Unknown',
+          uptime: 'N/A',
+          size: 'N/A',
+          tables: 0,
+          records: 0
+        });
+        setTables([]);
+        setSystemHealth({
+          cpu: 0,
+          memory: 0,
+          disk: 0,
+          connections: 0,
+          maxConnections: 0
+        });
+        setLastCheck(new Date());
+        console.error('数据库状态检查失败:', result.error);
+      }
     } catch (error) {
-      console.error('数据库检测失败:', error);
+      console.error('API调用失败:', error);
+      // 设置错误状态
+      setDbStatus({
+        connection: false,
+        responseTime: 0,
+        version: 'Unknown',
+        uptime: 'N/A',
+        size: 'N/A',
+        tables: 0,
+        records: 0
+      });
+      setTables([]);
+      setSystemHealth({
+        cpu: 0,
+        memory: 0,
+        disk: 0,
+        connections: 0,
+        maxConnections: 0
+      });
+      setLastCheck(new Date());
     } finally {
       setLoading(false);
     }

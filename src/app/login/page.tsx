@@ -1,18 +1,23 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, FormEvent, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
 /**
- * 登录页面组件
+ * 登录表单组件
  */
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  
+  // 获取返回URL，如果为空或为'/'，则默认为'/admin'
+  const returnUrl = searchParams.get('returnUrl');
+  const finalReturnUrl = returnUrl && returnUrl !== '/' ? returnUrl : '/admin';
 
   /**
    * 处理登录表单提交
@@ -44,12 +49,11 @@ export default function LoginPage() {
         throw new Error(data.error || '登录失败');
       }
 
-      // 保存令牌到本地存储
-      localStorage.setItem('authToken', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      // 触发自定义事件通知用户状态更新
+      window.dispatchEvent(new Event('userLogin'));
 
-      // 登录成功，重定向到用户页面
-      router.push('/');
+      // 登录成功，重定向到原始页面或/admin
+      router.push(finalReturnUrl);
     } catch (err) {
       setError(err instanceof Error ? err.message : '登录过程中发生错误');
     } finally {
@@ -103,6 +107,12 @@ export default function LoginPage() {
         </button>
 
         <div className="mt-4 text-center text-gray-600">
+          <Link href="/forgot-password" className="text-blue-500 hover:underline">
+            忘记密码？
+          </Link>
+        </div>
+
+        <div className="mt-4 text-center text-gray-600">
           还没有账号？
           <Link href="/register" className="text-blue-500 hover:underline ml-1">
             立即注册
@@ -110,5 +120,20 @@ export default function LoginPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+/**
+ * 登录页面组件
+ */
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div className="container mx-auto px-4 py-8 max-w-md">
+        <div className="text-center">加载中...</div>
+      </div>
+    }>
+      <LoginForm />
+    </Suspense>
   );
 }

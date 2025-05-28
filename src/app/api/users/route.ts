@@ -1,6 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { User, UserRegistrationRequest, UserLoginRequest, UserRole } from '@/models/user';
-import { generateSalt, hashPassword, verifyPassword, generateToken, getUsersCollection } from '@/lib/auth';
+import { User, UserRegistrationRequest, UserLoginRequest, UserRole } from '@/models/User';
+import { generateSalt, hashPassword, verifyPassword, generateToken, getUsersCollection, verifyToken } from '@/lib/auth';
+
+// 获取当前用户信息的辅助函数
+async function getCurrentUser(request: NextRequest) {
+  // 首先尝试从 Authorization 头获取 token
+  const authHeader = request.headers.get('Authorization');
+  let token: string | undefined;
+  
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.split(' ')[1];
+  } else {
+    // 如果没有 Authorization 头，尝试从 cookie 获取
+    token = request.cookies.get('authToken')?.value;
+  }
+  
+  if (!token) {
+    return null;
+  }
+  
+  const user = await verifyToken(token);
+  if (!user) {
+    return null;
+  }
+  
+  return user;
+}
 
 // 直接定义API路由配置，确保在Node.js环境中运行
 export const runtime = 'nodejs';
@@ -121,7 +146,7 @@ export async function PUT(request: NextRequest) {
     }
     
     // 验证密码
-    const isPasswordValid = verifyPassword(data.password, user.salt, user.passwordHash);
+    const isPasswordValid = verifyPassword(data.password, user.passwordHash, user.salt);
     if (!isPasswordValid) {
       return NextResponse.json(
         { error: '用户不存在或密码错误' },
@@ -170,17 +195,47 @@ export async function PUT(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
   try {
+    // 检查系统设置中是否启用了后台用户验证
+    const { connectDB } = await import('@/lib/db');
+    const SystemSettings = (await import('@/models/SystemSettings')).default;
+    
+    await connectDB();
+    const settings = await SystemSettings.findOne();
+    
+    // 如果启用了后台用户验证，则需要验证用户权限
+    if (settings && settings.enableBackendUserAuth) {
+      // 获取当前用户
+      const currentUser = await getCurrentUser(request);
+      if (!currentUser || !currentUser._id) {
+        return NextResponse.json(
+          { error: '未授权访问' },
+          { status: 401 }
+        );
+      }
+      
+      // 检查权限：只有管理员可以查看用户列表
+      if (currentUser.role !== 'admin') {
+        return NextResponse.json(
+          { error: '没有权限查看用户列表' },
+          { status: 403 }
+        );
+      }
+    }
+    
     // 获取用户集合
     const usersCollection = await getUsersCollection();
-    if (!usersCollection) { // Add null check
+    if (!usersCollection) {
       return NextResponse.json(
         { error: '无法连接到用户数据库' },
         { status: 500 }
       );
     }
     
-    // 获取所有用户（不返回密码相关字段）
-    const users = await usersCollection.find({}).project({ passwordHash: 0, salt: 0 }).toArray();
+    // 获取所有用户（不包含密码相关字段）
+    const users = await usersCollection.find(
+      {},
+      { projection: { passwordHash: 0, salt: 0 } }
+    ).toArray();
     
     return NextResponse.json(users);
     

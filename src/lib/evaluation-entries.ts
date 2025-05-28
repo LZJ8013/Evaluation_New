@@ -27,49 +27,76 @@ function generateEntryId(): string {
 // ===== 评价录入管理 =====
 
 // 创建评价录入
-export async function createEvaluationEntry(input: CreateEvaluationEntryInput): Promise<EvaluationEntry> {
+export async function createEvaluationEntry(data: CreateEvaluationEntryInput): Promise<EvaluationEntry> {
   const collection = await getEvaluationEntriesCollection();
   const merchantsCollection = await getMerchantsCollection();
   
-  // 获取商户信息
-  const merchant = await merchantsCollection.findOne({ code: input.merchantCode });
+  // 生成录入编号
+  const entryId = generateEntryId();
+  
+  // 获取商户信息（验证商户是否存在）
+  const merchant = await merchantsCollection.findOne({ merchantNumber: data.merchantCode });
   if (!merchant) {
-    throw new Error(`商户编号 ${input.merchantCode} 不存在`);
+    throw new Error('商户不存在');
   }
   
-  // 检查是否已存在相同批次和商户的录入记录
-  const existing = await collection.findOne({ 
-    batchId: input.batchId, 
-    merchantCode: input.merchantCode 
+  // 检查是否已存在相同批次和商户的记录
+  const existingEntry = await collection.findOne({
+    batchId: data.batchId,
+    merchantCode: data.merchantCode
   });
-  if (existing) {
-    throw new Error(`批次 ${input.batchId} 中商户 ${input.merchantCode} 的评价录入已存在`);
+  
+  if (existingEntry) {
+    throw new Error('该商户在此批次中已有评价录入记录');
   }
   
-  const now = new Date();
   const entry: EvaluationEntry = {
-    entryId: generateEntryId(),
-    batchId: input.batchId,
-    merchantCode: input.merchantCode,
-    merchantSnapshot: {
-      name: merchant.name,
-      category: merchant.serviceType,
-      contactPerson: merchant.companyName,
-      phone: merchant.phone
-    },
-    businessInfo: input.businessInfo,
-    staffAndFiles: input.staffAndFiles,
-    venueInfo: input.venueInfo,
-    equipmentInfo: input.equipmentInfo,
-    serviceInfo: input.serviceInfo,
+    entryId,
+    batchId: data.batchId,
+    merchantCode: data.merchantCode,
+    merchantShortName: data.merchantShortName,
+    totalRegisteredCapital: data.totalRegisteredCapital,
+    projectRegisteredCapital: data.projectRegisteredCapital,
+    businessYears: data.businessYears,
+    brandName: data.brandName,
+    businessType: data.businessType,
+    socialInsuranceCount: data.socialInsuranceCount,
+    missingDocuments: data.missingDocuments,
+    isChainStore: data.isChainStore,
+    missingProfessionalStaff: data.missingProfessionalStaff,
+    professionalTraining: data.professionalTraining,
+    indoorArea: data.indoorArea,
+    outdoorArea: data.outdoorArea,
+    totalArea: data.totalArea,
+    totalInvestment: data.totalInvestment,
+    unitAreaInvestment: data.unitAreaInvestment,
+    depreciationRate: data.depreciationRate,
+    hasHomeService: data.hasHomeService,
+    hasLogisticsService: data.hasLogisticsService,
+    hasSharedEquipment: data.hasSharedEquipment,
+    publicPriceVarieties: data.publicPriceVarieties,
+    priceEvaluation: data.priceEvaluation,
+    has24HourService: data.has24HourService,
+    averageRevenue3Years: data.averageRevenue3Years,
+    businessArea: data.businessArea,
+    areaEfficiency: data.areaEfficiency,
+    publicSatisfactionScore: data.publicSatisfactionScore,
+    publicReviewScore: data.publicReviewScore,
+    checkScore: data.checkScore,
+    departmentEvaluationScore: data.departmentEvaluationScore,
+    complaintsCount: data.complaintsCount,
+    resolvedCount: data.resolvedCount,
+    seriousViolations: data.seriousViolations,
+    generalViolations: data.generalViolations,
+    foodSafetyScore: data.foodSafetyScore,
+    remarks: data.remarks,
     status: 'draft',
     entryInfo: {
-      entryPerson: input.entryPerson,
-      entryDate: now
+      entryPerson: data.entryPerson,
+      entryDate: new Date()
     },
-    notes: input.notes,
-    createdAt: now,
-    updatedAt: now
+    createdAt: new Date(),
+    updatedAt: new Date()
   };
   
   const result = await collection.insertOne(entry);

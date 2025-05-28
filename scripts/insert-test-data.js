@@ -27,9 +27,9 @@ function generateSalt() {
  * @returns {string} 哈希后的密码
  */
 function hashPassword(password, salt) {
-  return crypto
-    .pbkdf2Sync(password, salt, 1000, 64, 'sha512')
-    .toString('hex');
+  const hash = crypto.createHmac('sha512', salt);
+  hash.update(password);
+  return hash.digest('hex');
 }
 
 /**
@@ -41,7 +41,7 @@ async function insertTestData() {
     await client.connect();
     console.log('已连接到MongoDB');
     
-    const db = client.db('merchant_evaluation');
+    const db = client.db(process.env.MONGODB_DB || 'campus_evaluation');
     
     // 获取集合
     const merchantsCollection = db.collection('merchants');
@@ -170,9 +170,13 @@ async function insertTestData() {
       }
     ];
     
-    // 为所有用户设置相同的密码: "password123"
+    // 为用户设置密码
     users.forEach(user => {
-      user.passwordHash = hashPassword('password123', user.salt);
+      if (user.username === 'admin') {
+        user.passwordHash = hashPassword('62782313', user.salt);
+      } else {
+        user.passwordHash = hashPassword('62798001', user.salt);
+      }
     });
     
     // 插入商户数据
@@ -185,9 +189,9 @@ async function insertTestData() {
     
     console.log('测试数据插入完成！');
     console.log('\n用户登录信息:');
-    console.log('管理员: admin@example.com / password123');
-    console.log('经理: manager@example.com / password123');
-    console.log('普通用户: user@example.com / password123');
+    console.log('管理员: admin@example.com / 62782313');
+    console.log('经理: manager@example.com / 62798001');
+    console.log('普通用户: user@example.com / 62798001');
     
   } catch (error) {
     console.error('插入测试数据时出错:', error);

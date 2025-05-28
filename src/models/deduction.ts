@@ -10,7 +10,7 @@ export type DeductionType =
 
 // 减分项规则
 export interface DeductionRule {
-  _id?: ObjectId;
+  _id?: ObjectId | string; // Allow string for frontend mock data
   type: DeductionType;
   name: string; // 减分项名称
   description: string; // 详细描述
@@ -24,7 +24,7 @@ export interface DeductionRule {
 
 // 商户减分记录
 export interface DeductionRecord {
-  _id?: ObjectId;
+  _id?: ObjectId | string; // Allow string for frontend mock data
   batchId: string; // 关联评价批次
   merchantId: string; // 关联商户编号
   merchantName: string; // 商户名称

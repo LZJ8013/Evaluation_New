@@ -10,31 +10,40 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Check, ChevronsUpDown, Plus, Save, Search, X } from 'lucide-react'
+import { Plus, Save, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import AdminNav from '@/components/admin-nav'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command'
 
 // 商户接口
 interface Merchant {
   _id: string
+  merchantId: string
+  merchantNumber: string
   name: string
+  companyName?: string
   code: string
   category: string
+  serviceType: string
+  businessType: string
   address: string
+  location: string
+  businessHours: string
+  area?: number
   phone: string
+  rating?: number
   businessLicense: string
+  status: 'active' | 'inactive' | 'pending'
+  notes?: string
+  createdAt: string
+  updatedAt: string
 }
 
-// 评价录入表单接口 - 根据新CSV文件重新设计
+// 评价录入表单接口 - 根据CSV文件重新设计
 interface EvaluationEntry {
   _id?: string
   merchantId: string
-  merchantName: string
-  merchantCode: string
+  merchantCode: string // 商户编号（关联商户信息，不重复录入商户名称等基础信息）
   // 基本信息
-  companyName: string // 公司名称
   merchantShortName: string // 商户简称
   totalRegisteredCapital: number // 总公司注册资金（万元）
   projectRegisteredCapital: number // 本项目注册资金（万元）
@@ -86,50 +95,67 @@ export default function EvaluationEntryPage() {
   const [evaluationEntries, setEvaluationEntries] = useState<EvaluationEntry[]>([])
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingEntry, setEditingEntry] = useState<EvaluationEntry | null>(null)
-  const [merchantSearchOpen, setMerchantSearchOpen] = useState(false)
   const [merchantSearchValue, setMerchantSearchValue] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null)
   
-  // 表单状态
-  const [form, setForm] = useState<Partial<EvaluationEntry>>({
-    companyName: '',
-    totalRegisteredCapital: 0,
-    projectRegisteredCapital: 0,
-    businessYears: 0,
-    brandName: '',
-    businessType: '',
-    socialInsuranceCount: 0,
-    missingDocuments: 0,
-    isChainStore: false,
-    missingProfessionalStaff: 0,
-    professionalTraining: '',
-    indoorArea: 0,
-    outdoorArea: 0,
-    totalArea: 0,
-    totalInvestment: 0,
-    unitAreaInvestment: 0,
-    depreciationRate: 0,
-    hasHomeService: false,
-    hasLogisticsService: false,
-    hasSharedEquipment: false,
-    publicPriceVarieties: 0,
-    priceEvaluation: '',
-    has24HourService: false,
-    averageRevenue3Years: 0,
-    businessArea: 0,
-    areaEfficiency: 0,
-    publicSatisfactionScore: 0,
-    publicReviewScore: 0,
-    checkScore: 0,
-    departmentEvaluationScore: 0,
-    complaintsCount: 0,
-    resolvedCount: 0,
-    seriousViolations: 0,
-    generalViolations: 0,
-    foodSafetyScore: 0,
-    remarks: ''
+  // 表单状态 - 与CSV文件字段完全匹配
+  const [form, setForm] = useState({
+    merchantCode: '', // 商户编号（关联商户信息）
+    merchantShortName: '', // 商户简称
+    totalRegisteredCapital: 0, // 总公司注册资金（万元）
+    projectRegisteredCapital: 0, // 本项目注册资金（万元）
+    businessYears: 0, // 经营年限（年）
+    brandName: '', // 商业品牌名称
+    businessType: '', // 企业性质
+    socialInsuranceCount: 0, // 社保缴纳人数(人)
+    missingDocuments: 0, // 缺少文件项目数量（项）
+    isChainStore: false, // 是否连锁企业
+    missingProfessionalStaff: 0, // 缺少专业人员项数
+    professionalTraining: '', // 专业人员任命与培训
+    indoorArea: 0, // 室内面积（㎡）
+    outdoorArea: 0, // 室外面积（㎡）
+    totalArea: 0, // 总面积（㎡）
+    totalInvestment: 0, // 总投入（万元）（装修费用+设备投入费用）
+    unitAreaInvestment: 0, // 单位面积投入（万元/㎡）
+    depreciationRate: 0, // 折旧率
+    hasHomeService: false, // 是否有自主投入上门服务
+    hasLogisticsService: false, // 是否有自主投入物流配送
+    hasSharedEquipment: false, // 是否有自主投入共享设备
+    publicPriceVarieties: 0, // 对外公示价格的商品种类数或服务种类数
+    priceEvaluation: '', // 评价商品价格
+    has24HourService: false, // 是否有24小时营业，自主送货小时达等措施计数
+    averageRevenue3Years: 0, // 近三年营业额均值(万元)
+    businessArea: 0, // 经营面积
+    areaEfficiency: 0, // 坪效值
+    publicSatisfactionScore: 0, // 群众满意度调查分值
+    publicReviewScore: 0, // 大众点评分值
+    checkScore: 0, // 清点评分值
+    departmentEvaluationScore: 0, // 二级单位评价百分制分值
+    complaintsCount: 0, // 校内/外投诉（件）
+    resolvedCount: 0, // 整改、解决（件）
+    seriousViolations: 0, // 严重违规行为（个）
+    generalViolations: 0, // 一般违规行为（个）
+    foodSafetyScore: 0, // 食品安全评估分数百分比
+    remarks: '' // 备注
   })
+
+  // 获取评价录入数据
+  const fetchEvaluationEntries = async () => {
+    try {
+      const response = await fetch('/api/evaluations/entries')
+      if (response.ok) {
+        const result = await response.json()
+        if (result.success && result.data) {
+          setEvaluationEntries(result.data.entries || [])
+        }
+      } else {
+        console.error('获取评价录入数据失败')
+      }
+    } catch (error) {
+      console.error('获取评价录入数据错误:', error)
+    }
+  }
 
   // 获取商户数据
   useEffect(() => {
@@ -172,61 +198,93 @@ export default function EvaluationEntryPage() {
     }
     
     fetchMerchants()
-
-    // 模拟评价录入数据
-    const mockData: EvaluationEntry = {
-        merchantId: '1',
-        merchantName: '校园餐厅',
-        merchantCode: 'M001',
-        companyName: '校园餐饮服务有限公司',
-        merchantShortName: '校园餐厅',
-        totalRegisteredCapital: 100,
-        projectRegisteredCapital: 50,
-        businessYears: 3,
-        brandName: '中式快餐',
-        businessType: '个体工商户',
-        socialInsuranceCount: 8,
-        missingDocuments: 0,
-        isChainStore: false,
-        missingProfessionalStaff: 0,
-        professionalTraining: '已完成',
-        indoorArea: 180,
-        outdoorArea: 40,
-        totalArea: 220,
-        totalInvestment: 15,
-        unitAreaInvestment: 0.068,
-        depreciationRate: 0.1,
-        hasHomeService: false,
-        hasLogisticsService: true,
-        hasSharedEquipment: false,
-        publicPriceVarieties: 50,
-        priceEvaluation: '合理',
-        has24HourService: false,
-        averageRevenue3Years: 120,
-        businessArea: 200,
-        areaEfficiency: 0.6,
-        publicSatisfactionScore: 85,
-        publicReviewScore: 4.2,
-        checkScore: 88,
-        departmentEvaluationScore: 85,
-        complaintsCount: 2,
-        resolvedCount: 2,
-        seriousViolations: 0,
-        generalViolations: 1,
-        foodSafetyScore: 85,
-        remarks: '服务态度良好，价格合理',
-        createdAt: new Date('2024-01-15'),
-        updatedAt: new Date('2024-01-15')
-      }
-    
-    const mockEntries: EvaluationEntry[] = [mockData]
-    setEvaluationEntries(mockEntries)
+    fetchEvaluationEntries()
   }, [])
+
+  // 查看评价录入详情
+  const handleViewEntry = (entry: EvaluationEntry) => {
+    setEditingEntry(entry)
+    // 填充表单数据
+    setForm({
+      merchantCode: entry.merchantCode,
+      merchantShortName: entry.merchantShortName,
+      totalRegisteredCapital: entry.totalRegisteredCapital,
+      projectRegisteredCapital: entry.projectRegisteredCapital,
+      businessYears: entry.businessYears,
+      brandName: entry.brandName,
+      businessType: entry.businessType,
+      socialInsuranceCount: entry.socialInsuranceCount,
+      missingDocuments: entry.missingDocuments,
+      isChainStore: entry.isChainStore,
+      missingProfessionalStaff: entry.missingProfessionalStaff,
+      professionalTraining: entry.professionalTraining,
+      indoorArea: entry.indoorArea,
+      outdoorArea: entry.outdoorArea,
+      totalArea: entry.totalArea,
+      totalInvestment: entry.totalInvestment,
+      unitAreaInvestment: entry.unitAreaInvestment,
+      depreciationRate: entry.depreciationRate,
+      hasHomeService: entry.hasHomeService,
+      hasLogisticsService: entry.hasLogisticsService,
+      hasSharedEquipment: entry.hasSharedEquipment,
+      publicPriceVarieties: entry.publicPriceVarieties,
+      priceEvaluation: entry.priceEvaluation,
+      has24HourService: entry.has24HourService,
+      averageRevenue3Years: entry.averageRevenue3Years,
+      businessArea: entry.businessArea,
+      areaEfficiency: entry.areaEfficiency,
+      publicSatisfactionScore: entry.publicSatisfactionScore,
+      publicReviewScore: entry.publicReviewScore,
+      checkScore: entry.checkScore,
+      departmentEvaluationScore: entry.departmentEvaluationScore,
+      complaintsCount: entry.complaintsCount,
+      resolvedCount: entry.resolvedCount,
+      seriousViolations: entry.seriousViolations,
+      generalViolations: entry.generalViolations,
+      foodSafetyScore: entry.foodSafetyScore,
+      remarks: entry.remarks
+    })
+    // 设置对应的商户
+    const merchant = merchants.find(m => m.code === entry.merchantCode)
+    if (merchant) {
+      setSelectedMerchant(merchant)
+    }
+    setIsDialogOpen(true)
+  }
+
+  // 编辑评价录入
+  const handleEditEntry = (entry: EvaluationEntry) => {
+    handleViewEntry(entry) // 复用查看逻辑
+  }
+
+  // 删除评价录入
+  const handleDeleteEntry = async (entryId: string) => {
+    if (!confirm('确定要删除这条评价录入吗？')) {
+      return
+    }
+
+    try {
+      const response = await fetch(`/api/evaluations/entries/${entryId}`, {
+        method: 'DELETE'
+      })
+
+      if (response.ok) {
+        alert('删除成功')
+        fetchEvaluationEntries() // 重新获取数据
+      } else {
+        alert('删除失败')
+      }
+    } catch (error) {
+      console.error('删除评价录入错误:', error)
+      alert('删除失败')
+    }
+  }
 
   // 重置表单
   const resetForm = () => {
     setForm({
-      companyName: '',
+      merchantCode: '',
+      merchantShortName: '',
       totalRegisteredCapital: 0,
       projectRegisteredCapital: 0,
       businessYears: 0,
@@ -268,17 +326,116 @@ export default function EvaluationEntryPage() {
     setIsDialogOpen(false)
   }
 
+  // 保存评价录入
+  const handleSave = async () => {
+    if (!selectedMerchant) {
+      alert('请先选择商户')
+      return
+    }
+
+    try {
+      // 获取可用的批次列表，使用第一个作为默认批次
+      const batchResponse = await fetch('/api/evaluations/batches')
+      const batchData = await batchResponse.json()
+      
+      let defaultBatchId = 'default-batch-2024'
+      if (batchData && batchData.length > 0) {
+        defaultBatchId = batchData[0]._id || batchData[0].id
+      }
+
+      // 获取当前用户信息作为录入人员
+      const currentUser = localStorage.getItem('user')
+      let entryPerson = 'unknown'
+      if (currentUser) {
+        try {
+          const userData = JSON.parse(currentUser)
+          entryPerson = userData.username || userData.email || 'unknown'
+        } catch (e) {
+          console.error('解析用户信息失败:', e)
+        }
+      }
+
+      const evaluationData = {
+        batchId: defaultBatchId,
+        merchantCode: selectedMerchant.code,
+        merchantShortName: form.merchantShortName,
+        totalRegisteredCapital: form.totalRegisteredCapital,
+        projectRegisteredCapital: form.projectRegisteredCapital,
+        businessYears: form.businessYears,
+        brandName: selectedMerchant.name,
+        businessType: form.businessType,
+        socialInsuranceCount: form.socialInsuranceCount,
+        missingDocuments: form.missingDocuments,
+        missingProfessionalStaff: form.missingProfessionalStaff,
+        isChainStore: form.isChainStore,
+        professionalTraining: form.professionalTraining,
+        indoorArea: form.indoorArea,
+        outdoorArea: form.outdoorArea,
+        totalArea: form.totalArea,
+        totalInvestment: form.totalInvestment,
+        unitAreaInvestment: form.unitAreaInvestment,
+        depreciationRate: form.depreciationRate,
+        hasHomeService: form.hasHomeService,
+        hasLogisticsService: form.hasLogisticsService,
+        hasSharedEquipment: form.hasSharedEquipment,
+        publicPriceVarieties: form.publicPriceVarieties,
+        priceEvaluation: form.priceEvaluation,
+        has24HourService: form.has24HourService,
+        averageRevenue3Years: form.averageRevenue3Years,
+        businessArea: form.businessArea,
+        areaEfficiency: form.areaEfficiency,
+        publicSatisfactionScore: form.publicSatisfactionScore,
+        publicReviewScore: form.publicReviewScore,
+        checkScore: form.checkScore,
+        departmentEvaluationScore: form.departmentEvaluationScore,
+        complaintsCount: form.complaintsCount,
+        resolvedCount: form.resolvedCount,
+        seriousViolations: form.seriousViolations,
+        generalViolations: form.generalViolations,
+        foodSafetyScore: form.foodSafetyScore,
+        remarks: form.remarks,
+        entryPerson: entryPerson
+      }
+
+      console.log('发送的评价数据:', evaluationData) // 调试用
+
+      // 判断是新增还是编辑
+      const isEditing = editingEntry && editingEntry._id
+      const url = isEditing ? `/api/evaluations/entries/${editingEntry._id}` : '/api/evaluations/entries'
+      const method = isEditing ? 'PUT' : 'POST'
+
+      const response = await fetch(url, {
+        method: method,
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(evaluationData)
+      })
+
+      const result = await response.json()
+
+      if (result.success) {
+        alert(isEditing ? '更新成功！' : '保存成功！')
+        resetForm()
+        fetchEvaluationEntries() // 重新获取数据而不是刷新页面
+      } else {
+        alert((isEditing ? '更新失败：' : '保存失败：') + result.error)
+      }
+    } catch (error) {
+      console.error('保存失败:', error)
+      alert('保存失败，请重试')
+    }
+  }
+
   // 选择商户
   const handleMerchantSelect = (merchant: Merchant) => {
     setSelectedMerchant(merchant)
     setForm(prev => ({
       ...prev,
       merchantId: merchant._id,
-      merchantName: merchant.name,
       merchantCode: merchant.code,
-      companyName: merchant.name
+      merchantShortName: merchant.name // 使用商户名称作为简称
     }))
-    setMerchantSearchOpen(false)
     setMerchantSearchValue('')
   }
 
@@ -364,53 +521,43 @@ export default function EvaluationEntryPage() {
                     </Select>
                     
                     {/* 商户搜索选择 */}
-                    <Popover open={merchantSearchOpen} onOpenChange={setMerchantSearchOpen}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={merchantSearchOpen}
-                          className="w-full justify-between"
-                        >
-                          {selectedMerchant
-                            ? selectedMerchant.name
-                            : "搜索并选择商户..."}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-[400px] p-0 bg-white border border-gray-200 shadow-lg">
-                        <Command>
-                          <CommandInput 
-                            placeholder="搜索商户名称、编号或分类..." 
-                            value={merchantSearchValue}
-                            onValueChange={setMerchantSearchValue}
-                          />
-                          <CommandEmpty>未找到匹配的商户</CommandEmpty>
-                          <CommandGroup className="max-h-64 overflow-y-auto">
-                            {getFilteredMerchants().map((merchant) => (
-                              <CommandItem
-                                key={merchant._id}
-                                value={merchant._id}
-                                onSelect={() => handleMerchantSelect(merchant)}
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    selectedMerchant?._id === merchant._id ? "opacity-100" : "opacity-0"
-                                  )}
-                                />
-                                <div className="flex flex-col">
-                                  <span className="font-medium">{merchant.name || '未知商户'}</span>
-                                  <span className="text-sm text-gray-500">
-                                    {merchant.code || '无编号'} - {merchant.category || '未分类'}
-                                  </span>
-                                </div>
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                    <div className="space-y-2">
+                      <Input
+                        placeholder="搜索商户名称、编号或分类..."
+                        value={merchantSearchValue}
+                        onChange={(e) => setMerchantSearchValue(e.target.value)}
+                        className="w-full"
+                      />
+                      <Select 
+                        value={selectedMerchant?._id || ''} 
+                        onValueChange={(value) => {
+                          const merchant = merchants.find(m => m._id === value)
+                          if (merchant) {
+                            handleMerchantSelect(merchant)
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="选择商户" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white border border-gray-200 shadow-lg max-h-64">
+                          {getFilteredMerchants().map((merchant) => (
+                            <SelectItem 
+                              key={merchant._id} 
+                              value={merchant._id}
+                              className="cursor-pointer hover:bg-gray-50"
+                            >
+                              <div className="flex flex-col">
+                                <span className="font-medium">{merchant.name || '未知商户'}</span>
+                                <span className="text-sm text-gray-500">
+                                  {merchant.code || '无编号'} - {merchant.category || '未分类'}
+                                </span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </div>
                 <div>
@@ -428,12 +575,12 @@ export default function EvaluationEntryPage() {
                 <h3 className="text-lg font-semibold text-gray-900">基本信息</h3>
                 <div className="grid grid-cols-1 gap-4">
                   <div>
-                    <Label htmlFor="companyName">公司名称</Label>
+                    <Label htmlFor="merchantShortName">商户简称</Label>
                     <Input
-                      id="companyName"
-                      value={form.companyName}
-                      onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-                      placeholder="公司全称"
+                      id="merchantShortName"
+                      value={form.merchantShortName}
+                      onChange={(e) => setForm({ ...form, merchantShortName: e.target.value })}
+                      placeholder="商户简称"
                     />
                   </div>
                 </div>
@@ -476,7 +623,7 @@ export default function EvaluationEntryPage() {
                       id="brandName"
                       value={form.brandName}
                       onChange={(e) => setForm({ ...form, brandName: e.target.value })}
-                      placeholder="品牌名称"
+                      placeholder="商业品牌名称"
                     />
                   </div>
                   <div>
@@ -556,32 +703,7 @@ export default function EvaluationEntryPage() {
                 </div>
               </div>
 
-              {/* 经营信息 */}
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <Label htmlFor="brandName">商业品牌名称</Label>
-                <Input
-                  id="brandName"
-                  value={form.brandName}
-                  onChange={(e) => setForm({ ...form, brandName: e.target.value })}
-                    placeholder="如：中式快餐、小炒"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="businessType">企业性质</Label>
-                  <Select value={form.businessType} onValueChange={(value) => setForm({ ...form, businessType: value })}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="选择企业性质" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white border border-gray-200 shadow-lg">
-                      <SelectItem value="个体工商户">个体工商户</SelectItem>
-                      <SelectItem value="有限责任公司">有限责任公司</SelectItem>
-                      <SelectItem value="股份有限公司">股份有限公司</SelectItem>
-                      <SelectItem value="合伙企业">合伙企业</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
+
 
               {/* 面积信息 */}
               <div className="space-y-4">
@@ -593,7 +715,16 @@ export default function EvaluationEntryPage() {
                       id="indoorArea"
                       type="number"
                       value={form.indoorArea}
-                      onChange={(e) => setForm({ ...form, indoorArea: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const newIndoorArea = Number(e.target.value)
+                        const newTotalArea = newIndoorArea + form.outdoorArea
+                        setForm({ 
+                          ...form, 
+                          indoorArea: newIndoorArea,
+                          totalArea: newTotalArea,
+                          unitAreaInvestment: newTotalArea > 0 ? Number((form.totalInvestment / newTotalArea).toFixed(2)) : 0
+                        })
+                      }}
                       placeholder="0"
                     />
                   </div>
@@ -603,7 +734,16 @@ export default function EvaluationEntryPage() {
                       id="outdoorArea"
                       type="number"
                       value={form.outdoorArea}
-                      onChange={(e) => setForm({ ...form, outdoorArea: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const newOutdoorArea = Number(e.target.value)
+                        const newTotalArea = form.indoorArea + newOutdoorArea
+                        setForm({ 
+                          ...form, 
+                          outdoorArea: newOutdoorArea,
+                          totalArea: newTotalArea,
+                          unitAreaInvestment: newTotalArea > 0 ? Number((form.totalInvestment / newTotalArea).toFixed(2)) : 0
+                        })
+                      }}
                       placeholder="0"
                     />
                   </div>
@@ -613,8 +753,9 @@ export default function EvaluationEntryPage() {
                       id="totalArea"
                       type="number"
                       value={form.totalArea}
-                      onChange={(e) => setForm({ ...form, totalArea: Number(e.target.value) })}
-                      placeholder="0"
+                      readOnly
+                      className="bg-gray-50"
+                      placeholder="自动计算"
                     />
                   </div>
                 </div>
@@ -625,22 +766,19 @@ export default function EvaluationEntryPage() {
                 <h3 className="text-lg font-semibold text-gray-900">投资信息</h3>
                 <div className="grid grid-cols-4 gap-4">
                   <div>
-                    <Label htmlFor="totalInvestment">总投入（万元）（装修费用+设备投入费用）</Label>
-                    <Input
-                      id="totalInvestment"
-                      type="number"
-                      value={form.totalInvestment}
-                      onChange={(e) => setForm({ ...form, totalInvestment: Number(e.target.value) })}
-                      placeholder="0"
-                    />
-                  </div>
-                  <div>
                     <Label htmlFor="totalInvestment">总投入（万元）</Label>
                     <Input
                       id="totalInvestment"
                       type="number"
                       value={form.totalInvestment}
-                      onChange={(e) => setForm({ ...form, totalInvestment: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const newTotalInvestment = Number(e.target.value)
+                        setForm({ 
+                          ...form, 
+                          totalInvestment: newTotalInvestment,
+                          unitAreaInvestment: form.totalArea > 0 ? Number((newTotalInvestment / form.totalArea).toFixed(2)) : 0
+                        })
+                      }}
                       placeholder="0"
                     />
                   </div>
@@ -651,8 +789,9 @@ export default function EvaluationEntryPage() {
                       type="number"
                       step="0.01"
                       value={form.unitAreaInvestment}
-                      onChange={(e) => setForm({ ...form, unitAreaInvestment: Number(e.target.value) })}
-                      placeholder="0.00"
+                      readOnly
+                      className="bg-gray-50"
+                      placeholder="自动计算"
                     />
                   </div>
                   <div>
@@ -755,7 +894,14 @@ export default function EvaluationEntryPage() {
                       id="averageRevenue3Years"
                       type="number"
                       value={form.averageRevenue3Years}
-                      onChange={(e) => setForm({ ...form, averageRevenue3Years: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const newRevenue = Number(e.target.value)
+                        setForm({ 
+                          ...form, 
+                          averageRevenue3Years: newRevenue,
+                          areaEfficiency: form.businessArea > 0 ? Number((newRevenue / form.businessArea).toFixed(2)) : 0
+                        })
+                      }}
                       placeholder="0"
                     />
                   </div>
@@ -765,7 +911,14 @@ export default function EvaluationEntryPage() {
                       id="businessArea"
                       type="number"
                       value={form.businessArea}
-                      onChange={(e) => setForm({ ...form, businessArea: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const newBusinessArea = Number(e.target.value)
+                        setForm({ 
+                          ...form, 
+                          businessArea: newBusinessArea,
+                          areaEfficiency: newBusinessArea > 0 ? Number((form.averageRevenue3Years / newBusinessArea).toFixed(2)) : 0
+                        })
+                      }}
                       placeholder="0"
                     />
                   </div>
@@ -776,8 +929,9 @@ export default function EvaluationEntryPage() {
                       type="number"
                       step="0.01"
                       value={form.areaEfficiency}
-                      onChange={(e) => setForm({ ...form, areaEfficiency: Number(e.target.value) })}
-                      placeholder="0.00"
+                      readOnly
+                      className="bg-gray-50"
+                      placeholder="自动计算"
                     />
                   </div>
                 </div>
@@ -911,7 +1065,7 @@ export default function EvaluationEntryPage() {
                 <X className="w-4 h-4 mr-2" />
                 取消
               </Button>
-              <Button onClick={() => {}}>
+              <Button onClick={handleSave}>
                 <Save className="w-4 h-4 mr-2" />
                 保存
               </Button>
@@ -931,52 +1085,60 @@ export default function EvaluationEntryPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>序号</TableHead>
-                <TableHead>商户名称</TableHead>
                 <TableHead>商户编号</TableHead>
-                <TableHead>类别</TableHead>
-                <TableHead>项目内容</TableHead>
+                <TableHead>商户名称</TableHead>
+                <TableHead>企业性质</TableHead>
+                <TableHead>注册资金(万元)</TableHead>
+                <TableHead>经营年限(年)</TableHead>
+                <TableHead>总面积(㎡)</TableHead>
+                <TableHead>近三年营业额(万元)</TableHead>
                 <TableHead>综合评价</TableHead>
                 <TableHead>录入时间</TableHead>
                 <TableHead>操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {evaluationEntries.map((entry, index) => (
+              {evaluationEntries.map((entry, index) => {
+                // 根据商户编号获取商户信息
+                const merchant = merchants.find(m => m.merchantNumber === entry.merchantCode || m.merchantId === entry.merchantCode);
+                return (
                 <TableRow key={entry._id}>
-                  <TableCell>{index + 1}</TableCell>
-                  <TableCell className="font-medium">{entry.merchantName}</TableCell>
-                  <TableCell>{entry.merchantCode}</TableCell>
+                  <TableCell className="font-medium">{entry.merchantCode}</TableCell>
+                  <TableCell>{merchant?.name || entry.merchantShortName || '未知商户'}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{entry.businessType}</Badge>
                   </TableCell>
-                  <TableCell>{entry.companyName}</TableCell>
+                  <TableCell>{entry.totalRegisteredCapital || entry.projectRegisteredCapital || 0}</TableCell>
+                  <TableCell>{entry.businessYears || 0}</TableCell>
+                  <TableCell>{entry.totalArea || 0}</TableCell>
+                  <TableCell>{entry.averageRevenue3Years || 0}</TableCell>
                   <TableCell>
                     <div className="flex items-center space-x-2">
-                      <span className="font-medium">{entry.departmentEvaluationScore}</span>
-                <Badge variant={entry.departmentEvaluationScore >= 90 ? 'default' :
-                  entry.departmentEvaluationScore >= 80 ? 'secondary' : 'destructive'}>
-                  {entry.departmentEvaluationScore >= 90 ? '优秀' :
-                    entry.departmentEvaluationScore >= 80 ? '良好' : '待改进'}
+                      <span className="font-medium">{entry.departmentEvaluationScore || 0}</span>
+                <Badge variant={(entry.departmentEvaluationScore || 0) >= 90 ? 'default' :
+                  (entry.departmentEvaluationScore || 0) >= 80 ? 'secondary' : 'destructive'}>
+                  {(entry.departmentEvaluationScore || 0) >= 90 ? '优秀' :
+                    (entry.departmentEvaluationScore || 0) >= 80 ? '良好' : '待改进'}
                       </Badge>
                     </div>
                   </TableCell>
-                  <TableCell>{entry.createdAt.toLocaleDateString()}</TableCell>
+                  <TableCell>{new Date(entry.createdAt).toLocaleDateString()}</TableCell>
                   <TableCell>
                     <div className="flex space-x-2">
-                      <Button variant="outline" size="sm" onClick={() => {}}>
+                      <Button variant="outline" size="sm" onClick={() => handleViewEntry(entry)}>
                         查看
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => {}}>
+                      <Button variant="outline" size="sm" onClick={() => handleEditEntry(entry)}>
                         编辑
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => {}}>
+                      <Button variant="outline" size="sm" onClick={() => handleDeleteEntry(entry._id!)}>
                         删除
                       </Button>
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>

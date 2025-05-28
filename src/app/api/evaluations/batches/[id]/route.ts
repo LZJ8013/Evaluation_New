@@ -26,7 +26,7 @@ export async function GET(
       );
     }
     
-    return NextResponse.json(batch);
+    return NextResponse.json({ success: true, data: batch });
   } catch (error) {
     console.error('获取评价批次失败:', error);
     return NextResponse.json(
@@ -64,7 +64,7 @@ export async function PUT(
 
     await updateEvaluationBatch(id, updateData);
     
-    return NextResponse.json({ message: '更新成功' });
+    return NextResponse.json({ success: true, message: '更新成功' });
   } catch (error) {
     console.error('更新评价批次失败:', error);
     return NextResponse.json(
@@ -82,7 +82,7 @@ export async function DELETE(
   const { id } = await params;
   try {
     await deleteEvaluationBatch(id);
-    return NextResponse.json({ message: '删除成功' });
+    return NextResponse.json({ success: true, message: '删除成功' });
   } catch (error) {
     console.error('删除评价批次失败:', error);
     return NextResponse.json(
