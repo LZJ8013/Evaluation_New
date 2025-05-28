@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
-import UserModel from '@/models/User';
+import UserModel from '@/models/user';
 import SystemSettings from '@/models/SystemSettings';
 import jwt from 'jsonwebtoken';
 

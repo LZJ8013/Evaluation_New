@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import UserModel, { User, UserRegistrationRequest, UserLoginRequest, UserRole } from '@/models/User';
+import UserModel, { User, UserRegistrationRequest, UserLoginRequest, UserRole } from '@/models/user';
 import { generateSalt, hashPassword, verifyPassword, generateToken, getUsersCollection, verifyToken } from '@/lib/auth';
 
 // 获取当前用户信息的辅助函数

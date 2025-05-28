@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import jwt from 'jsonwebtoken';
 import { connectToDatabase } from '@/lib/mongodb';
-import UserModel, { User } from '@/models/User';
+import UserModel, { User } from '@/models/user';
 
 // 创建邮件传输器
 const createTransporter = () => {
