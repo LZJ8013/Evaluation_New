@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getUsersCollection, hasPermission, verifyToken } from '@/lib/auth';
-import { UserRole } from '@/models/User';
+import UserModel, { UserRole } from '@/models/User';
 
 // 直接定义API路由配置，确保在Node.js环境中运行
 export const runtime = 'nodejs';

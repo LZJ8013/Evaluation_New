@@ -25,7 +25,7 @@ const createMockClient = () => {
   };
 };
 
-import { User, UserRole } from '@/models/User';
+import UserModel, { User, UserRole } from '@/models/User';
 
 // JWT密钥，应该存储在环境变量中
 const JWT_SECRET = process.env.NEXTAUTH_SECRET || 'merchant-evaluation-jwt-secret';

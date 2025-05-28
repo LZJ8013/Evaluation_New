@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { connectToDatabase } from '@/lib/mongodb';
-import { User } from '@/models/User';
+import UserModel, { User } from '@/models/User';
 import { ObjectId } from 'mongodb';
 
 export async function POST(request: NextRequest) {

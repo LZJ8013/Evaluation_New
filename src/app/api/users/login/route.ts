@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { UserLoginRequest } from '@/models/User';
+import UserModel, { UserLoginRequest } from '@/models/User';
 import { verifyPassword, generateToken, getUsersCollection } from '@/lib/auth';
 
 // 直接定义API路由配置，确保在Node.js环境中运行
