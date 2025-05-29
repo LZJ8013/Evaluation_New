@@ -286,7 +286,7 @@ export default function SettingsPage() {
                   <SelectTrigger>
                     <SelectValue placeholder="选择备份频率" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-white border border-gray-200 shadow-lg">
                     <SelectItem value="hourly">每小时</SelectItem>
                     <SelectItem value="daily">每天</SelectItem>
                     <SelectItem value="weekly">每周</SelectItem>

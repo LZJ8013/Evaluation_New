@@ -15,17 +15,17 @@ import {
 
 // 获取公式项目集合
 async function getFormulaItemsCollection() {
-  return await getCollection<FormulaItem>('formulaItems');
+  return await getCollection<FormulaItem>('params_formulaItems');
 }
 
 // 获取等级阈值集合
 async function getGradeThresholdsCollection() {
-  return await getCollection<GradeThreshold>('gradeThresholds');
+  return await getCollection<GradeThreshold>('params_gradeThresholds');
 }
 
 // 获取公式版本集合
 async function getFormulaVersionsCollection() {
-  return await getCollection<FormulaVersion>('formulaVersions');
+  return await getCollection<FormulaVersion>('params_formulaVersions');
 }
 
 // ===== 公式项目相关功能 =====
@@ -77,7 +77,7 @@ export async function createFormulaItem(input: CreateFormulaItemInput): Promise<
 }
 
 // 更新公式项目
-export async function updateFormulaItem(id: string, input: UpdateFormulaItemInput): Promise<void> {
+export async function updateFormulaItem(id: string, input: UpdateFormulaItemInput): Promise<FormulaItem | null> {
   const collection = await getFormulaItemsCollection();
   
   const updateData = {
@@ -91,19 +91,19 @@ export async function updateFormulaItem(id: string, input: UpdateFormulaItemInpu
   );
   
   if (result.matchedCount === 0) {
-    throw new Error('公式项目不存在');
+    return null;
   }
+  
+  return await collection.findOne({ _id: new ObjectId(id) });
 }
 
 // 删除公式项目
-export async function deleteFormulaItem(id: string): Promise<void> {
+export async function deleteFormulaItem(id: string): Promise<boolean> {
   const collection = await getFormulaItemsCollection();
   
   const result = await collection.deleteOne({ _id: new ObjectId(id) });
   
-  if (result.deletedCount === 0) {
-    throw new Error('公式项目不存在');
-  }
+  return result.deletedCount === 1;
 }
 
 // ===== 等级阈值相关功能 =====
@@ -156,7 +156,7 @@ export async function createGradeThreshold(input: CreateGradeThresholdInput): Pr
 }
 
 // 更新等级阈值
-export async function updateGradeThreshold(grade: 'A' | 'B' | 'C' | 'D', input: UpdateGradeThresholdInput): Promise<void> {
+export async function updateGradeThreshold(id: string, input: UpdateGradeThresholdInput): Promise<GradeThreshold | null> {
   const collection = await getGradeThresholdsCollection();
   
   const updateData = {
@@ -165,13 +165,24 @@ export async function updateGradeThreshold(grade: 'A' | 'B' | 'C' | 'D', input: 
   };
   
   const result = await collection.updateOne(
-    { grade },
+    { _id: new ObjectId(id) },
     { $set: updateData }
   );
   
   if (result.matchedCount === 0) {
-    throw new Error('等级阈值不存在');
+    return null;
   }
+  
+  return await collection.findOne({ _id: new ObjectId(id) });
+}
+
+// 删除等级阈值
+export async function deleteGradeThreshold(id: string): Promise<boolean> {
+  const collection = await getGradeThresholdsCollection();
+  
+  const result = await collection.deleteOne({ _id: new ObjectId(id) });
+  
+  return result.deletedCount === 1;
 }
 
 // ===== 公式版本相关功能 =====

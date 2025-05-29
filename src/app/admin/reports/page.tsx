@@ -134,7 +134,7 @@ export default function ReportsPage() {
                   <SelectTrigger>
                     <SelectValue placeholder="选择时间范围" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-white border border-gray-200 shadow-lg">
                     <SelectItem value="last7days">最近7天</SelectItem>
                     <SelectItem value="last30days">最近30天</SelectItem>
                     <SelectItem value="last3months">最近3个月</SelectItem>

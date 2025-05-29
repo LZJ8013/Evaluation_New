@@ -358,7 +358,7 @@ export default function ImportMerchantsPage() {
                         <SelectTrigger className="w-32">
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="bg-white border border-gray-200 shadow-lg">
                           <SelectItem value="skip">跳过</SelectItem>
                           <SelectItem value="replace">替换</SelectItem>
                           <SelectItem value="create_new">创建新记录</SelectItem>

@@ -164,7 +164,7 @@ export default function NewBatchPage() {
                       <SelectTrigger>
                         <SelectValue placeholder="选择评价员" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-white border border-gray-200 shadow-lg">
                         {mockEvaluators.map((evaluator) => (
                           <SelectItem key={evaluator.id} value={evaluator.id}>
                             {evaluator.name}
@@ -215,7 +215,7 @@ export default function NewBatchPage() {
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-white border border-gray-200 shadow-lg">
                         <SelectItem value="draft">草稿</SelectItem>
                         <SelectItem value="active">进行中</SelectItem>
                         <SelectItem value="completed">已完成</SelectItem>

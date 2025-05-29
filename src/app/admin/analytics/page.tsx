@@ -155,7 +155,7 @@ export default function AnalyticsPage() {
               <SelectTrigger className="w-40">
                 <SelectValue placeholder="选择时间范围" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-white border border-gray-200 shadow-lg">
                 <SelectItem value="last7days">最近7天</SelectItem>
                 <SelectItem value="last30days">最近30天</SelectItem>
                 <SelectItem value="last3months">最近3个月</SelectItem>
@@ -167,7 +167,7 @@ export default function AnalyticsPage() {
               <SelectTrigger className="w-40">
                 <SelectValue placeholder="选择行业" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-white border border-gray-200 shadow-lg">
                 <SelectItem value="all">全部行业</SelectItem>
                 <SelectItem value="餐饮服务">餐饮服务</SelectItem>
                 <SelectItem value="零售商业">零售商业</SelectItem>

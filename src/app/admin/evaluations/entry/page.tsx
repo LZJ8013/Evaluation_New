@@ -13,30 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Plus, Save, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import AdminNav from '@/components/admin-nav'
-
-// 商户接口
-interface Merchant {
-  _id: string
-  merchantId: string
-  merchantNumber: string
-  name: string
-  companyName?: string
-  code: string
-  category: string
-  serviceType: string
-  businessType: string
-  address: string
-  location: string
-  businessHours: string
-  area?: number
-  phone: string
-  rating?: number
-  businessLicense: string
-  status: 'active' | 'inactive' | 'pending'
-  notes?: string
-  createdAt: string
-  updatedAt: string
-}
+import { Merchant } from '@/models/merchant'
 
 // 评价录入表单接口 - 根据CSV文件重新设计
 interface EvaluationEntry {
@@ -167,12 +144,24 @@ export default function EvaluationEntryPage() {
           // 转换数据格式以匹配Merchant接口
           const formattedMerchants: Merchant[] = merchantsData.map((merchant: any) => ({
             _id: merchant._id,
+            merchantNumber: merchant.merchantNumber,
+            merchantId: merchant.merchantId || merchant.merchantNumber,
             name: merchant.name || merchant.companyName,
-            code: merchant.merchantId || merchant.merchantNumber || merchant._id?.toString().slice(-6) || '无编号',
-            category: merchant.serviceType,
-            address: merchant.location,
+            companyName: merchant.companyName || merchant.name,
+            serviceType: merchant.serviceType,
+            businessType: merchant.businessType,
+            location: merchant.location,
+            businessHours: merchant.businessHours || '',
+            area: merchant.area,
+            license: merchant.license,
+            department: merchant.department,
             phone: merchant.phone,
-            businessLicense: merchant.license
+            rating: merchant.rating,
+            evaluationDate: merchant.evaluationDate,
+            status: merchant.status || 'active',
+            notes: merchant.notes,
+            createdAt: merchant.createdAt || new Date(),
+            updatedAt: merchant.updatedAt || new Date()
           }))
           setMerchants(formattedMerchants)
           
@@ -182,11 +171,17 @@ export default function EvaluationEntryPage() {
           const batchId = urlParams.get('batch')
           
           if (merchantId && batchId) {
-            const targetMerchant = formattedMerchants.find(m => m._id === merchantId)
+            // 尝试通过_id或merchantNumber匹配商户
+            const targetMerchant = formattedMerchants.find(m => 
+              m._id?.toString() === merchantId || m.merchantNumber === merchantId
+            )
             if (targetMerchant) {
               handleMerchantSelect(targetMerchant)
               setSelectedBatchId(batchId)
               setIsDialogOpen(true)
+            } else {
+              console.log('未找到匹配的商户:', merchantId)
+              console.log('可用商户:', formattedMerchants.map(m => ({ id: m._id, number: m.merchantNumber, name: m.name })))
             }
           }
         } else {
@@ -245,7 +240,7 @@ export default function EvaluationEntryPage() {
       remarks: entry.remarks
     })
     // 设置对应的商户
-    const merchant = merchants.find(m => m.code === entry.merchantCode)
+    const merchant = merchants.find(m => m.merchantNumber === entry.merchantCode)
     if (merchant) {
       setSelectedMerchant(merchant)
     }
@@ -357,7 +352,7 @@ export default function EvaluationEntryPage() {
 
       const evaluationData = {
         batchId: defaultBatchId,
-        merchantCode: selectedMerchant.code,
+        merchantCode: selectedMerchant.merchantNumber,
         merchantShortName: form.merchantShortName,
         totalRegisteredCapital: form.totalRegisteredCapital,
         projectRegisteredCapital: form.projectRegisteredCapital,
@@ -433,7 +428,7 @@ export default function EvaluationEntryPage() {
     setForm(prev => ({
       ...prev,
       merchantId: merchant._id,
-      merchantCode: merchant.code,
+      merchantCode: merchant.merchantNumber,
       merchantShortName: merchant.name // 使用商户名称作为简称
     }))
     setMerchantSearchValue('')
@@ -441,7 +436,7 @@ export default function EvaluationEntryPage() {
 
   // 获取商户分类列表
   const getCategories = () => {
-    const categories = Array.from(new Set(merchants.map(m => m.category).filter(Boolean)))
+    const categories = Array.from(new Set(merchants.map(m => m.serviceType).filter(Boolean)))
     return ['all', ...categories]
   }
 
@@ -451,7 +446,7 @@ export default function EvaluationEntryPage() {
     
     // 按分类过滤
     if (selectedCategory !== 'all') {
-      filtered = filtered.filter(m => m.category === selectedCategory)
+      filtered = filtered.filter(m => m.serviceType === selectedCategory)
     }
     
     // 按搜索关键词过滤
@@ -459,8 +454,8 @@ export default function EvaluationEntryPage() {
       const searchLower = merchantSearchValue.toLowerCase()
       filtered = filtered.filter(m => 
         m.name.toLowerCase().includes(searchLower) ||
-        m.code.toLowerCase().includes(searchLower) ||
-        (m.category && m.category.toLowerCase().includes(searchLower))
+        m.merchantNumber.toLowerCase().includes(searchLower) ||
+        (m.serviceType && m.serviceType.toLowerCase().includes(searchLower))
       )
     }
     
@@ -473,7 +468,7 @@ export default function EvaluationEntryPage() {
       <div className="container mx-auto py-8 space-y-6">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">评价录入管理</h1>
+            <h1 className="text-3xl font-bold tracking-tight">基本情况录入管理</h1>
             <p className="text-muted-foreground">
               校园商贸服务项目评价信息采集与录入
             </p>
@@ -529,9 +524,9 @@ export default function EvaluationEntryPage() {
                         className="w-full"
                       />
                       <Select 
-                        value={selectedMerchant?._id || ''} 
+                        value={selectedMerchant?._id?.toString() || ''} 
                         onValueChange={(value) => {
-                          const merchant = merchants.find(m => m._id === value)
+                          const merchant = merchants.find(m => m._id?.toString() === value)
                           if (merchant) {
                             handleMerchantSelect(merchant)
                           }
@@ -543,14 +538,14 @@ export default function EvaluationEntryPage() {
                         <SelectContent className="bg-white border border-gray-200 shadow-lg max-h-64">
                           {getFilteredMerchants().map((merchant) => (
                             <SelectItem 
-                              key={merchant._id} 
-                              value={merchant._id}
+                              key={merchant._id?.toString()} 
+                              value={merchant._id?.toString() || ''}
                               className="cursor-pointer hover:bg-gray-50"
                             >
                               <div className="flex flex-col">
                                 <span className="font-medium">{merchant.name || '未知商户'}</span>
                                 <span className="text-sm text-gray-500">
-                                  {merchant.code || '无编号'} - {merchant.category || '未分类'}
+                                  {merchant.merchantNumber || '无编号'} - {merchant.serviceType || '未分类'}
                                 </span>
                               </div>
                             </SelectItem>
@@ -563,7 +558,7 @@ export default function EvaluationEntryPage() {
                 <div>
                   <Label>商户编号</Label>
                   <Input
-                    value={selectedMerchant?.code || ''}
+                    value={selectedMerchant?.merchantNumber || ''}
                     disabled
                     placeholder="自动填充"
                   />
@@ -1075,11 +1070,11 @@ export default function EvaluationEntryPage() {
           </div>
         </div>
 
-      {/* 评价录入列表 */}
+      {/* 基本情况录入列表 */}
       <Card>
         <CardHeader>
-          <CardTitle>评价录入记录</CardTitle>
-          <CardDescription>查看和管理所有评价录入记录</CardDescription>
+          <CardTitle>基本情况录入记录</CardTitle>
+          <CardDescription>查看和管理所有基本情况录入记录</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>

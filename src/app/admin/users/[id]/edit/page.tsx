@@ -249,7 +249,7 @@ export default function EditUserPage() {
                       <SelectTrigger>
                         <SelectValue placeholder="选择角色" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-white border border-gray-200 shadow-lg">
                         <SelectItem value="user">普通用户</SelectItem>
                         <SelectItem value="admin">管理员</SelectItem>
                       </SelectContent>

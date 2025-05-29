@@ -1,0 +1,107 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { 
+  getSpecialScoreEntryById, 
+  updateSpecialScoreEntry, 
+  deleteSpecialScoreEntry 
+} from '@/lib/special-score-entries'
+import { UpdateSpecialScoreEntryInput } from '@/models/special-score-entry'
+
+// GET - 根据ID获取专项分数录入
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params
+    
+    const entry = await getSpecialScoreEntryById(id)
+    
+    if (!entry) {
+      return NextResponse.json(
+        { success: false, error: '专项分数录入不存在' },
+        { status: 404 }
+      )
+    }
+    
+    return NextResponse.json({
+      success: true,
+      data: entry
+    })
+  } catch (error) {
+    console.error('获取专项分数录入失败:', error)
+    return NextResponse.json(
+      { success: false, error: '获取专项分数录入失败' },
+      { status: 500 }
+    )
+  }
+}
+
+// PUT - 更新专项分数录入
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params
+    const body = await request.json()
+    
+    // 转换日期字段
+    const input: UpdateSpecialScoreEntryInput = {
+      ...body
+    }
+    
+    if (body.evaluationDate) {
+      input.evaluationDate = new Date(body.evaluationDate)
+    }
+    
+    const success = await updateSpecialScoreEntry(id, input)
+    
+    if (!success) {
+      return NextResponse.json(
+        { success: false, error: '专项分数录入不存在或更新失败' },
+        { status: 404 }
+      )
+    }
+    
+    return NextResponse.json({
+      success: true,
+      message: '专项分数录入更新成功'
+    })
+  } catch (error) {
+    console.error('更新专项分数录入失败:', error)
+    return NextResponse.json(
+      { success: false, error: '更新专项分数录入失败' },
+      { status: 500 }
+    )
+  }
+}
+
+// DELETE - 删除专项分数录入
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params
+    
+    const success = await deleteSpecialScoreEntry(id)
+    
+    if (!success) {
+      return NextResponse.json(
+        { success: false, error: '专项分数录入不存在或删除失败' },
+        { status: 404 }
+      )
+    }
+    
+    return NextResponse.json({
+      success: true,
+      message: '专项分数录入删除成功'
+    })
+  } catch (error) {
+    console.error('删除专项分数录入失败:', error)
+    return NextResponse.json(
+      { success: false, error: '删除专项分数录入失败' },
+      { status: 500 }
+    )
+  }
+}

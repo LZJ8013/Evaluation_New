@@ -101,7 +101,7 @@ export default function NewDeductionPage() {
                     <SelectTrigger>
                       <SelectValue placeholder="选择类型" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="bg-white border border-gray-200 shadow-lg">
                       <SelectItem value="addition">加分</SelectItem>
                       <SelectItem value="deduction">减分</SelectItem>
                     </SelectContent>

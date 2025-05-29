@@ -18,14 +18,14 @@ export async function getCollection<T extends Document = Document>(collectionNam
 }
 
 export async function getDeductionRules(): Promise<DeductionRule[]> {
-  const collection = await getCollection<DeductionRule>('deductionRules');
+  const collection = await getCollection<DeductionRule>('params_deductionRules');
   return collection.find({}).toArray();
 }
 
-export async function createDeductionRule(rule: CreateDeductionRuleInput): Promise<DeductionRule> {
-  const collection = await getCollection<DeductionRule>('deductionRules');
+export async function createDeductionRule(input: CreateDeductionRuleInput): Promise<DeductionRule> {
+  const collection = await getCollection<DeductionRule>('params_deductionRules');
   const result = await collection.insertOne({
-    ...rule,
+    ...input,
     createdAt: new Date(),
     updatedAt: new Date(),
   } as DeductionRule);
@@ -40,7 +40,7 @@ export async function updateDeductionRule(
   id: string,
   updates: UpdateDeductionRuleInput
 ): Promise<DeductionRule | null> {
-  const collection = await getCollection<DeductionRule>('deductionRules');
+  const collection = await getCollection<DeductionRule>('params_deductionRules');
   const objectId = new ObjectId(id);
   const result = await collection.updateOne(
     { _id: objectId },
@@ -54,21 +54,21 @@ export async function updateDeductionRule(
 }
 
 export async function deleteDeductionRule(id: string): Promise<boolean> {
-  const collection = await getCollection<DeductionRule>('deductionRules');
+  const collection = await getCollection<DeductionRule>('params_deductionRules');
   const objectId = new ObjectId(id);
   const result = await collection.deleteOne({ _id: objectId });
   return result.deletedCount === 1;
 }
 
 export async function getDeductionRecords(): Promise<DeductionRecord[]> {
-  const collection = await getCollection<DeductionRecord>('deductionRecords');
+  const collection = await getCollection<DeductionRecord>('params_deductionRecords');
   return collection.find({}).toArray();
 }
 
-export async function createDeductionRecord(record: CreateDeductionRecordInput): Promise<DeductionRecord> {
-  const collection = await getCollection<DeductionRecord>('deductionRecords');
+export async function createDeductionRecord(input: CreateDeductionRecordInput): Promise<DeductionRecord> {
+  const collection = await getCollection<DeductionRecord>('params_deductionRecords');
   const result = await collection.insertOne({
-    ...record,
+    ...input,
     status: 'active', // Default status for new records
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -84,7 +84,7 @@ export async function updateDeductionRecord(
   id: string,
   updates: UpdateDeductionRecordInput
 ): Promise<DeductionRecord | null> {
-  const collection = await getCollection<DeductionRecord>('deductionRecords');
+  const collection = await getCollection<DeductionRecord>('params_deductionRecords');
   const objectId = new ObjectId(id);
   const result = await collection.updateOne(
     { _id: objectId },
@@ -98,7 +98,7 @@ export async function updateDeductionRecord(
 }
 
 export async function deleteDeductionRecord(id: string): Promise<boolean> {
-  const collection = await getCollection<DeductionRecord>('deductionRecords');
+  const collection = await getCollection<DeductionRecord>('params_deductionRecords');
   const objectId = new ObjectId(id);
   const result = await collection.deleteOne({ _id: objectId });
   return result.deletedCount === 1;

@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Plus, Edit, Trash2, Save, X, Settings, Calculator, Target, History } from 'lucide-react'
 import { FormulaItem, GradeThreshold, FormulaVersion } from '@/models/formula'
-import { DeductionRule, DeductionRecord, DeductionType } from '@/models/deduction'
+import { DeductionRule, DeductionRecord } from '@/models/deduction'
 import AdminNav from '@/components/admin-nav'
 
 // 模拟数据
@@ -121,36 +121,30 @@ const mockFormulaVersions: FormulaVersion[] = [
 const mockDeductionRules: DeductionRule[] = [
   {
     _id: { toString: () => '1' } as any,
-    type: 'no_license',
     name: '无证经营',
     description: '商户未取得有效经营许可证进行经营活动',
     points: -15,
     recoveryCondition: '证照齐全',
-    recoveryPeriod: '次年免除',
     isActive: true,
     createdAt: new Date('2023-01-01'),
     updatedAt: new Date('2023-01-01')
   },
   {
     _id: { toString: () => '2' } as any,
-    type: 'repeated_issue',
     name: '重复问题',
     description: '同一问题在短期内多次出现',
     points: -15,
     recoveryCondition: '整改完成',
-    recoveryPeriod: '次年免除',
     isActive: true,
     createdAt: new Date('2023-01-02'),
     updatedAt: new Date('2023-01-02')
   },
   {
     _id: { toString: () => '3' } as any,
-    type: 'inspection_resistance',
     name: '抗拒检查',
     description: '商户拒绝或阻挠正常检查工作',
     points: -30,
     recoveryCondition: '整改态度',
-    recoveryPeriod: '整改半年后免除',
     isActive: true,
     createdAt: new Date('2023-01-03'),
     updatedAt: new Date('2023-01-03')
@@ -236,12 +230,10 @@ export default function FormulaSettingsPage() {
 
   // 减分规则表单状态
   const [ruleForm, setRuleForm] = useState({
-    type: 'no_license' as DeductionType,
     name: '',
     description: '',
     points: 0,
-    recoveryCondition: '',
-    recoveryPeriod: ''
+    recoveryCondition: ''
   })
 
   // 减分记录表单状态
@@ -504,7 +496,7 @@ export default function FormulaSettingsPage() {
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="bg-white border border-gray-200 shadow-lg">
                           <SelectItem value="CORE">核心评分</SelectItem>
                           <SelectItem value="DEDUCTION">加减分项</SelectItem>
                         </SelectContent>
@@ -723,21 +715,7 @@ export default function FormulaSettingsPage() {
                         </DialogDescription>
                       </DialogHeader>
                       <div className="grid gap-4 py-4">
-                        <div>
-                          <Label htmlFor="rule-type">减分类型</Label>
-                          <Select value={ruleForm.type} onValueChange={(value: DeductionType) => setRuleForm({ ...ruleForm, type: value })}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="选择减分类型" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="no_license">无证经营</SelectItem>
-                              <SelectItem value="repeated_issue">重复问题</SelectItem>
-                              <SelectItem value="inspection_resistance">抗拒检查</SelectItem>
-                              <SelectItem value="food_safety">食品安全事故</SelectItem>
-                              <SelectItem value="custom">自定义</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
+
                         <div>
                           <Label htmlFor="rule-name">规则名称</Label>
                           <Input
@@ -775,15 +753,7 @@ export default function FormulaSettingsPage() {
                             placeholder="如：证照齐全"
                           />
                         </div>
-                        <div>
-                          <Label htmlFor="recovery-period">恢复期限</Label>
-                          <Input
-                            id="recovery-period"
-                            value={ruleForm.recoveryPeriod}
-                            onChange={(e) => setRuleForm({ ...ruleForm, recoveryPeriod: e.target.value })}
-                            placeholder="如：次年免除"
-                          />
-                        </div>
+
                       </div>
                       <div className="flex justify-end space-x-2">
                         <Button variant="outline" onClick={resetForm}>
@@ -804,7 +774,6 @@ export default function FormulaSettingsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>规则名称</TableHead>
-                      <TableHead>类型</TableHead>
                       <TableHead>减分分值</TableHead>
                       <TableHead>恢复条件</TableHead>
                       <TableHead>状态</TableHead>
@@ -815,14 +784,7 @@ export default function FormulaSettingsPage() {
                     {deductionRules.map((rule) => (
                       <TableRow key={rule._id?.toString()}>
                         <TableCell className="font-medium">{rule.name}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">
-                            {rule.type === 'no_license' ? '无证经营' :
-                             rule.type === 'repeated_issue' ? '重复问题' :
-                             rule.type === 'inspection_resistance' ? '抗拒检查' :
-                             rule.type === 'food_safety' ? '食品安全事故' : '自定义'}
-                          </Badge>
-                        </TableCell>
+
                         <TableCell>
                           <span className="text-red-600 font-medium">{rule.points}</span>
                         </TableCell>

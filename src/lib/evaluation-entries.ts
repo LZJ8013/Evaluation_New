@@ -175,11 +175,18 @@ export async function submitEvaluationEntry(entryId: string): Promise<Evaluation
 }
 
 // 删除评价录入
-export async function deleteEvaluationEntry(entryId: string): Promise<boolean> {
+export async function deleteEvaluationEntry(id: string): Promise<boolean> {
   const collection = await getEvaluationEntriesCollection();
   
-  const result = await collection.deleteOne({ entryId });
-  return result.deletedCount > 0;
+  try {
+    // 尝试使用 ObjectId 删除
+    const result = await collection.deleteOne({ _id: new ObjectId(id) });
+    return result.deletedCount > 0;
+  } catch (error) {
+    // 如果 ObjectId 转换失败，尝试使用 entryId 字段删除
+    const result = await collection.deleteOne({ entryId: id });
+    return result.deletedCount > 0;
+  }
 }
 
 // ===== 查询功能 =====

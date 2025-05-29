@@ -216,7 +216,7 @@ export default function EditBatchPage() {
                   <SelectTrigger>
                     <SelectValue placeholder="选择状态" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-white border border-gray-200 shadow-lg">
                     <SelectItem value="draft">草稿</SelectItem>
                     <SelectItem value="active">进行中</SelectItem>
                     <SelectItem value="completed">已完成</SelectItem>
@@ -243,7 +243,7 @@ export default function EditBatchPage() {
                   <SelectTrigger>
                     <SelectValue placeholder="选择学期" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-white border border-gray-200 shadow-lg">
                     <SelectItem value="spring">春季学期</SelectItem>
                     <SelectItem value="fall">秋季学期</SelectItem>
                   </SelectContent>

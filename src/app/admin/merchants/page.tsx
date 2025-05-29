@@ -196,7 +196,7 @@ export default function AdminMerchantsPage() {
           </SelectTrigger>
           <SelectContent className="bg-white border border-gray-200 shadow-lg">
             <SelectItem value="name">商户名称</SelectItem>
-            <SelectItem value="merchantId">商户编号</SelectItem>
+            <SelectItem value="merchantNumber">商户编号</SelectItem>
             <SelectItem value="phone">联系电话</SelectItem>
             <SelectItem value="location">位置</SelectItem>
             <SelectItem value="companyName">单位名称</SelectItem>
@@ -204,7 +204,7 @@ export default function AdminMerchantsPage() {
           </SelectContent>
         </Select>
         <Input
-          placeholder={`请输入${searchField === 'name' ? '商户名称' : searchField === 'merchantId' ? '商户编号' : searchField === 'phone' ? '联系电话' : searchField === 'location' ? '位置' : searchField === 'companyName' ? '单位名称' : '经营项目'}...`}
+          placeholder={`请输入${searchField === 'name' ? '商户名称' : searchField === 'merchantNumber' ? '商户编号' : searchField === 'phone' ? '联系电话' : searchField === 'location' ? '位置' : searchField === 'companyName' ? '单位名称' : '经营项目'}...`}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="flex-1 max-w-md"
@@ -258,7 +258,7 @@ export default function AdminMerchantsPage() {
             <TableBody>
               {filteredMerchants.map((merchant) => (
                 <TableRow key={merchant._id?.toString()}>
-                  <TableCell className="font-mono text-sm">{merchant.merchantId || '未设置'}</TableCell>
+                  <TableCell className="font-mono text-sm">{merchant.merchantNumber || '未设置'}</TableCell>
                   <TableCell>{merchant.serviceType}</TableCell>
                   <TableCell>{merchant.businessType}</TableCell>
                   <TableCell className="font-medium">{merchant.name}</TableCell>

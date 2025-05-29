@@ -89,7 +89,7 @@ export default function NewDeductionPage() {
                   <SelectTrigger>
                     <SelectValue placeholder="选择分类" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-white border border-gray-200 shadow-lg">
                     <SelectItem value="service">服务质量</SelectItem>
                     <SelectItem value="hygiene">卫生安全</SelectItem>
                     <SelectItem value="management">经营管理</SelectItem>
@@ -119,7 +119,7 @@ export default function NewDeductionPage() {
                   <SelectTrigger>
                     <SelectValue placeholder="选择严重程度" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-white border border-gray-200 shadow-lg">
                     <SelectItem value="low">轻微</SelectItem>
                     <SelectItem value="medium">一般</SelectItem>
                     <SelectItem value="high">严重</SelectItem>

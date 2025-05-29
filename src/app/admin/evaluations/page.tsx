@@ -39,6 +39,8 @@ export default function AdminEvaluationsPage() {
   const [batchStats, setBatchStats] = useState<BatchStats | null>(null);
   const [merchantEvaluations, setMerchantEvaluations] = useState<MerchantEvaluation[]>([]);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('batches');
+  const [batchStatsMap, setBatchStatsMap] = useState<Map<string, BatchStats>>(new Map());
   const router = useRouter();
 
   useEffect(() => {
@@ -62,7 +64,20 @@ export default function AdminEvaluationsPage() {
       }
       
       const data = await response.json();
-      setBatches(data);
+      const batchList = data.data || data || [];
+      setBatches(batchList);
+      
+      // 为每个批次获取统计数据
+      const statsMap = new Map<string, BatchStats>();
+      for (const batch of batchList) {
+        if (batch._id) {
+          const stats = await fetchBatchStatsData(batch._id.toString());
+          if (stats) {
+            statsMap.set(batch._id.toString(), stats);
+          }
+        }
+      }
+      setBatchStatsMap(statsMap);
     } catch (error) {
       console.error('获取评价批次失败:', error);
       setError(error instanceof Error ? error.message : '获取评价批次失败');
@@ -71,22 +86,80 @@ export default function AdminEvaluationsPage() {
     }
   }
 
+  async function fetchBatchStatsData(batchId: string): Promise<BatchStats | null> {
+    try {
+      // 获取所有商户数量
+      const merchantsResponse = await fetch('/api/merchants');
+      const allMerchants = await merchantsResponse.json();
+      
+      // 获取该批次的评价录入数据
+      const entriesResponse = await fetch(`/api/evaluations/entries?batchId=${batchId}`);
+      const entriesResult = await entriesResponse.json();
+      const entries = entriesResult.data?.entries || [];
+      
+      // 统计已评价的商户（根据商户编号去重）- 只要有评价录入记录就算已评价
+      const evaluatedMerchantCodes = new Set(entries.map((entry: any) => entry.merchantCode));
+      const evaluatedCount = evaluatedMerchantCodes.size;
+      const totalCount = allMerchants.length;
+      const unevaluatedCount = totalCount - evaluatedCount;
+      
+      // 计算平均分（基于已完成的评价）
+      const completedEntries = entries.filter((entry: any) => entry.status === 'completed');
+      const averageScore = completedEntries.length > 0 
+        ? completedEntries.reduce((sum: number, entry: any) => sum + (entry.finalScore || 0), 0) / completedEntries.length
+        : 0;
+      
+      const completionRate = totalCount > 0 ? (evaluatedCount / totalCount) * 100 : 0;
+      
+      return {
+        totalMerchants: totalCount,
+        evaluatedMerchants: evaluatedCount,
+        unevaluatedMerchants: unevaluatedCount,
+        averageScore,
+        completionRate
+      };
+    } catch (error) {
+      console.error('获取批次统计失败:', error);
+      return null;
+    }
+  }
+
   async function fetchBatchStats(batchId: string) {
     try {
       setStatsLoading(true);
-      // 模拟API调用
-      await new Promise(resolve => setTimeout(resolve, 800));
       
-      // 模拟统计数据
-      const mockStats: BatchStats = {
-        totalMerchants: 45,
-        evaluatedMerchants: 32,
-        unevaluatedMerchants: 13,
-        averageScore: 82.5,
-        completionRate: 71.1
+      // 获取所有商户数量
+      const merchantsResponse = await fetch('/api/merchants');
+      const allMerchants = await merchantsResponse.json();
+      
+      // 获取该批次的评价录入数据
+      const entriesResponse = await fetch(`/api/evaluations/entries?batchId=${batchId}`);
+      const entriesResult = await entriesResponse.json();
+      const entries = entriesResult.data?.entries || [];
+      
+      // 统计已评价的商户（根据商户编号去重）- 只要有评价录入记录就算已评价
+      const evaluatedMerchantCodes = new Set(entries.map((entry: any) => entry.merchantCode));
+      const evaluatedCount = evaluatedMerchantCodes.size;
+      const totalCount = allMerchants.length;
+      const unevaluatedCount = totalCount - evaluatedCount;
+      
+      // 计算平均分（基于已完成的评价）
+      const completedEntries = entries.filter((entry: any) => entry.status === 'completed');
+      const averageScore = completedEntries.length > 0 
+        ? completedEntries.reduce((sum: number, entry: any) => sum + (entry.finalScore || 0), 0) / completedEntries.length
+        : 0;
+      
+      const completionRate = totalCount > 0 ? (evaluatedCount / totalCount) * 100 : 0;
+      
+      const stats: BatchStats = {
+        totalMerchants: totalCount,
+        evaluatedMerchants: evaluatedCount,
+        unevaluatedMerchants: unevaluatedCount,
+        averageScore,
+        completionRate
       };
       
-      setBatchStats(mockStats);
+      setBatchStats(stats);
     } catch (error) {
       console.error('获取批次统计失败:', error);
     } finally {
@@ -96,19 +169,39 @@ export default function AdminEvaluationsPage() {
 
   async function fetchMerchantEvaluations(batchId: string) {
     try {
-      // 模拟API调用
-      await new Promise(resolve => setTimeout(resolve, 600));
+      // 获取所有商户
+      const merchantsResponse = await fetch('/api/merchants');
+      const allMerchants = await merchantsResponse.json();
       
-      // 模拟商户评价数据
-      const mockEvaluations: MerchantEvaluation[] = [
-        { merchantId: '1', merchantName: '金鼎轩酒楼', industry: '餐饮服务', score: 95.8, evaluationDate: '2024-01-15', status: 'completed' },
-        { merchantId: '2', merchantName: '华联超市', industry: '零售商业', score: 88.2, evaluationDate: '2024-01-14', status: 'completed' },
-        { merchantId: '3', merchantName: '如家酒店', industry: '住宿服务', status: 'pending' },
-        { merchantId: '4', merchantName: '美发沙龙', industry: '生活服务', score: 92.5, evaluationDate: '2024-01-12', status: 'completed' },
-        { merchantId: '5', merchantName: '咖啡厅', industry: '餐饮服务', status: 'pending' },
-      ];
+      // 获取该批次的评价录入数据
+      const entriesResponse = await fetch(`/api/evaluations/entries?batchId=${batchId}`);
+      const entriesResult = await entriesResponse.json();
+      const entries = entriesResult.data?.entries || [];
       
-      setMerchantEvaluations(mockEvaluations);
+      // 创建已评价商户的映射（以商户编号为键）
+      const evaluatedMap = new Map();
+      entries.forEach((entry: any) => {
+        evaluatedMap.set(entry.merchantCode, {
+          score: entry.finalScore,
+          evaluationDate: entry.entryInfo?.entryDate ? new Date(entry.entryInfo.entryDate).toLocaleDateString() : '',
+          status: 'completed' // 只要有评价录入记录就算已评价
+        });
+      });
+      
+      // 构建商户评价列表
+      const merchantEvaluations: MerchantEvaluation[] = allMerchants.map((merchant: any) => {
+        const evaluation = evaluatedMap.get(merchant.merchantNumber);
+        return {
+          merchantId: merchant.merchantNumber, // 使用商户编号作为关联字段
+          merchantName: merchant.name,
+          industry: merchant.serviceType,
+          score: evaluation?.score,
+          evaluationDate: evaluation?.evaluationDate,
+          status: evaluation ? evaluation.status : 'pending'
+        };
+      });
+      
+      setMerchantEvaluations(merchantEvaluations);
     } catch (error) {
       console.error('获取商户评价列表失败:', error);
     }
@@ -245,7 +338,7 @@ export default function AdminEvaluationsPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="batches" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="batches">批次列表</TabsTrigger>
             <TabsTrigger value="details" disabled={!selectedBatch}>批次详情</TabsTrigger>
@@ -274,7 +367,7 @@ export default function AdminEvaluationsPage() {
                     className={`hover:shadow-lg transition-shadow cursor-pointer ${
                       selectedBatch === batch._id?.toString() ? 'ring-2 ring-blue-500' : ''
                     }`}
-                    onClick={() => setSelectedBatch(batch._id?.toString() || null)}
+                    onClick={() => window.location.href = `/admin/reports?batchId=${batch._id}`}
                   >
                     <CardHeader>
                       <div className="flex items-center justify-between">
@@ -308,25 +401,48 @@ export default function AdminEvaluationsPage() {
                     </CardContent>
                     <CardFooter className="flex justify-between">
                       <div className="flex space-x-2">
-                        <Link href={`/admin/evaluations/batches/${batch._id}/evaluated`}>
-                          <Button variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>
-                            <BarChartIcon className="mr-1 h-3 w-3" />
-                            已评价 ({evaluatedMerchants.length})
-                          </Button>
-                        </Link>
-                        <Link href={`/admin/evaluations/batches/${batch._id}/unevaluated`}>
-                          <Button variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>
-                            未评价 ({unevaluatedMerchants.length})
-                          </Button>
-                        </Link>
+                        <Button 
+                          variant="outline" 
+                          size="default" 
+                          className="px-4 py-2 min-w-[100px] text-sm font-medium"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            // 切换到详情标签页并滚动到已评价商户列表
+                             setSelectedBatch(batch._id?.toString() || null);
+                             setActiveTab('details');
+                             setTimeout(() => {
+                               const element = document.querySelector('[data-section="evaluated"]');
+                               element?.scrollIntoView({ behavior: 'smooth' });
+                             }, 200);
+                          }}
+                        >
+                          <span className="text-green-600 font-semibold text-lg mr-1">
+                            {batchStatsMap.get(batch._id?.toString() || '')?.evaluatedMerchants || '..'}
+                          </span>
+                          已评价
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="default" 
+                          className="px-4 py-2 min-w-[100px] text-sm font-medium"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            // 切换到详情标签页并滚动到未评价商户列表
+                             setSelectedBatch(batch._id?.toString() || null);
+                             setActiveTab('details');
+                             setTimeout(() => {
+                               const element = document.querySelector('[data-section="unevaluated"]');
+                               element?.scrollIntoView({ behavior: 'smooth' });
+                             }, 200);
+                          }}
+                        >
+                          <span className="text-orange-600 font-semibold text-lg mr-1">
+                            {batchStatsMap.get(batch._id?.toString() || '')?.unevaluatedMerchants || '..'}
+                          </span>
+                          未评价
+                        </Button>
                       </div>
                       <div className="flex space-x-2">
-                        <Link href={`/admin/reports?batchId=${batch._id}`}>
-                          <Button variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>
-                            <FileTextIcon className="mr-1 h-3 w-3" />
-                            报告
-                          </Button>
-                        </Link>
                         <Link href={`/admin/evaluations/batches/${batch._id}/edit`}>
                           <Button variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>
                             编辑
@@ -420,7 +536,7 @@ export default function AdminEvaluationsPage() {
                 </Card>
 
                 {/* 已评价商户列表 */}
-                <Card>
+                <Card data-section="evaluated">
                   <CardHeader>
                     <CardTitle className="flex items-center">
                       <CheckIcon className="mr-2 h-5 w-5 text-green-600" />
@@ -450,7 +566,7 @@ export default function AdminEvaluationsPage() {
                 </Card>
 
                 {/* 未评价商户列表 */}
-                <Card>
+                <Card data-section="unevaluated">
                   <CardHeader>
                     <CardTitle className="flex items-center">
                       <ClockIcon className="mr-2 h-5 w-5 text-orange-600" />

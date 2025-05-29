@@ -1,22 +1,12 @@
 import { ObjectId } from 'mongodb';
 
-// 减分项类型
-export type DeductionType = 
-  | 'no_license' // 无证经营
-  | 'repeated_issue' // 重复问题
-  | 'inspection_resistance' // 抗拒检查
-  | 'food_safety' // 食品安全事故
-  | 'custom'; // 自定义减分项
-
 // 减分项规则
 export interface DeductionRule {
   _id?: ObjectId | string; // Allow string for frontend mock data
-  type: DeductionType;
   name: string; // 减分项名称
   description: string; // 详细描述
   points: number; // 扣分值（负数）
   recoveryCondition: string; // 恢复条件
-  recoveryPeriod: string; // 恢复周期（如：次年免除、整改半年后免除等）
   isActive: boolean; // 是否启用
   createdAt: Date;
   updatedAt: Date;
@@ -44,23 +34,19 @@ export interface DeductionRecord {
 
 // 创建减分规则的输入类型
 export interface CreateDeductionRuleInput {
-  type: DeductionType;
   name: string;
   description: string;
   points: number;
   recoveryCondition: string;
-  recoveryPeriod: string;
   isActive: boolean;
 }
 
 // 更新减分规则的输入类型
 export interface UpdateDeductionRuleInput {
-  type?: DeductionType;
   name?: string;
   description?: string;
   points?: number;
   recoveryCondition?: string;
-  recoveryPeriod?: string;
   isActive?: boolean;
 }
 
