@@ -132,7 +132,7 @@ export interface Merchant {
    ```javascript
    const merchant = await createMerchant({
      name: '新商户',
-     serviceType: '餐饮',
+     primaryCategory: '餐饮',
      // ... 其他必填字段
    });
    // 系统自动生成 merchantNumber

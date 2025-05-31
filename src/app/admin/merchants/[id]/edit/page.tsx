@@ -11,8 +11,11 @@ export default function EditMerchantPage() {
   const params = useParams();
   const id = params.id as string;
   const [formData, setFormData] = useState<UpdateMerchantInput>({
-    serviceType: '',
-    businessType: '',
+    merchantNumber: '',
+    primaryCategory: '',
+    secondaryCategory: '',
+    foodInvolvement: '',
+    businessScope: '',
     name: '',
     shortName: '',
     location: '',
@@ -22,6 +25,7 @@ export default function EditMerchantPage() {
     license: '',
     department: '',
     phone: '',
+    rating: 0,
     status: 'active',
     notes: ''
   });
@@ -42,8 +46,11 @@ export default function EditMerchantPage() {
         
         const data = await response.json();
         setFormData({
-          serviceType: data.serviceType || '',
-          businessType: data.businessType || '',
+          merchantNumber: data.merchantNumber || '',
+          primaryCategory: data.primaryCategory || '',
+          secondaryCategory: data.secondaryCategory || '',
+          foodInvolvement: data.foodInvolvement || '',
+          businessScope: data.businessScope || '',
           name: data.name || '',
           shortName: data.shortName || '',
           location: data.location || '',
@@ -53,9 +60,9 @@ export default function EditMerchantPage() {
           license: data.license || '',
           department: data.department || '',
           phone: data.phone || '',
+          rating: data.rating || 0,
           status: data.status || 'active',
-          notes: data.notes || '',
-          merchantId: data.merchantId || ''
+          notes: data.notes || ''
         });
       } catch (error) {
         setError('Error fetching merchant data');
@@ -136,204 +143,82 @@ export default function EditMerchantPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="block text-sm font-medium">商户编号</label>
-                <input
-                  type="text"
-                  name="merchantId"
-                  value={formData.merchantId}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md bg-gray-50"
-                  readOnly
-                />
+                <input type="text" name="merchantNumber" value={formData.merchantNumber} readOnly className="w-full p-2 border rounded-md bg-gray-50" />
                 <p className="text-xs text-gray-500">商户编号不可修改</p>
               </div>
+
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  服务类别 <span className="text-red-500">*</span>
-                </label>
-                <select
-                  name="serviceType"
-                  value={formData.serviceType}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                  required
-                >
-                  <option value="">请选择服务类别</option>
-                  <option value="餐饮服务">餐饮服务</option>
-                  <option value="零售服务">零售服务</option>
-                  <option value="生活服务">生活服务</option>
-                  <option value="文体服务">文体服务</option>
-                  <option value="其他服务">其他服务</option>
+                <label className="block text-sm font-medium">一级分类</label>
+                <input type="text" name="primaryCategory" value={formData.primaryCategory} onChange={handleChange} className="w-full p-2 border rounded-md" />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium">二级分类</label>
+                <input type="text" name="secondaryCategory" value={formData.secondaryCategory} onChange={handleChange} className="w-full p-2 border rounded-md" />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium">是否涉及食品</label>
+                <select name="foodInvolvement" value={formData.foodInvolvement} onChange={handleChange} className="w-full p-2 border rounded-md">
+                  <option value="">请选择</option>
+                  <option value="是">是</option>
+                  <option value="否">否</option>
                 </select>
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  经营项目 <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="businessType"
-                  value={formData.businessType}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                  required
-                />
+                <label className="block text-sm font-medium">经营项目</label>
+                <input type="text" name="businessScope" value={formData.businessScope} onChange={handleChange} className="w-full p-2 border rounded-md" />
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  商户名称 <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                  required
-                />
+                <label className="block text-sm font-medium">商户名称</label>
+                <input type="text" name="name" value={formData.name} onChange={handleChange} className="w-full p-2 border rounded-md" />
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  简称
-                </label>
-                <input
-                  type="text"
-                  name="shortName"
-                  value={formData.shortName}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                />
+                <label className="block text-sm font-medium">简称</label>
+                <input type="text" name="shortName" value={formData.shortName} onChange={handleChange} className="w-full p-2 border rounded-md" />
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  位置 <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="location"
-                  value={formData.location}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                  required
-                />
+                <label className="block text-sm font-medium">位置</label>
+                <input type="text" name="location" value={formData.location} onChange={handleChange} className="w-full p-2 border rounded-md" />
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  营业时间 <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="businessHours"
-                  value={formData.businessHours}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                  placeholder="8:00-20:00"
-                  required
-                />
+                <label className="block text-sm font-medium">营业时间</label>
+                <input type="text" name="businessHours" value={formData.businessHours} onChange={handleChange} className="w-full p-2 border rounded-md" />
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  经营面积 (平方米)
-                </label>
-                <input
-                  type="number"
-                  name="area"
-                  value={formData.area || ''}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                  step="0.01"
-                  min="0"
-                />
+                <label className="block text-sm font-medium">经营面积(㎡)</label>
+                <input type="number" name="area" value={formData.area || ''} onChange={handleChange} className="w-full p-2 border rounded-md" step="0.01" min="0" />
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  商户单位名称 <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="companyName"
-                  value={formData.companyName}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                  required
-                />
+                <label className="block text-sm font-medium">商户单位名称</label>
+                <input type="text" name="companyName" value={formData.companyName} onChange={handleChange} className="w-full p-2 border rounded-md" />
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  证照情况 <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="license"
-                  value={formData.license}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                  required
-                />
+                <label className="block text-sm font-medium">证照情况</label>
+                <input type="text" name="license" value={formData.license} onChange={handleChange} className="w-full p-2 border rounded-md" />
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  所属二级单位
-                </label>
-                <input
-                  type="text"
-                  name="department"
-                  value={formData.department}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                />
+                <label className="block text-sm font-medium">所属二级单位</label>
+                <input type="text" name="department" value={formData.department} onChange={handleChange} className="w-full p-2 border rounded-md" />
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  联系电话 <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                  required
-                />
+                <label className="block text-sm font-medium">联系电话</label>
+                <input type="text" name="phone" value={formData.phone} onChange={handleChange} className="w-full p-2 border rounded-md" />
               </div>
-
               <div className="space-y-2">
-                <label className="block text-sm font-medium">
-                  状态 <span className="text-red-500">*</span>
-                </label>
-                <select
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                  className="w-full p-2 border rounded-md"
-                  required
-                >
+                <label className="block text-sm font-medium">评分</label>
+                <input type="number" name="rating" value={formData.rating || ''} onChange={handleChange} className="w-full p-2 border rounded-md" step="0.01" min="0" max="5" />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium">状态</label>
+                <select name="status" value={formData.status} onChange={handleChange} className="w-full p-2 border rounded-md">
                   <option value="active">营业中</option>
                   <option value="inactive">已停业</option>
                   <option value="pending">待审核</option>
                 </select>
               </div>
             </div>
-
             <div className="space-y-2">
-              <label className="block text-sm font-medium">
-                备注
-              </label>
-              <textarea
-                name="notes"
-                value={formData.notes}
-                onChange={handleChange}
-                className="w-full p-2 border rounded-md h-24"
-              />
+              <label className="block text-sm font-medium">备注</label>
+              <textarea name="notes" value={formData.notes} onChange={handleChange} className="w-full p-2 border rounded-md h-24" />
             </div>
           </CardContent>
           <CardFooter className="flex justify-end">

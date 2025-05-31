@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     
     const query: SpecialScoreEntryQuery = {
       batchId: searchParams.get('batchId') || undefined,
-      merchantCode: searchParams.get('merchantCode') || undefined,
+      merchantNumber: searchParams.get('merchantNumber') || undefined,
       merchantName: searchParams.get('merchantName') || undefined,
       status: searchParams.get('status') as any || undefined,
       entryPerson: searchParams.get('entryPerson') || undefined,
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     
     // 验证必填字段
-    const requiredFields = ['batchId', 'merchantCode', 'merchantName', 'evaluationDate', 'evaluationPeriod', 'entryPerson']
+    const requiredFields = ['batchId', 'merchantNumber', 'merchantName', 'evaluationDate', 'evaluationPeriod', 'entryPerson']
     for (const field of requiredFields) {
       if (!body[field]) {
         return NextResponse.json(

@@ -19,7 +19,7 @@ export interface EvaluationBatch {
 export interface MainEvaluation {
   _id?: ObjectId;
   batchId: string; // 关联评价批次
-  merchantId: string; // 关联商户编号
+  merchantNumber: string; // 关联商户编号
   merchantName: string; // 商户名称（冗余字段，便于查询）
   
   // 企业实力评价
@@ -80,7 +80,7 @@ export interface MainEvaluation {
 export interface UpgradeDowngradeRecord {
   _id?: ObjectId;
   batchId: string; // 关联评价批次
-  merchantId: string; // 关联商户编号
+  merchantNumber: string; // 关联商户编号
   merchantName: string; // 商户名称
   
   type: 'upgrade' | 'downgrade'; // 升级或降级
@@ -110,7 +110,7 @@ export interface UpgradeDowngradeRecord {
 // 创建主评价数据的输入类型
 export interface CreateMainEvaluationInput {
   batchId: string;
-  merchantId: string;
+  merchantNumber: string;
   merchantName: string;
   enterpriseStrength: MainEvaluation['enterpriseStrength'];
   hardwareFacilities: MainEvaluation['hardwareFacilities'];
@@ -137,7 +137,7 @@ export interface UpdateMainEvaluationInput {
 // 创建升降级记录的输入类型
 export interface CreateUpgradeDowngradeInput {
   batchId: string;
-  merchantId: string;
+  merchantNumber: string;
   merchantName: string;
   type: 'upgrade' | 'downgrade';
   category: string;

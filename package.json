@@ -31,12 +31,15 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "csv-parser": "^3.2.0",
+    "iconv-lite": "^0.6.3",
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.511.0",
     "mongodb": "^6.16.0",
     "mongodb-client-encryption": "^6.4.0",
     "mongoose": "^8.15.0",
     "next": "15.3.1",
+    "node-fetch": "^3.3.2",
     "nodemailer": "^7.0.3",
     "path-browserify": "^1.0.1",
     "postcss": "^8.4.49",
@@ -58,6 +61,8 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "dotenv": "^16.5.0"
+    "dotenv": "^16.5.0",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0"
   }
 }

@@ -123,7 +123,7 @@ export async function createMainEvaluation(input: CreateMainEvaluationInput): Pr
   // 检查是否已存在该批次下该商户的评价
   const existing = await collection.findOne({
     batchId: input.batchId,
-    merchantId: input.merchantId
+    merchantNumber: input.merchantNumber
   });
   
   if (existing) {
@@ -157,10 +157,10 @@ export async function getMainEvaluationById(id: string): Promise<MainEvaluation 
 // 根据批次和商户获取主评价数据
 export async function getMainEvaluationByBatchAndMerchant(
   batchId: string,
-  merchantId: string
+  merchantNumber: string
 ): Promise<MainEvaluation | null> {
   const collection = await getMainEvaluationsCollection();
-  return await collection.findOne({ batchId, merchantId });
+  return await collection.findOne({ batchId, merchantNumber });
 }
 
 // 更新主评价数据
@@ -214,14 +214,14 @@ export async function createUpgradeDowngradeRecord(input: CreateUpgradeDowngrade
 // 获取升降级记录列表
 export async function getUpgradeDowngradeRecords(
   batchId?: string,
-  merchantId?: string,
+  merchantNumber?: string,
   status?: 'pending' | 'approved' | 'rejected'
 ): Promise<UpgradeDowngradeRecord[]> {
   const collection = await getUpgradeDowngradeCollection();
   
   const filter: any = {};
   if (batchId) filter.batchId = batchId;
-  if (merchantId) filter.merchantId = merchantId;
+  if (merchantNumber) filter.merchantNumber = merchantNumber;
   if (status) filter.status = status;
   
   return await collection.find(filter).sort({ recordedAt: -1 }).toArray();

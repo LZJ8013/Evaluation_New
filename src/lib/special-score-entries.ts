@@ -7,15 +7,18 @@ import {
   SpecialScoreEntryStats
 } from '@/models/special-score-entry'
 
-const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017'
-const dbName = process.env.MONGODB_DB || 'evaluation'
+const uri = process.env.MONGODB_URI
+if (!uri) {
+  throw new Error('请在环境变量中设置MONGODB_URI');
+}
+const dbName = process.env.MONGODB_DB || 'campus_evaluation'
 
 let client: MongoClient
 let db: Db
 
 async function connectToDatabase() {
   if (!client) {
-    client = new MongoClient(uri)
+    client = new MongoClient(uri!)
     await client.connect()
     db = client.db(dbName)
   }
@@ -55,7 +58,7 @@ export async function createSpecialScoreEntry(input: CreateSpecialScoreEntryInpu
   const entry: SpecialScoreEntry = {
     entryId: generateSpecialScoreEntryId(),
     batchId: input.batchId,
-    merchantCode: input.merchantCode,
+    merchantNumber: input.merchantNumber,
     merchantName: input.merchantName,
     evaluationDate: input.evaluationDate,
     evaluationPeriod: input.evaluationPeriod,
@@ -87,7 +90,7 @@ export async function getSpecialScoreEntries(query: SpecialScoreEntryQuery = {})
   const filter: any = {}
   
   if (query.batchId) filter.batchId = query.batchId
-  if (query.merchantCode) filter.merchantCode = { $regex: query.merchantCode, $options: 'i' }
+  if (query.merchantNumber) filter.merchantNumber = { $regex: query.merchantNumber, $options: 'i' }
   if (query.merchantName) filter.merchantName = { $regex: query.merchantName, $options: 'i' }
   if (query.status) filter.status = query.status
   if (query.entryPerson) filter['entryInfo.entryPerson'] = { $regex: query.entryPerson, $options: 'i' }

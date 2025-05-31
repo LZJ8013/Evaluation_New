@@ -20,7 +20,7 @@ export default function NewUpgradeDowngradeRecordPage() {
   const [batch, setBatch] = useState<EvaluationBatch | null>(null);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    merchantId: '',
+    merchantNumber: '',
     type: '',
     reason: '',
     fromLevel: '',
@@ -52,7 +52,7 @@ export default function NewUpgradeDowngradeRecordPage() {
     try {
       const submitData = {
         batchId,
-        merchantId: formData.merchantId,
+        merchantNumber: formData.merchantNumber,
         type: formData.type,
         reason: formData.reason,
         fromLevel: formData.fromLevel || undefined,
@@ -127,11 +127,11 @@ export default function NewUpgradeDowngradeRecordPage() {
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* 商户编号 */}
               <div className="space-y-2">
-                <Label htmlFor="merchantId">商户编号 *</Label>
+                <Label htmlFor="merchantNumber">商户编号 *</Label>
                 <Input
-                  id="merchantId"
-                  value={formData.merchantId}
-                  onChange={(e) => handleInputChange('merchantId', e.target.value)}
+                  id="merchantNumber"
+                  value={formData.merchantNumber}
+                  onChange={(e) => handleInputChange('merchantNumber', e.target.value)}
                   placeholder="请输入商户编号"
                   required
                 />

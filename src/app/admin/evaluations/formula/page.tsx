@@ -156,7 +156,7 @@ const mockDeductionRecords: DeductionRecord[] = [
   {
     _id: { toString: () => '1' } as any,
     batchId: '2023-spring',
-    merchantId: '1',
+    merchantNumber: '1',
     merchantName: '金鼎轩酒楼',
     ruleId: '1',
     ruleName: '无证经营',
@@ -172,7 +172,7 @@ const mockDeductionRecords: DeductionRecord[] = [
   {
     _id: { toString: () => '2' } as any,
     batchId: '2023-spring',
-    merchantId: '2',
+    merchantNumber: '2',
     merchantName: '华联超市',
     ruleId: '2',
     ruleName: '重复问题',
@@ -239,7 +239,7 @@ export default function FormulaSettingsPage() {
   // 减分记录表单状态
   const [recordForm, setRecordForm] = useState({
     batchId: '',
-    merchantId: '',
+    merchantNumber: '',
     merchantName: '',
     ruleId: '',
     ruleName: '',

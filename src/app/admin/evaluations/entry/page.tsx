@@ -18,8 +18,7 @@ import { Merchant } from '@/models/merchant'
 // 评价录入表单接口 - 根据CSV文件重新设计
 interface EvaluationEntry {
   _id?: string
-  merchantId: string
-  merchantCode: string // 商户编号（关联商户信息，不重复录入商户名称等基础信息）
+  merchantNumber: string // 商户编号（关联商户信息，不重复录入商户名称等基础信息）
   // 基本信息
   merchantShortName: string // 商户简称
   totalRegisteredCapital: number // 总公司注册资金（万元）
@@ -78,7 +77,7 @@ export default function EvaluationEntryPage() {
   
   // 表单状态 - 与CSV文件字段完全匹配
   const [form, setForm] = useState({
-    merchantCode: '', // 商户编号（关联商户信息）
+    merchantNumber: '', // 商户编号（关联商户信息）
     merchantShortName: '', // 商户简称
     totalRegisteredCapital: 0, // 总公司注册资金（万元）
     projectRegisteredCapital: 0, // 本项目注册资金（万元）
@@ -142,14 +141,13 @@ export default function EvaluationEntryPage() {
         if (response.ok) {
           const merchantsData = await response.json()
           // 转换数据格式以匹配Merchant接口
-          const formattedMerchants: Merchant[] = merchantsData.map((merchant: any) => ({
+          const formattedMerchants: Merchant[] = (merchantsData.data || []).map((merchant: any) => ({
             _id: merchant._id,
             merchantNumber: merchant.merchantNumber,
-            merchantId: merchant.merchantId || merchant.merchantNumber,
             name: merchant.name || merchant.companyName,
             companyName: merchant.companyName || merchant.name,
-            serviceType: merchant.serviceType,
-            businessType: merchant.businessType,
+            primaryCategory: merchant.primaryCategory,
+            businessType: merchant.businessScope,
             location: merchant.location,
             businessHours: merchant.businessHours || '',
             area: merchant.area,
@@ -167,21 +165,25 @@ export default function EvaluationEntryPage() {
           
           // 检查URL参数，如果有指定商户则自动选择并打开对话框
           const urlParams = new URLSearchParams(window.location.search)
-          const merchantId = urlParams.get('merchant')
+          const merchantNumber = urlParams.get('merchant')
           const batchId = urlParams.get('batch')
+          const mode = urlParams.get('mode')
           
-          if (merchantId && batchId) {
+          if (merchantNumber && batchId) {
             // 尝试通过_id或merchantNumber匹配商户
             const targetMerchant = formattedMerchants.find(m => 
-              m._id?.toString() === merchantId || m.merchantNumber === merchantId
+              m._id?.toString() === merchantNumber || m.merchantNumber === merchantNumber
             )
             if (targetMerchant) {
               handleMerchantSelect(targetMerchant)
               setSelectedBatchId(batchId)
+              
+              // 如果是编辑模式，尝试加载现有的评价数据
+              if (mode === 'edit') {
+                loadExistingEvaluationData(merchantNumber, batchId)
+              }
+              
               setIsDialogOpen(true)
-            } else {
-              console.log('未找到匹配的商户:', merchantId)
-              console.log('可用商户:', formattedMerchants.map(m => ({ id: m._id, number: m.merchantNumber, name: m.name })))
             }
           }
         } else {
@@ -201,7 +203,7 @@ export default function EvaluationEntryPage() {
     setEditingEntry(entry)
     // 填充表单数据
     setForm({
-      merchantCode: entry.merchantCode,
+      merchantNumber: entry.merchantNumber,
       merchantShortName: entry.merchantShortName,
       totalRegisteredCapital: entry.totalRegisteredCapital,
       projectRegisteredCapital: entry.projectRegisteredCapital,
@@ -240,11 +242,27 @@ export default function EvaluationEntryPage() {
       remarks: entry.remarks
     })
     // 设置对应的商户
-    const merchant = merchants.find(m => m.merchantNumber === entry.merchantCode)
+    const merchant = merchants.find(m => m.merchantNumber === entry.merchantNumber)
     if (merchant) {
       setSelectedMerchant(merchant)
     }
     setIsDialogOpen(true)
+  }
+
+  // 加载现有评价数据用于编辑
+  const loadExistingEvaluationData = async (merchantNumber: string, batchId: string) => {
+    try {
+      const response = await fetch(`/api/evaluations/entries?merchantNumber=${merchantNumber}&batchId=${batchId}`)
+      if (response.ok) {
+        const result = await response.json()
+        if (result.success && result.data && result.data.entries && result.data.entries.length > 0) {
+          const entry = result.data.entries[0] // 取第一个匹配的记录
+          handleViewEntry(entry) // 复用现有的查看逻辑来填充表单
+        }
+      }
+    } catch (error) {
+      console.error('加载现有评价数据失败:', error)
+    }
   }
 
   // 编辑评价录入
@@ -278,7 +296,7 @@ export default function EvaluationEntryPage() {
   // 重置表单
   const resetForm = () => {
     setForm({
-      merchantCode: '',
+      merchantNumber: '',
       merchantShortName: '',
       totalRegisteredCapital: 0,
       projectRegisteredCapital: 0,
@@ -352,7 +370,7 @@ export default function EvaluationEntryPage() {
 
       const evaluationData = {
         batchId: defaultBatchId,
-        merchantCode: selectedMerchant.merchantNumber,
+        merchantNumber: selectedMerchant.merchantNumber,
         merchantShortName: form.merchantShortName,
         totalRegisteredCapital: form.totalRegisteredCapital,
         projectRegisteredCapital: form.projectRegisteredCapital,
@@ -392,7 +410,7 @@ export default function EvaluationEntryPage() {
         entryPerson: entryPerson
       }
 
-      console.log('发送的评价数据:', evaluationData) // 调试用
+
 
       // 判断是新增还是编辑
       const isEditing = editingEntry && editingEntry._id
@@ -427,8 +445,7 @@ export default function EvaluationEntryPage() {
     setSelectedMerchant(merchant)
     setForm(prev => ({
       ...prev,
-      merchantId: merchant._id,
-      merchantCode: merchant.merchantNumber,
+      merchantNumber: merchant.merchantNumber,
       merchantShortName: merchant.name // 使用商户名称作为简称
     }))
     setMerchantSearchValue('')
@@ -436,7 +453,7 @@ export default function EvaluationEntryPage() {
 
   // 获取商户分类列表
   const getCategories = () => {
-    const categories = Array.from(new Set(merchants.map(m => m.serviceType).filter(Boolean)))
+    const categories = Array.from(new Set(merchants.map(m => m.primaryCategory).filter(Boolean)))
     return ['all', ...categories]
   }
 
@@ -446,7 +463,7 @@ export default function EvaluationEntryPage() {
     
     // 按分类过滤
     if (selectedCategory !== 'all') {
-      filtered = filtered.filter(m => m.serviceType === selectedCategory)
+      filtered = filtered.filter(m => m.primaryCategory === selectedCategory)
     }
     
     // 按搜索关键词过滤
@@ -455,7 +472,7 @@ export default function EvaluationEntryPage() {
       filtered = filtered.filter(m => 
         m.name.toLowerCase().includes(searchLower) ||
         m.merchantNumber.toLowerCase().includes(searchLower) ||
-        (m.serviceType && m.serviceType.toLowerCase().includes(searchLower))
+        (m.primaryCategory && m.primaryCategory.toLowerCase().includes(searchLower))
       )
     }
     
@@ -545,7 +562,7 @@ export default function EvaluationEntryPage() {
                               <div className="flex flex-col">
                                 <span className="font-medium">{merchant.name || '未知商户'}</span>
                                 <span className="text-sm text-gray-500">
-                                  {merchant.merchantNumber || '无编号'} - {merchant.serviceType || '未分类'}
+                                  {merchant.merchantNumber || '无编号'} - {merchant.primaryCategory || '未分类'}
                                 </span>
                               </div>
                             </SelectItem>
@@ -1095,10 +1112,10 @@ export default function EvaluationEntryPage() {
             <TableBody>
               {evaluationEntries.map((entry, index) => {
                 // 根据商户编号获取商户信息
-                const merchant = merchants.find(m => m.merchantNumber === entry.merchantCode || m.merchantId === entry.merchantCode);
+                const merchant = merchants.find(m => m.merchantNumber === entry.merchantNumber);
                 return (
                 <TableRow key={entry._id}>
-                  <TableCell className="font-medium">{entry.merchantCode}</TableCell>
+                  <TableCell className="font-medium">{entry.merchantNumber}</TableCell>
                   <TableCell>{merchant?.name || entry.merchantShortName || '未知商户'}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{entry.businessType}</Badge>

@@ -317,11 +317,11 @@ function NewSpecialScorePageContent() {
               </div>
               <div>
                 <Label className="text-sm font-medium text-gray-500">服务类别</Label>
-                <p className="text-lg">{merchant.serviceType}</p>
+                <p className="text-lg">{merchant.primaryCategory}</p>
               </div>
               <div>
                 <Label className="text-sm font-medium text-gray-500">经营项目</Label>
-                <p className="text-lg">{merchant.businessType}</p>
+                <p className="text-lg">{merchant.businessScope}</p>
               </div>
               <div>
                 <Label className="text-sm font-medium text-gray-500">位置</Label>

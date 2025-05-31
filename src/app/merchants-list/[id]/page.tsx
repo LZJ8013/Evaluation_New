@@ -114,10 +114,10 @@ export default function MerchantDetailPage() {
             </div>
             <div className="flex gap-2">
               <div className="px-3 py-1 bg-blue-100 text-blue-800 rounded-md">
-                {merchant.serviceType}
+                {merchant.primaryCategory}
               </div>
               <div className="px-3 py-1 bg-green-100 text-green-800 rounded-md">
-                {merchant.businessType}
+                {merchant.businessScope}
               </div>
             </div>
           </div>

@@ -24,7 +24,7 @@ export default function MerchantsCardPage() {
         }
         
         const data = await response.json();
-        setMerchants(data);
+        setMerchants(data.data || []);
       } catch (err) {
         setError(err instanceof Error ? err.message : '未知错误');
         console.error('获取商户列表失败:', err);
@@ -39,10 +39,10 @@ export default function MerchantsCardPage() {
   // 按服务类别过滤商户
   const filteredMerchants = activeTab === 'all' 
     ? merchants 
-    : merchants.filter(merchant => merchant.serviceType === activeTab);
+    : merchants.filter(merchant => merchant.primaryCategory === activeTab);
 
-  // 获取所有唯一的服务类别
-  const serviceTypes = [...new Set(merchants.map(merchant => merchant.serviceType))];
+  // 获取所有唯一的一级分类
+  const primaryCategories = [...new Set(merchants.map(merchant => merchant.primaryCategory))];
 
   return (
     <div className="container mx-auto py-8">
@@ -56,7 +56,7 @@ export default function MerchantsCardPage() {
       <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
         <TabsList className="mb-4">
           <TabsTrigger value="all">全部</TabsTrigger>
-          {serviceTypes.map(type => (
+          {primaryCategories.map(type => (
             <TabsTrigger key={type} value={type}>{type}</TabsTrigger>
           ))}
         </TabsList>
@@ -77,12 +77,12 @@ export default function MerchantsCardPage() {
                       <div>
                         <CardTitle className="text-xl">{merchant.name}</CardTitle>
                         <CardDescription className="mt-1">
-                          编号: {merchant.merchantId}
+                          编号: {merchant.merchantNumber}
                           {merchant.shortName && <span className="ml-2">简称: {merchant.shortName}</span>}
                         </CardDescription>
                       </div>
                       <div className="px-2 py-1 bg-blue-100 text-blue-800 rounded-md text-xs">
-                        {merchant.serviceType}
+                        {merchant.primaryCategory}
                       </div>
                     </div>
                   </CardHeader>
@@ -90,7 +90,7 @@ export default function MerchantsCardPage() {
                     <div className="space-y-2 text-sm">
                       <div className="flex items-start">
                         <span className="font-medium w-24">经营项目:</span>
-                        <span>{merchant.businessType}</span>
+                        <span>{merchant.businessScope}</span>
                       </div>
                       <div className="flex items-start">
                         <span className="font-medium w-24">位置:</span>

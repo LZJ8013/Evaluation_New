@@ -19,7 +19,7 @@ interface ImportRecord {
   id: string
   companyName: string
   merchantId: string
-  serviceType: string
+  primaryCategory: string
   location: string
   phone: string
   license: string
@@ -84,7 +84,7 @@ export default function ImportPage() {
           id: '1',
           companyName: '金鼎轩酒楼',
           merchantId: 'M001',
-          serviceType: '餐饮服务',
+          primaryCategory: '餐饮',
           location: '学生食堂一楼',
           phone: '010-12345678',
           license: 'L001',
@@ -94,7 +94,7 @@ export default function ImportPage() {
           id: '2',
           companyName: '华联超市',
           merchantId: 'M002',
-          serviceType: '零售商业',
+          primaryCategory: '购物',
           location: '学生活动中心',
           phone: '010-87654321',
           license: 'L002',
@@ -104,7 +104,7 @@ export default function ImportPage() {
           id: '3',
           companyName: '咖啡厅',
           merchantId: '',
-          serviceType: '餐饮服务',
+          primaryCategory: '餐饮',
           location: '图书馆一楼',
           phone: '010-11111111',
           license: '',
@@ -189,7 +189,7 @@ export default function ImportPage() {
     const templates = {
       merchant: {
         filename: '商户信息导入模板.csv',
-        content: 'companyName,merchantId,serviceType,location,phone,license\n金鼎轩酒楼,M001,餐饮服务,学生食堂一楼,010-12345678,L001\n华联超市,M002,零售商业,学生活动中心,010-87654321,L002'
+        content: 'companyName,merchantId,primaryCategory,location,phone,license\n金鼎轩酒楼,M001,餐饮,学生食堂一楼,010-12345678,L001\n华联超市,M002,购物,学生活动中心,010-87654321,L002'
       },
       batch: {
         filename: '评价批次导入模板.csv',
@@ -283,7 +283,7 @@ export default function ImportPage() {
                   <Input
                     id="batch-file"
                     type="file"
-                    accept=".csv,.xlsx,.xls"
+                    accept=".csv"
                     onChange={(e) => setBatchFile(e.target.files?.[0] || null)}
                     disabled={batchImporting}
                   />

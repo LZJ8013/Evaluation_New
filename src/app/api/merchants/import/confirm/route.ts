@@ -6,7 +6,7 @@ import { CreateMerchantInput, UpdateMerchantInput } from '@/models/merchant';
  * 生成稳定的商户编号
  * 基于商户名称和位置生成一致的编号，确保重复导入时编号不变
  */
-function generateStableMerchantId(name: string, location: string): string {
+function generateStableMerchantNumber(name: string, location: string): string {
   const now = new Date();
   const year = now.getFullYear().toString().slice(2);
   const month = (now.getMonth() + 1).toString().padStart(2, '0');
@@ -27,23 +27,23 @@ function generateStableMerchantId(name: string, location: string): string {
 /**
  * 确保商户编号唯一性
  */
-async function ensureUniqueMerchantId(baseMerchantId: string, name: string, location: string): Promise<string> {
+async function ensureUniqueMerchantNumber(baseMerchantNumber: string, name: string, location: string): Promise<string> {
   const collection = await getMerchantsCollection();
   
-  let merchantId = baseMerchantId;
+  let merchantNumber = baseMerchantNumber;
   let suffix = 1;
   
   while (true) {
-    const existing = await collection.findOne({ merchantId });
+    const existing = await collection.findOne({ merchantNumber });
     if (!existing) {
-      return merchantId;
+      return merchantNumber;
     }
     
     if (existing.name === name && existing.location === location) {
-      return merchantId;
+      return merchantNumber;
     }
     
-    merchantId = `${baseMerchantId}_${suffix.toString().padStart(2, '0')}`;
+    merchantNumber = `${baseMerchantNumber}_${suffix.toString().padStart(2, '0')}`;
     suffix++;
     
     if (suffix > 99) {
@@ -87,11 +87,18 @@ export async function POST(request: NextRequest) {
       try {
         switch (action) {
           case 'replace':
+            // 验证食品涉及字段
+            if (duplicate.newData.foodInvolvement) {
+              const foodInvolvementValue = duplicate.newData.foodInvolvement.trim();
+              if (foodInvolvementValue !== '是' && foodInvolvementValue !== '否') {
+                throw new Error(`食品涉及字段值 '${foodInvolvementValue}' 无效，只能是'是'或'否'`);
+              }
+            }
+            
             // 替换现有数据
             const updateData: UpdateMerchantInput = {
               name: duplicate.newData.name,
-              serviceType: duplicate.newData.serviceType,
-              businessType: duplicate.newData.businessType,
+              businessScope: duplicate.newData.businessScope,
               location: duplicate.newData.location,
               businessHours: duplicate.newData.businessHours,
               area: duplicate.newData.area ? parseFloat(duplicate.newData.area) : undefined,
@@ -100,7 +107,10 @@ export async function POST(request: NextRequest) {
               phone: duplicate.newData.phone,
               status: duplicate.newData.status as 'active' | 'inactive' | 'pending',
               shortName: duplicate.newData.shortName,
-              department: duplicate.newData.department
+              department: duplicate.newData.department,
+              primaryCategory: duplicate.newData.primaryCategory || '',
+              secondaryCategory: duplicate.newData.secondaryCategory || '',
+              foodInvolvement: duplicate.newData.foodInvolvement?.trim() || ''
             };
             
             await updateMerchant(duplicate.existingMerchant._id.toString(), updateData);
@@ -108,16 +118,23 @@ export async function POST(request: NextRequest) {
             break;
             
           case 'create_new':
+            // 验证食品涉及字段
+            if (duplicate.newData.foodInvolvement) {
+              const foodInvolvementValue = duplicate.newData.foodInvolvement.trim();
+              if (foodInvolvementValue !== '是' && foodInvolvementValue !== '否') {
+                throw new Error(`食品涉及字段值 '${foodInvolvementValue}' 无效，只能是'是'或'否'`);
+              }
+            }
+            
             // 创建新记录（可能需要修改名称以避免冲突）
             const newName = `${duplicate.newData.name} (导入)`;
-            const baseMerchantId = generateStableMerchantId(newName, duplicate.newData.location);
-            const uniqueMerchantId = await ensureUniqueMerchantId(baseMerchantId, newName, duplicate.newData.location);
+            const baseMerchantNumber = generateStableMerchantNumber(newName, duplicate.newData.location);
+            const uniqueMerchantNumber = await ensureUniqueMerchantNumber(baseMerchantNumber, newName, duplicate.newData.location);
             
             const createData: CreateMerchantInput = {
               name: newName,
-              merchantId: uniqueMerchantId,
-              serviceType: duplicate.newData.serviceType,
-              businessType: duplicate.newData.businessType,
+              merchantNumber: uniqueMerchantNumber,
+              businessScope: duplicate.newData.businessScope,
               location: duplicate.newData.location,
               businessHours: duplicate.newData.businessHours,
               area: duplicate.newData.area ? parseFloat(duplicate.newData.area) : undefined,
@@ -126,7 +143,10 @@ export async function POST(request: NextRequest) {
               phone: duplicate.newData.phone,
               status: duplicate.newData.status as 'active' | 'inactive' | 'pending',
               shortName: duplicate.newData.shortName,
-              department: duplicate.newData.department
+              department: duplicate.newData.department,
+              primaryCategory: duplicate.newData.primaryCategory || '',
+              secondaryCategory: duplicate.newData.secondaryCategory || '',
+              foodInvolvement: duplicate.newData.foodInvolvement || ''
             };
             
             await createMerchant(createData);

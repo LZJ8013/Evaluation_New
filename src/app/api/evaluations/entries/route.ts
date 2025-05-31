@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     // 获取评价录入列表
     const query: EvaluationEntryQuery = {
       batchId: searchParams.get('batchId') || undefined,
-      merchantCode: searchParams.get('merchantCode') || undefined,
+      merchantNumber: searchParams.get('merchantNumber') || undefined,
       status: searchParams.get('status') as any || undefined,
       entryPerson: searchParams.get('entryPerson') || undefined,
       page: searchParams.get('page') ? parseInt(searchParams.get('page')!) : undefined,
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     // 单个创建
     const input: CreateEvaluationEntryInput = {
       batchId: body.batchId,
-      merchantCode: body.merchantCode,
+      merchantNumber: body.merchantNumber,
       merchantShortName: body.merchantShortName,
       totalRegisteredCapital: body.totalRegisteredCapital,
       projectRegisteredCapital: body.projectRegisteredCapital,
@@ -124,12 +124,20 @@ export async function POST(request: NextRequest) {
       seriousViolations: body.seriousViolations,
       generalViolations: body.generalViolations,
       foodSafetyScore: body.foodSafetyScore,
+      hasUnlicensedOperation: body.hasUnlicensedOperation || false,
+      hasRepeatedViolations: body.hasRepeatedViolations || false,
+      hasRefusedInspection: body.hasRefusedInspection || false,
+      hasFoodSafetyIncident: body.hasFoodSafetyIncident || false,
+      priceEvaluationMethod: body.priceEvaluationMethod,
+      priceWeightedAverage: body.priceWeightedAverage,
+      priceComparisonRatio: body.priceComparisonRatio,
+      noPriceTagCount: body.noPriceTagCount,
       remarks: body.remarks,
       entryPerson: body.entryPerson
     };
     
     // 验证必填字段
-    if (!input.batchId || !input.merchantCode || !input.entryPerson) {
+    if (!input.batchId || !input.merchantNumber || !input.entryPerson) {
       return NextResponse.json(
         {
           success: false,

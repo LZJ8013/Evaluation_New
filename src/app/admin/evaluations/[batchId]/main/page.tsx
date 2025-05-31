@@ -30,7 +30,7 @@ export default function MainEvaluationsPage() {
     // 搜索过滤
     if (searchTerm) {
       const filtered = evaluations.filter(evaluation =>
-        evaluation.merchantId.toLowerCase().includes(searchTerm.toLowerCase())
+        evaluation.merchantNumber.toLowerCase().includes(searchTerm.toLowerCase())
       );
       setFilteredEvaluations(filtered);
     } else {
@@ -168,7 +168,7 @@ export default function MainEvaluationsPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-4 mb-4">
-                      <h3 className="text-lg font-semibold">{evaluation.merchantId}</h3>
+                      <h3 className="text-lg font-semibold">{evaluation.merchantNumber}</h3>
                       {evaluation.totalScore && (
                         <Badge className={getScoreColor(evaluation.totalScore)}>
                           总分: {evaluation.totalScore}

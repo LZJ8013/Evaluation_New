@@ -23,7 +23,7 @@ export interface SpecialScoreEntry {
   _id?: ObjectId
   entryId: string // 录入编号
   batchId: string // 批次ID
-  merchantCode: string // 商户编号
+  merchantNumber: string // 商户编号
   merchantName: string // 商户名称
   
   // 评价信息
@@ -68,7 +68,7 @@ export interface SpecialScoreEntry {
 // 创建专项分数录入的输入类型
 export interface CreateSpecialScoreEntryInput {
   batchId: string
-  merchantCode: string
+  merchantNumber: string
   merchantName: string
   evaluationDate: Date
   evaluationPeriod: string
@@ -79,7 +79,7 @@ export interface CreateSpecialScoreEntryInput {
 
 // 更新专项分数录入的输入类型
 export interface UpdateSpecialScoreEntryInput {
-  merchantCode?: string
+  merchantNumber?: string
   merchantName?: string
   evaluationDate?: Date
   evaluationPeriod?: string
@@ -92,7 +92,7 @@ export interface UpdateSpecialScoreEntryInput {
 // 专项分数录入查询参数
 export interface SpecialScoreEntryQuery {
   batchId?: string
-  merchantCode?: string
+  merchantNumber?: string
   merchantName?: string
   status?: 'draft' | 'submitted' | 'reviewed' | 'approved' | 'rejected'
   entryPerson?: string

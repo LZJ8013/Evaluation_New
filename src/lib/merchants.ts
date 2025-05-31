@@ -1,5 +1,5 @@
 import 'server-only';
-import { connectToDatabase } from './mongodb';
+import { connectToDatabase } from '@/lib/mongodb';
 import { ObjectId, Db } from 'mongodb';
 import { CreateMerchantInput, Merchant, UpdateMerchantInput } from '@/models/merchant';
 
@@ -99,8 +99,7 @@ export async function createMerchant(data: CreateMerchantInput) {
   const now = new Date();
   const newMerchant: Merchant = {
     ...data,
-    merchantNumber,
-    merchantId: data.merchantId || merchantNumber, // 如果没有提供merchantId，使用merchantNumber作为默认值
+    merchantNumber: data.merchantNumber || merchantNumber, // 如果没有提供merchantNumber，使用生成的编号
     createdAt: now,
     updatedAt: now,
     evaluations: [],
@@ -125,15 +124,29 @@ export async function updateMerchant(id: string, data: UpdateMerchantInput) {
   
   // 更新商户记录
   const updatedAt = new Date();
-  const result = await collection.updateOne(
-    { _id: new ObjectId(id) },
-    { 
-      $set: {
-        ...data,
-        updatedAt
-      } 
+  // 过滤掉空值字段 (允许 foodInvolvement 为空字符串)
+const filteredData: UpdateMerchantInput = {};
+for (const [key, value] of Object.entries(data)) {
+  if (key === 'foodInvolvement') {
+    // 如果 foodInvolvement 是 undefined 或 null，则设为空字符串，否则取其值
+    filteredData.foodInvolvement = value === undefined || value === null ? '' : String(value);
+  } else if (value !== undefined && value !== '') {
+    (filteredData as any)[key] = value;
+  }
+}
+
+
+console.log(`[updateMerchant] Original data for ID ${id}:`, JSON.stringify(data, null, 2));
+console.log(`[updateMerchant] Filtered data for ID ${id}:`, JSON.stringify(filteredData, null, 2));
+const result = await collection.updateOne(
+  { _id: new ObjectId(id) },
+  {
+    $set: {
+      ...filteredData,
+      updatedAt
     }
-  );
+  }
+);
   
   if (result.modifiedCount === 0) {
     throw new Error('商户不存在或未更新');

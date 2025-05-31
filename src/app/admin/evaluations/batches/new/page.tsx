@@ -64,7 +64,7 @@ export default function NewBatchPage() {
         throw new Error('获取商户列表失败');
       }
       const merchants = await merchantsResponse.json();
-      const allMerchantIds = merchants.map((m: any) => m._id?.toString() || m.id);
+      const allMerchantIds = (merchants.data || []).map((m: any) => m._id?.toString() || m.id);
       
       // 创建批次数据
       const batchData = {
@@ -89,7 +89,7 @@ export default function NewBatchPage() {
       }
       
       const result = await response.json();
-      console.log('批次创建成功:', result);
+
       
       // 创建成功后跳转
       router.push('/admin/evaluations');

@@ -182,7 +182,7 @@ const mockDeductionRecords: DeductionRecord[] = [
   {
     _id: '1',
     batchId: 'batch1',
-    merchantId: 'merchant1',
+    merchantNumber: 'merchant1',
     merchantName: '商户A',
     ruleId: '1',
     ruleName: '无证经营',
@@ -198,7 +198,7 @@ const mockDeductionRecords: DeductionRecord[] = [
   {
     _id: '2',
     batchId: 'batch1',
-    merchantId: 'merchant2',
+    merchantNumber: 'merchant2',
     merchantName: '商户B',
     ruleId: '3',
     ruleName: '优质服务',

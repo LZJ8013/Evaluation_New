@@ -6,6 +6,15 @@ const nextConfig = {
   // 输出独立应用，适合部署到Vercel
   output: 'standalone',
   
+  // 禁用静态生成的页面
+  experimental: {
+    // 其他实验性功能可以在这里添加
+  },
+  
+  // 禁用预渲染
+  trailingSlash: false,
+  skipTrailingSlashRedirect: true,
+  
   // 确保这些包在服务器端运行
   serverExternalPackages: [
     'mongodb',
@@ -110,5 +119,12 @@ const nextConfig = {
     return config;
   },
 };
+
+module.exports = {
+  transpilePackages: ['@radix-ui'],
+  experimental: {
+    webpackBuildWorker: true
+  }
+}
 
 module.exports = nextConfig;

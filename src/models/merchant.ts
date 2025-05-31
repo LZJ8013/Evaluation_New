@@ -10,10 +10,11 @@ import { ObjectId } from 'mongodb';
  */
 export interface Merchant {
   _id?: ObjectId;  // 修改为ObjectId类型
-  merchantNumber: string;  // 商户编号
-  merchantId: string;      // 商户专用编号
-  serviceType: string;     // 服务类别
-  businessType: string;    // 经营项目
+  merchantNumber: string;  // 商户编号（统一标识符）
+  primaryCategory: string; // 一级分类：购物、餐饮、文化、服务
+  secondaryCategory: string; // 二级分类：超市、餐厅、书店、银行等
+  foodInvolvement: string; // 是否涉及食品：是、否
+  businessScope: string;   // 经营项目
   name: string;            // 商户名称
   shortName?: string;      // 简称
   location: string;        // 位置
@@ -37,9 +38,11 @@ export interface Merchant {
  * 包含创建新商户所需的必要字段，部分字段可选
  */
 export interface CreateMerchantInput {
-  merchantId?: string;     // 商户专用编号（可选，如果不提供将自动生成）
-  serviceType: string;
-  businessType: string;
+  merchantNumber?: string; // 商户编号（可选，如果不提供将自动生成）
+  primaryCategory: string; // 一级分类
+  secondaryCategory: string; // 二级分类
+  foodInvolvement: string; // 是否涉及食品：是、否
+  businessScope: string;
   name: string;
   shortName?: string;
   location: string;
@@ -58,9 +61,11 @@ export interface CreateMerchantInput {
  * 所有字段都是可选的，只更新提供的字段
  */
 export interface UpdateMerchantInput {
-  merchantId?: string;     // 商户专用编号
-  serviceType?: string;
-  businessType?: string;
+  merchantNumber?: string;
+  primaryCategory?: string; // 一级分类
+  secondaryCategory?: string; // 二级分类
+  foodInvolvement?: string; // 是否涉及食品
+  businessScope?: string;
   name?: string;
   shortName?: string;
   location?: string;

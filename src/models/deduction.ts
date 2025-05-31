@@ -16,7 +16,7 @@ export interface DeductionRule {
 export interface DeductionRecord {
   _id?: ObjectId | string; // Allow string for frontend mock data
   batchId: string; // 关联评价批次
-  merchantId: string; // 关联商户编号
+  merchantNumber: string; // 关联商户编号
   merchantName: string; // 商户名称
   ruleId: string; // 关联减分规则ID
   ruleName: string; // 减分规则名称（冗余字段，便于查询）
@@ -53,7 +53,7 @@ export interface UpdateDeductionRuleInput {
 // 创建减分记录的输入类型
 export interface CreateDeductionRecordInput {
   batchId: string;
-  merchantId: string;
+  merchantNumber: string;
   merchantName: string;
   ruleId: string;
   ruleName: string;

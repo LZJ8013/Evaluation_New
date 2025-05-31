@@ -57,7 +57,7 @@ export default function PermissionsPage() {
 
   const handlePermissionToggle = (permissionId: string) => {
     // 这里可以添加权限切换的逻辑
-    console.log('切换权限:', permissionId);
+
   };
 
   const handleSaveChanges = () => {

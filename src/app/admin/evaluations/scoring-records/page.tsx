@@ -16,7 +16,7 @@ const mockDeductionRecords: DeductionRecord[] = [
   {
     _id: { toString: () => '1' } as any,
     batchId: '2023-spring',
-    merchantId: '1',
+    merchantNumber: '1',
     merchantName: '金鼎轩酒楼',
     ruleId: '1',
     ruleName: '无证经营',
@@ -32,7 +32,7 @@ const mockDeductionRecords: DeductionRecord[] = [
   {
     _id: { toString: () => '2' } as any,
     batchId: '2023-spring',
-    merchantId: '2',
+    merchantNumber: '2',
     merchantName: '华联超市',
     ruleId: '2',
     ruleName: '重复问题',
@@ -49,7 +49,7 @@ const mockDeductionRecords: DeductionRecord[] = [
   {
     _id: { toString: () => '3' } as any,
     batchId: '2023-autumn',
-    merchantId: '3',
+    merchantNumber: '3',
     merchantName: '星巴克咖啡',
     ruleId: '3',
     ruleName: '服务质量优秀',
@@ -64,7 +64,7 @@ const mockDeductionRecords: DeductionRecord[] = [
   {
     _id: { toString: () => '4' } as any,
     batchId: '2023-autumn',
-    merchantId: '4',
+    merchantNumber: '4',
     merchantName: '麦当劳',
     ruleId: '4',
     ruleName: '食品安全示范',

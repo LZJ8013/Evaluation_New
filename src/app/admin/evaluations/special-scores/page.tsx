@@ -50,7 +50,7 @@ export default function SpecialScoresPage() {
   // 表单状态
   const [formData, setFormData] = useState<Partial<CreateSpecialScoreEntryInput>>({
     batchId: '',
-    merchantCode: '',
+    merchantNumber: '',
     merchantName: '',
     evaluationDate: new Date(),
     evaluationPeriod: '',
@@ -90,8 +90,7 @@ export default function SpecialScoresPage() {
       
       if (merchantsRes.ok) {
         const merchantsData = await merchantsRes.json()
-        // merchants API直接返回数组，不是包装在data字段中
-        setMerchants(Array.isArray(merchantsData) ? merchantsData : merchantsData.data || [])
+        setMerchants(merchantsData.data || [])
       }
       
       if (deductionRulesRes.ok) {
@@ -106,24 +105,59 @@ export default function SpecialScoresPage() {
         setBonusRules(bonusItems)
       }
       
+      let loadedBatches: EvaluationBatch[] = []
       if (batchesRes.ok) {
         const batchesData = await batchesRes.json()
-        setEvaluationBatches(Array.isArray(batchesData) ? batchesData : batchesData.data || [])
+        loadedBatches = Array.isArray(batchesData) ? batchesData : batchesData.data || []
+        setEvaluationBatches(loadedBatches)
       }
       
       // 获取当前用户信息
+      let currentUserName = '系统用户'
       try {
         const userRes = await fetch('/api/auth/me')
         if (userRes.ok) {
           const userData = await userRes.json()
-          setCurrentUser(userData.username || '系统用户')
+          currentUserName = userData.username || '系统用户'
+          setCurrentUser(currentUserName)
         } else {
-          console.log('获取用户信息失败，使用默认值')
-          setCurrentUser('系统用户')
+          setCurrentUser(currentUserName)
         }
       } catch (error) {
-        console.log('获取用户信息失败，使用默认值')
-        setCurrentUser('系统用户')
+        setCurrentUser(currentUserName)
+      }
+      
+      // 初始化表单数据，设置默认的评价批次为最新的活跃批次
+      const activeBatches = loadedBatches.filter(batch => batch.status === 'active')
+      if (activeBatches.length > 0) {
+        // 按创建时间排序，选择最新的批次
+        const latestBatch = activeBatches.sort((a, b) => {
+          const dateA = new Date(a.createdAt || a.startDate)
+          const dateB = new Date(b.createdAt || b.startDate)
+          return dateB.getTime() - dateA.getTime()
+        })[0]
+        
+        setFormData({
+          batchId: latestBatch.batchId,
+          merchantNumber: '',
+          merchantName: '',
+          evaluationDate: new Date(),
+          evaluationPeriod: latestBatch.name,
+          scoreItems: [],
+          entryPerson: currentUserName,
+          remarks: ''
+        })
+      } else {
+        setFormData({
+          batchId: '',
+          merchantNumber: '',
+          merchantName: '',
+          evaluationDate: new Date(),
+          evaluationPeriod: '',
+          scoreItems: [],
+          entryPerson: currentUserName,
+          remarks: ''
+        })
       }
     } catch (error) {
       console.error('加载数据失败:', error)
@@ -196,12 +230,29 @@ export default function SpecialScoresPage() {
 
   // 重置表单数据
   const resetFormData = () => {
+    // 获取最新的活跃批次
+    const activeBatches = evaluationBatches.filter(batch => batch.status === 'active')
+    let defaultBatchId = ''
+    let defaultEvaluationPeriod = ''
+    
+    if (activeBatches.length > 0) {
+      // 按创建时间排序，选择最新的批次
+      const latestBatch = activeBatches.sort((a, b) => {
+        const dateA = new Date(a.createdAt || a.startDate)
+        const dateB = new Date(b.createdAt || b.startDate)
+        return dateB.getTime() - dateA.getTime()
+      })[0]
+      
+      defaultBatchId = latestBatch.batchId
+      defaultEvaluationPeriod = latestBatch.name
+    }
+    
     setFormData({
-      batchId: '',
-      merchantCode: '',
+      batchId: defaultBatchId,
+      merchantNumber: '',
       merchantName: '',
       evaluationDate: new Date(),
-      evaluationPeriod: '',
+      evaluationPeriod: defaultEvaluationPeriod,
       scoreItems: [],
       entryPerson: currentUser || '系统用户',
       remarks: ''
@@ -212,12 +263,12 @@ export default function SpecialScoresPage() {
   // 创建专项分数录入
   const handleCreateEntry = async () => {
     try {
-      console.log('表单数据:', formData)
+
       if (!formData.batchId) {
         alert('请选择评价批次')
         return
       }
-      if (!formData.merchantCode) {
+      if (!formData.merchantNumber) {
         alert('请选择商户')
         return
       }
@@ -289,7 +340,7 @@ export default function SpecialScoresPage() {
     setSelectedMerchant(merchant)
     setFormData(prev => ({
       ...prev,
-      merchantCode: merchant.merchantNumber || '',
+      merchantNumber: merchant.merchantNumber || '',
       merchantName: merchant.name || '',
       entryPerson: currentUser || '系统用户',
       evaluationDate: new Date()
@@ -311,7 +362,7 @@ export default function SpecialScoresPage() {
     // 填充表单数据用于查看
     setFormData({
       batchId: entry.batchId,
-      merchantCode: entry.merchantCode,
+      merchantNumber: entry.merchantNumber,
       merchantName: entry.merchantName,
       evaluationDate: new Date(entry.evaluationDate),
       evaluationPeriod: entry.evaluationPeriod,
@@ -328,7 +379,7 @@ export default function SpecialScoresPage() {
     // 填充表单数据用于编辑
     setFormData({
       batchId: entry.batchId,
-      merchantCode: entry.merchantCode,
+      merchantNumber: entry.merchantNumber,
       merchantName: entry.merchantName,
       evaluationDate: new Date(entry.evaluationDate),
       evaluationPeriod: entry.evaluationPeriod,
@@ -399,9 +450,9 @@ export default function SpecialScoresPage() {
   
   // 计算过滤后的录入记录
   const filteredEntries = entries.filter(entry => {
-    const merchant = merchants.find(m => m.merchantNumber === entry.merchantCode)
+    const merchant = merchants.find(m => m.merchantNumber === entry.merchantNumber)
     const matchesSearch = !searchTerm || 
-      entry.merchantCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      entry.merchantNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       merchant?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       entry.entryInfo?.entryPerson?.toLowerCase().includes(searchTerm.toLowerCase())
     
@@ -513,8 +564,8 @@ export default function SpecialScoresPage() {
                             <TableRow key={merchant._id?.toString() || merchant.merchantNumber}>
                               <TableCell className="font-medium">{merchant.merchantNumber}</TableCell>
                               <TableCell>{merchant.name}</TableCell>
-                              <TableCell>{merchant.serviceType}</TableCell>
-                              <TableCell>{merchant.businessType}</TableCell>
+                              <TableCell>{merchant.primaryCategory}</TableCell>
+                              <TableCell>{merchant.businessScope}</TableCell>
                               <TableCell>{merchant.location}</TableCell>
                               <TableCell>
                                 <Button 
@@ -522,12 +573,12 @@ export default function SpecialScoresPage() {
                                   onClick={() => {
                                     setSelectedMerchant(merchant)
                                     setFormData(prev => ({
-                                      ...prev,
-                                      merchantCode: merchant.merchantNumber,
-                                      merchantName: merchant.name,
-                                      entryPerson: currentUser || '系统用户',
-                                      evaluationDate: new Date()
-                                    }))
+                      ...prev,
+                      merchantNumber: merchant.merchantNumber,
+                      merchantName: merchant.name,
+                      entryPerson: currentUser || '系统用户',
+                      evaluationDate: new Date()
+                    }))
                                     setIsMerchantSelectDialogOpen(false)
                                     setIsCreateDialogOpen(true)
                                   }}
@@ -615,10 +666,10 @@ export default function SpecialScoresPage() {
                 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="merchantCode">商户编号 *</Label>
+                    <Label htmlFor="merchantNumber">商户编号 *</Label>
                     <Input
-                      id="merchantCode"
-                      value={formData.merchantCode || ''}
+                      id="merchantNumber"
+                      value={formData.merchantNumber || ''}
                       readOnly
                       placeholder="通过商户选择自动填充"
                       className="bg-gray-50"
@@ -844,14 +895,14 @@ export default function SpecialScoresPage() {
             <SelectContent className="bg-white border border-gray-200 shadow-lg">
               <SelectItem value="name">商户名称</SelectItem>
               <SelectItem value="merchantNumber">商户编号</SelectItem>
-              <SelectItem value="serviceType">服务类别</SelectItem>
-              <SelectItem value="businessType">经营项目</SelectItem>
+              <SelectItem value="primaryCategory">一级分类</SelectItem>
+              <SelectItem value="businessScope">经营项目</SelectItem>
               <SelectItem value="location">位置</SelectItem>
             </SelectContent>
           </Select>
           <div className="flex-1 max-w-md relative">
             <Input
-              placeholder={`请输入${searchField === 'name' ? '商户名称' : searchField === 'merchantNumber' ? '商户编号' : searchField === 'serviceType' ? '服务类别' : searchField === 'businessType' ? '经营项目' : '位置'}...`}
+              placeholder={`请输入${searchField === 'name' ? '商户名称' : searchField === 'merchantNumber' ? '商户编号' : searchField === 'primaryCategory' ? '一级分类' : searchField === 'businessScope' ? '经营项目' : '位置'}...`}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pr-20"
@@ -890,10 +941,10 @@ export default function SpecialScoresPage() {
                           <div className="flex-1">
                             <div className="flex items-center gap-3">
                               <h4 className="font-medium">{merchant.name}</h4>
-                              <Badge variant="outline" className="text-xs">{merchant.serviceType}</Badge>
+                              <Badge variant="outline" className="text-xs">{merchant.primaryCategory}</Badge>
                             </div>
                             <div className="text-sm text-gray-600 mt-1">
-                              编号: {merchant.merchantNumber} | 项目: {merchant.businessType} | 位置: {merchant.location}
+                              编号: {merchant.merchantNumber} | 项目: {merchant.businessScope} | 位置: {merchant.location}
                             </div>
                           </div>
                           <Button size="sm" variant="outline">
@@ -941,7 +992,7 @@ export default function SpecialScoresPage() {
                 {filteredEntries.map((entry) => {
                   return (
                     <TableRow key={entry._id?.toString()}>
-                      <TableCell className="font-medium">{entry.merchantCode}</TableCell>
+                      <TableCell className="font-medium">{entry.merchantNumber}</TableCell>
                       <TableCell>{entry.merchantName}</TableCell>
                       <TableCell>{entry.evaluationPeriod}</TableCell>
                       <TableCell>{new Date(entry.evaluationDate).toLocaleDateString()}</TableCell>
@@ -1029,7 +1080,7 @@ export default function SpecialScoresPage() {
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                   <span className="font-medium text-blue-900">商户信息：</span>
-                  <span className="text-blue-700">{editingEntry.merchantCode} - {editingEntry.merchantName}</span>
+                  <span className="text-blue-700">{editingEntry.merchantNumber} - {editingEntry.merchantName}</span>
                 </div>
               </div>
             )}
@@ -1047,7 +1098,7 @@ export default function SpecialScoresPage() {
                 </div>
                 <div>
                   <Label>商户编号</Label>
-                  <Input value={formData.merchantCode || ''} disabled />
+                  <Input value={formData.merchantNumber || ''} disabled />
                 </div>
                 <div>
                   <Label>商户名称</Label>

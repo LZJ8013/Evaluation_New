@@ -35,7 +35,7 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
   const entryId = generateEntryId();
   
   // 获取商户信息（验证商户是否存在）
-  const merchant = await merchantsCollection.findOne({ merchantNumber: data.merchantCode });
+  const merchant = await merchantsCollection.findOne({ merchantNumber: data.merchantNumber });
   if (!merchant) {
     throw new Error('商户不存在');
   }
@@ -43,7 +43,7 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
   // 检查是否已存在相同批次和商户的记录
   const existingEntry = await collection.findOne({
     batchId: data.batchId,
-    merchantCode: data.merchantCode
+    merchantNumber: data.merchantNumber
   });
   
   if (existingEntry) {
@@ -53,7 +53,7 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
   const entry: EvaluationEntry = {
     entryId,
     batchId: data.batchId,
-    merchantCode: data.merchantCode,
+    merchantNumber: data.merchantNumber,
     merchantShortName: data.merchantShortName,
     totalRegisteredCapital: data.totalRegisteredCapital,
     projectRegisteredCapital: data.projectRegisteredCapital,
@@ -89,6 +89,14 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
     seriousViolations: data.seriousViolations,
     generalViolations: data.generalViolations,
     foodSafetyScore: data.foodSafetyScore,
+    hasUnlicensedOperation: data.hasUnlicensedOperation,
+    hasRepeatedViolations: data.hasRepeatedViolations,
+    hasRefusedInspection: data.hasRefusedInspection,
+    hasFoodSafetyIncident: data.hasFoodSafetyIncident,
+    priceEvaluationMethod: data.priceEvaluationMethod,
+    priceWeightedAverage: data.priceWeightedAverage,
+    priceComparisonRatio: data.priceComparisonRatio,
+    noPriceTagCount: data.noPriceTagCount,
     remarks: data.remarks,
     status: 'draft',
     entryInfo: {
@@ -218,8 +226,8 @@ export async function getEvaluationEntries(query: EvaluationEntryQuery = {}): Pr
     filter.batchId = query.batchId;
   }
   
-  if (query.merchantCode) {
-    filter.merchantCode = query.merchantCode;
+  if (query.merchantNumber) {
+    filter.merchantNumber = query.merchantNumber;
   }
   
   if (query.status) {
@@ -262,9 +270,9 @@ export async function getEvaluationEntries(query: EvaluationEntryQuery = {}): Pr
 }
 
 // 根据商户编号获取评价录入
-export async function getEvaluationEntriesByMerchant(merchantCode: string): Promise<EvaluationEntry[]> {
+export async function getEvaluationEntriesByMerchant(merchantNumber: string): Promise<EvaluationEntry[]> {
   const collection = await getEvaluationEntriesCollection();
-  return await collection.find({ merchantCode }).sort({ createdAt: -1 }).toArray();
+  return await collection.find({ merchantNumber }).sort({ createdAt: -1 }).toArray();
 }
 
 // 根据批次获取评价录入
@@ -368,9 +376,9 @@ export async function getEvaluationEntryStats(): Promise<EvaluationEntryStats> {
 }
 
 // 检查商户是否已有评价录入
-export async function checkMerchantHasEntry(merchantCode: string, batchId: string): Promise<boolean> {
+export async function checkMerchantHasEntry(merchantNumber: string, batchId: string): Promise<boolean> {
   const collection = await getEvaluationEntriesCollection();
-  const count = await collection.countDocuments({ merchantCode, batchId });
+  const count = await collection.countDocuments({ merchantNumber, batchId });
   return count > 0;
 }
 
@@ -388,25 +396,25 @@ export async function batchCreateEvaluationEntries(
   for (const input of entries) {
     try {
       // 验证商户是否存在
-      const merchant = await merchantsCollection.findOne({ code: input.merchantCode });
+      const merchant = await merchantsCollection.findOne({ merchantNumber: input.merchantNumber });
       if (!merchant) {
-        throw new Error(`商户编号 ${input.merchantCode} 不存在`);
+        throw new Error(`商户编号 ${input.merchantNumber} 不存在`);
       }
       
       // 检查是否已存在
       const existing = await collection.findOne({ 
         batchId: input.batchId, 
-        merchantCode: input.merchantCode 
+        merchantNumber: input.merchantNumber 
       });
       if (existing) {
-        throw new Error(`批次 ${input.batchId} 中商户 ${input.merchantCode} 的评价录入已存在`);
+        throw new Error(`批次 ${input.batchId} 中商户 ${input.merchantNumber} 的评价录入已存在`);
       }
       
       await createEvaluationEntry(input);
       success++;
     } catch (error) {
       failed++;
-      errors.push(`商户 ${input.merchantCode}: ${error instanceof Error ? error.message : '未知错误'}`);
+      errors.push(`商户 ${input.merchantNumber}: ${error instanceof Error ? error.message : '未知错误'}`);
     }
   }
   

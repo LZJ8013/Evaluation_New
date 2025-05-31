@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Merchant } from '@/models/merchant';
-import { MagnifyingGlassIcon, PersonIcon as PhoneIcon } from '@radix-ui/react-icons'; // Replaced PhoneIcon with PersonIcon as a temporary fix
+import { MagnifyingGlassIcon, PersonIcon as PhoneIcon } from '@radix-ui/react-icons';
 
 /**
  * 校园商户列表页面组件
@@ -43,7 +43,7 @@ export default function MerchantsListPage() {
         
         const data = await response.json();
         // 成功获取商户列表
-        setMerchants(data);
+        setMerchants(data.data || []);
       } catch (err) {
         console.error('获取商户列表失败 - 捕获到错误:', err);
         setError(err instanceof Error ? err.message : '未知错误');
@@ -60,7 +60,7 @@ export default function MerchantsListPage() {
   const filteredMerchants = useMemo(() => {
     return merchants.filter(merchant => {
       // 首先按服务类别过滤
-      const typeMatch = activeTab === 'all' || merchant.serviceType === activeTab;
+      const typeMatch = activeTab === 'all' || merchant.primaryCategory === activeTab;
       
       // 然后按搜索条件过滤
       if (!searchTerm.trim()) {
@@ -74,8 +74,8 @@ export default function MerchantsListPage() {
         case 'name':
           fieldMatch = merchant.name.toLowerCase().includes(searchValue);
           break;
-        case 'businessType':
-          fieldMatch = merchant.businessType.toLowerCase().includes(searchValue);
+        case 'businessScope':
+        fieldMatch = merchant.businessScope.toLowerCase().includes(searchValue);
           break;
         case 'location':
           fieldMatch = merchant.location.toLowerCase().includes(searchValue);
@@ -88,9 +88,9 @@ export default function MerchantsListPage() {
     });
   }, [merchants, activeTab, searchTerm, searchField]);
 
-  // 使用useMemo优化服务类别计算
-  const serviceTypes = useMemo(() => {
-    return [...new Set(merchants.map(merchant => merchant.serviceType))];
+  // 使用useMemo优化一级分类计算
+  const primaryCategories = useMemo(() => {
+    return [...new Set(merchants.map(merchant => merchant.primaryCategory))];
   }, [merchants]);
 
   // 使用useCallback优化状态处理函数
@@ -156,12 +156,12 @@ export default function MerchantsListPage() {
           </SelectTrigger>
           <SelectContent className="bg-white border border-gray-200 shadow-lg">
             <SelectItem value="name">商户名称</SelectItem>
-            <SelectItem value="businessType">经营项目</SelectItem>
+            <SelectItem value="businessScope">经营项目</SelectItem>
             <SelectItem value="location">位置</SelectItem>
           </SelectContent>
         </Select>
         <Input
-          placeholder={`请输入${searchField === 'name' ? '商户名称' : searchField === 'businessType' ? '经营项目' : '位置'}...`}
+          placeholder={`请输入${searchField === 'name' ? '商户名称' : searchField === 'businessScope' ? '经营项目' : '位置'}...`}
           value={searchTerm}
           onChange={handleSearchChange}
           className="flex-1 max-w-md"
@@ -180,7 +180,7 @@ export default function MerchantsListPage() {
       <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="mb-6">
         <TabsList className="mb-4">
           <TabsTrigger value="all">全部</TabsTrigger>
-          {serviceTypes.map(type => (
+          {primaryCategories.map(type => (
             <TabsTrigger key={type} value={type}>{type}</TabsTrigger>
           ))}
         </TabsList>
@@ -205,13 +205,13 @@ export default function MerchantsListPage() {
                       <span className={`px-2 py-1 rounded-full text-xs ${getStatusColor(merchant.status)}`}>
                         {getStatusText(merchant.status)}
                       </span>
-                      <span className="ml-2">{merchant.serviceType}</span>
+                      <span className="ml-2">{merchant.primaryCategory}</span>
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="pb-3">
                     <div className="space-y-2">
                       <div className="text-sm text-gray-600">
-                        <strong>经营项目：</strong>{merchant.businessType}
+                        <strong>经营项目：</strong>{merchant.businessScope}
                       </div>
                       <div className="text-sm text-gray-600">
                         <strong>位置：</strong>{merchant.location}

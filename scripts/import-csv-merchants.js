@@ -38,13 +38,60 @@ function parseCSVLine(line) {
   return fields;
 }
 
+// 根据业务类型推断食品涉及情况
+function inferFoodInvolvement(businessScope) {
+  const foodRelatedTypes = [
+    '超市', '便利店', '食品专卖店', '餐厅', '咖啡厅', '咖啡吧', '档口',
+    '快餐', '中餐', '西餐', '日料', '韩料', '火锅', '烧烤', '面食',
+    '饮品', '奶茶', '果汁', '甜品', '蛋糕', '面包', '糕点'
+  ];
+  
+  return foodRelatedTypes.some(type => businessScope.includes(type)) ? '是' : '否';
+}
+
 function convertToMerchant(fields) {
-  // CSV格式: 服务类型,业务类型,商户名称,简称,位置,营业时间,面积,公司名称,许可证,部门,电话
-  const [serviceType, businessType, name, shortName, location, businessHours, area, companyName, license, department, phone] = fields;
+  // CSV格式: 业务类型,商户名称,简称,位置,营业时间,面积,公司名称,许可证,部门,电话
+  const [businessScope, name, shortName, location, businessHours, area, companyName, license, department, phone] = fields;
+  
+  // 推断分类
+  const businessScopeStr = businessScope || '';
+  let primaryCategory = '';
+  let secondaryCategory = '';
+  
+  if (businessScopeStr.includes('超市') || businessScopeStr.includes('便利店') || businessScopeStr.includes('专卖')) {
+    primaryCategory = '购物';
+    if (businessScopeStr.includes('超市')) secondaryCategory = '超市';
+    else if (businessScopeStr.includes('便利店')) secondaryCategory = '便利店';
+    else if (businessScopeStr.includes('食品')) secondaryCategory = '食品专卖店';
+    else if (businessScopeStr.includes('药')) secondaryCategory = '药店';
+    else if (businessScopeStr.includes('数码')) secondaryCategory = '数码专卖店';
+    else secondaryCategory = '其他专卖店';
+  } else if (businessScopeStr.includes('餐') || businessScopeStr.includes('食') || businessScopeStr.includes('咖啡') || businessScopeStr.includes('饮')) {
+    primaryCategory = '餐饮';
+    if (businessScopeStr.includes('咖啡')) secondaryCategory = '咖啡厅';
+    else if (businessScopeStr.includes('档口')) secondaryCategory = '档口';
+    else secondaryCategory = '餐厅';
+  } else if (businessScopeStr.includes('书') || businessScopeStr.includes('文化') || businessScopeStr.includes('报刊')) {
+    primaryCategory = '文化';
+    if (businessScopeStr.includes('书')) secondaryCategory = '书店';
+    else if (businessScopeStr.includes('报刊')) secondaryCategory = '报刊亭';
+    else secondaryCategory = '其他文化';
+  } else {
+    primaryCategory = '服务';
+    if (businessScopeStr.includes('银行')) secondaryCategory = '银行';
+    else if (businessScopeStr.includes('维修')) secondaryCategory = '维修';
+    else if (businessScopeStr.includes('快递') || businessScopeStr.includes('邮政')) secondaryCategory = '邮政快递';
+    else if (businessScopeStr.includes('电信') || businessScopeStr.includes('通信')) secondaryCategory = '电信';
+    else if (businessScopeStr.includes('美发') || businessScopeStr.includes('理发')) secondaryCategory = '美容、美发';
+    else if (businessScopeStr.includes('洗衣') || businessScopeStr.includes('洗鞋')) secondaryCategory = '洗衣、洗鞋';
+    else if (businessScopeStr.includes('打印') || businessScopeStr.includes('复印')) secondaryCategory = '打印、复印';
+    else if (businessScopeStr.includes('摄影')) secondaryCategory = '摄影';
+    else if (businessScopeStr.includes('诊所') || businessScopeStr.includes('医')) secondaryCategory = '诊所';
+    else secondaryCategory = '其他服务';
+  }
   
   return {
-    serviceType: serviceType || '',
-    businessType: businessType || '',
+    businessScope: businessScopeStr,
     name: name || '',
     shortName: shortName || '',
     location: location || '',
@@ -54,6 +101,9 @@ function convertToMerchant(fields) {
     license: license || '',
     department: department || '',
     phone: phone || '',
+    primaryCategory: primaryCategory,
+    secondaryCategory: secondaryCategory,
+    foodInvolvement: inferFoodInvolvement(businessScope),
     status: 'active',
     createdAt: new Date(),
     updatedAt: new Date()

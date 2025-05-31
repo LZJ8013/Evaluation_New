@@ -9,8 +9,7 @@ import { CreateMerchantInput } from '@/models/merchant';
 
 export default function NewMerchantPage() {
   const [formData, setFormData] = useState<CreateMerchantInput>({
-    serviceType: '',
-    businessType: '',
+    businessScope: '',
     name: '',
     shortName: '',
     location: '',
@@ -21,7 +20,10 @@ export default function NewMerchantPage() {
     department: '',
     phone: '',
     status: 'active',
-    notes: ''
+    notes: '',
+    primaryCategory: '',
+    secondaryCategory: '',
+    foodInvolvement: ''
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,31 +98,64 @@ export default function NewMerchantPage() {
                 </label>
                 <input
                   type="text"
-                  name="merchantId"
-                  value={formData.merchantId || ''}
+                  name="merchantNumber"
+                  value={formData.merchantNumber || ''}
                   onChange={handleChange}
                   className="w-full p-2 border rounded-md"
                   placeholder="留空将自动生成"
                 />
                 <p className="text-xs text-gray-500">如不填写，系统将自动生成编号</p>
               </div>
+
+
               <div className="space-y-2">
                 <label className="block text-sm font-medium">
-                  服务类别 <span className="text-red-500">*</span>
+                  一级分类 <span className="text-red-500">*</span>
                 </label>
                 <select
-                  name="serviceType"
-                  value={formData.serviceType}
+                  name="primaryCategory"
+                  value={formData.primaryCategory}
                   onChange={handleChange}
                   className="w-full p-2 border rounded-md"
                   required
                 >
-                  <option value="">请选择服务类别</option>
-                  <option value="餐饮服务">餐饮服务</option>
-                  <option value="零售服务">零售服务</option>
-                  <option value="生活服务">生活服务</option>
-                  <option value="文体服务">文体服务</option>
-                  <option value="其他服务">其他服务</option>
+                  <option value="">请选择一级分类</option>
+                  <option value="购物">购物</option>
+                  <option value="餐饮">餐饮</option>
+                  <option value="文化">文化</option>
+                  <option value="服务">服务</option>
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium">
+                  二级分类 <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="secondaryCategory"
+                  value={formData.secondaryCategory}
+                  onChange={handleChange}
+                  className="w-full p-2 border rounded-md"
+                  placeholder="如：超市、餐厅、咖啡厅等"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium">
+                  是否涉及食品 <span className="text-red-500">*</span>
+                </label>
+                <select
+                  name="foodInvolvement"
+                  value={formData.foodInvolvement}
+                  onChange={handleChange}
+                  className="w-full p-2 border rounded-md"
+                  required
+                >
+                  <option value="">请选择</option>
+                  <option value="是">是</option>
+                  <option value="否">否</option>
                 </select>
               </div>
 
@@ -130,8 +165,8 @@ export default function NewMerchantPage() {
                 </label>
                 <input
                   type="text"
-                  name="businessType"
-                  value={formData.businessType}
+                  name="businessScope"
+                  value={formData.businessScope}
                   onChange={handleChange}
                   className="w-full p-2 border rounded-md"
                   required

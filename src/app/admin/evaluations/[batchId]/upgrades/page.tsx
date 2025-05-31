@@ -34,7 +34,7 @@ export default function UpgradeDowngradeRecordsPage() {
     
     if (searchTerm) {
       filtered = filtered.filter(record =>
-        record.merchantId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.merchantNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
         record.reason.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
@@ -200,7 +200,7 @@ export default function UpgradeDowngradeRecordsPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-4 mb-4">
-                      <h3 className="text-lg font-semibold">{record.merchantId}</h3>
+                      <h3 className="text-lg font-semibold">{record.merchantNumber}</h3>
                       {getTypeBadge(record.type)}
                     </div>
                     

@@ -11,9 +11,8 @@ export default function NewMerchantPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState<CreateMerchantInput>({
-    serviceType: '',
-    businessType: '',
+  const [formData, setFormData] = useState({
+    businessScope: '',
     name: '',
     shortName: '',
     location: '',
@@ -24,7 +23,10 @@ export default function NewMerchantPage() {
     department: '',
     phone: '',
     status: 'active',
-    notes: ''
+    notes: '',
+    primaryCategory: '',
+    secondaryCategory: '',
+    foodInvolvement: ''
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -86,36 +88,17 @@ export default function NewMerchantPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1" htmlFor="serviceType">
-                    服务类别 <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    id="serviceType"
-                    name="serviceType"
-                    value={formData.serviceType}
-                    onChange={handleChange}
-                    required
-                    className="w-full p-2 border rounded-md"
-                  >
-                    <option value="">选择服务类别</option>
-                    <option value="购物">购物</option>
-                    <option value="餐饮">餐饮</option>
-                    <option value="服务">服务</option>
-                    <option value="教育">教育</option>
-                    <option value="娱乐">娱乐</option>
-                  </select>
-                </div>
+
 
                 <div>
-                  <label className="block text-sm font-medium mb-1" htmlFor="businessType">
+                  <label className="block text-sm font-medium mb-1" htmlFor="businessScope">
                     经营项目 <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
-                    id="businessType"
-                    name="businessType"
-                    value={formData.businessType}
+                    id="businessScope"
+                    name="businessScope"
+                    value={formData.businessScope}
                     onChange={handleChange}
                     required
                     className="w-full p-2 border rounded-md"

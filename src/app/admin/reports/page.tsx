@@ -72,7 +72,7 @@ export default function ReportsPage() {
     }
   };
 
-  const handleExportReport = (format: 'pdf' | 'excel') => {
+  const handleExportReport = (format: 'pdf' | 'csv') => {
     // 这里可以添加导出报告的逻辑
     alert(`正在导出 ${format.toUpperCase()} 格式的报告...`);
   };
@@ -107,9 +107,9 @@ export default function ReportsPage() {
           <div className="flex gap-2">
             <Button 
               variant="outline" 
-              onClick={() => handleExportReport('excel')}
+              onClick={() => handleExportReport('csv')}
             >
-              导出Excel
+              导出CSV
             </Button>
             <Button 
               onClick={() => handleExportReport('pdf')}

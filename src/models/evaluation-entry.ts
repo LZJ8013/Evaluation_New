@@ -5,7 +5,7 @@ export interface EvaluationEntry {
   _id?: ObjectId
   entryId: string // 录入编号
   batchId: string // 批次ID
-  merchantCode: string // 商户编号（关联商户信息，不重复录入商户名称等基础信息）
+  merchantNumber: string // 商户编号（关联商户信息，不重复录入商户名称等基础信息）
   
   // 基本信息
   merchantShortName: string // 商户简称
@@ -13,7 +13,7 @@ export interface EvaluationEntry {
   projectRegisteredCapital: number // 本项目注册资金（万元）
   businessYears: number // 经营年限（年）
   brandName: string // 商业品牌名称
-  businessType: string // 企业性质
+  businessType: string // 企业性质（注：此字段与商户模型中的businessScope不同，表示企业性质而非经营项目）
   socialInsuranceCount: number // 社保缴纳人数(人)
   missingDocuments: number // 缺少文件项目数量（项）
   isChainStore: boolean // 是否连锁企业
@@ -38,6 +38,12 @@ export interface EvaluationEntry {
   priceEvaluation: string // 评价商品价格
   has24HourService: boolean // 是否有24小时营业，自主送货小时达等措施计数
   
+  // 价格评价详细信息
+  priceEvaluationMethod?: string // 价格评价方式：'调研报告' | '对比表' | '其他'
+  priceWeightedAverage?: number // 价格加权平均值 (用于调研报告方式)
+  priceComparisonRatio?: number // 价格对比比值 B/b (用于对比表方式)
+  noPriceTagCount?: number // 未明码标价次数
+  
   // 经营数据
   averageRevenue3Years: number // 近三年营业额均值(万元)
   businessArea: number // 经营面积
@@ -55,6 +61,12 @@ export interface EvaluationEntry {
   seriousViolations: number // 严重违规行为（个）
   generalViolations: number // 一般违规行为（个）
   foodSafetyScore: number // 食品安全评估分数百分比
+  
+  // 减分项
+  hasUnlicensedOperation: boolean // 是否有无证经营
+  hasRepeatedViolations: boolean // 是否有重复问题
+  hasRefusedInspection: boolean // 是否抗拒检查
+  hasFoodSafetyIncident: boolean // 是否有食品安全事故
   
   // 备注
   remarks: string // 备注
@@ -86,7 +98,7 @@ export interface EvaluationEntry {
 // 创建评价录入的输入类型
 export interface CreateEvaluationEntryInput {
   batchId: string
-  merchantCode: string
+  merchantNumber: string
   merchantShortName: string
   totalRegisteredCapital: number
   projectRegisteredCapital: number
@@ -110,6 +122,10 @@ export interface CreateEvaluationEntryInput {
   publicPriceVarieties: number
   priceEvaluation: string
   has24HourService: boolean
+  priceEvaluationMethod?: string
+  priceWeightedAverage?: number
+  priceComparisonRatio?: number
+  noPriceTagCount?: number
   averageRevenue3Years: number
   businessArea: number
   areaEfficiency: number
@@ -122,6 +138,10 @@ export interface CreateEvaluationEntryInput {
   seriousViolations: number
   generalViolations: number
   foodSafetyScore: number
+  hasUnlicensedOperation: boolean
+  hasRepeatedViolations: boolean
+  hasRefusedInspection: boolean
+  hasFoodSafetyIncident: boolean
   remarks: string
   entryPerson: string
 }
@@ -178,7 +198,7 @@ export interface ReviewEvaluationEntryInput {
 // 评价录入查询条件
 export interface EvaluationEntryQuery {
   batchId?: string;
-  merchantCode?: string;
+  merchantNumber?: string;
   status?: EvaluationEntry['status'];
   entryPerson?: string;
   startDate?: Date;

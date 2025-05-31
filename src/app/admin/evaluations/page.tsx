@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { PlusIcon, ArrowLeftIcon, CalendarIcon, BarChartIcon, FileTextIcon, CheckIcon, ClockIcon, DownloadIcon } from '@radix-ui/react-icons';
-import { Plus, Upload } from 'lucide-react';
+import { Plus, Upload, Edit as EditIcon, Calculator as CalculatorIcon } from 'lucide-react';
 import { EvaluationBatch } from '@/models/evaluation';
 
 import AdminNav from '@/components/admin-nav';
@@ -23,7 +23,7 @@ interface BatchStats {
 }
 
 interface MerchantEvaluation {
-  merchantId: string;
+  merchantNumber: string;
   merchantName: string;
   industry: string;
   score?: number;
@@ -98,9 +98,9 @@ export default function AdminEvaluationsPage() {
       const entries = entriesResult.data?.entries || [];
       
       // 统计已评价的商户（根据商户编号去重）- 只要有评价录入记录就算已评价
-      const evaluatedMerchantCodes = new Set(entries.map((entry: any) => entry.merchantCode));
-      const evaluatedCount = evaluatedMerchantCodes.size;
-      const totalCount = allMerchants.length;
+      const evaluatedMerchantNumbers = new Set(entries.map((entry: any) => entry.merchantNumber));
+      const evaluatedCount = evaluatedMerchantNumbers.size;
+      const totalCount = allMerchants.data?.length || 0;
       const unevaluatedCount = totalCount - evaluatedCount;
       
       // 计算平均分（基于已完成的评价）
@@ -138,9 +138,9 @@ export default function AdminEvaluationsPage() {
       const entries = entriesResult.data?.entries || [];
       
       // 统计已评价的商户（根据商户编号去重）- 只要有评价录入记录就算已评价
-      const evaluatedMerchantCodes = new Set(entries.map((entry: any) => entry.merchantCode));
-      const evaluatedCount = evaluatedMerchantCodes.size;
-      const totalCount = allMerchants.length;
+      const evaluatedMerchantNumbers = new Set(entries.map((entry: any) => entry.merchantNumber));
+      const evaluatedCount = evaluatedMerchantNumbers.size;
+      const totalCount = allMerchants.data?.length || 0;
       const unevaluatedCount = totalCount - evaluatedCount;
       
       // 计算平均分（基于已完成的评价）
@@ -181,7 +181,7 @@ export default function AdminEvaluationsPage() {
       // 创建已评价商户的映射（以商户编号为键）
       const evaluatedMap = new Map();
       entries.forEach((entry: any) => {
-        evaluatedMap.set(entry.merchantCode, {
+        evaluatedMap.set(entry.merchantNumber, {
           score: entry.finalScore,
           evaluationDate: entry.entryInfo?.entryDate ? new Date(entry.entryInfo.entryDate).toLocaleDateString() : '',
           status: 'completed' // 只要有评价录入记录就算已评价
@@ -189,12 +189,12 @@ export default function AdminEvaluationsPage() {
       });
       
       // 构建商户评价列表
-      const merchantEvaluations: MerchantEvaluation[] = allMerchants.map((merchant: any) => {
+      const merchantEvaluations: MerchantEvaluation[] = (allMerchants.data || []).map((merchant: any) => {
         const evaluation = evaluatedMap.get(merchant.merchantNumber);
         return {
-          merchantId: merchant.merchantNumber, // 使用商户编号作为关联字段
+          merchantNumber: merchant.merchantNumber, // 使用商户编号作为关联字段
           merchantName: merchant.name,
-          industry: merchant.serviceType,
+          industry: merchant.primaryCategory,
           score: evaluation?.score,
           evaluationDate: evaluation?.evaluationDate,
           status: evaluation ? evaluation.status : 'pending'
@@ -207,7 +207,7 @@ export default function AdminEvaluationsPage() {
     }
   }
 
-  async function generateReport(batchId: string, format: 'pdf' | 'excel') {
+  async function generateReport(batchId: string, format: 'pdf' | 'csv') {
     try {
       // 模拟生成报告
       alert(`正在生成${format.toUpperCase()}格式的评价报告...`);
@@ -525,11 +525,11 @@ export default function AdminEvaluationsPage() {
                       </Button>
                       <Button 
                         variant="outline"
-                        onClick={() => generateReport(selectedBatch, 'excel')}
+                        onClick={() => generateReport(selectedBatch, 'csv')}
                         className="flex items-center"
                       >
                         <DownloadIcon className="mr-2 h-4 w-4" />
-                        生成Excel报告
+                        生成CSV报告
                       </Button>
                     </div>
                   </CardContent>
@@ -549,14 +549,30 @@ export default function AdminEvaluationsPage() {
                     ) : (
                       <div className="space-y-3">
                         {evaluatedMerchants.map((merchant) => (
-                          <div key={merchant.merchantId} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                            <div>
+                          <div key={merchant.merchantNumber} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                            <div className="flex-1">
                               <div className="font-medium">{merchant.merchantName}</div>
                               <div className="text-sm text-gray-500">{merchant.industry}</div>
                             </div>
-                            <div className="text-right">
-                              <div className="font-bold text-green-600">{merchant.score?.toFixed(1)}分</div>
-                              <div className="text-xs text-gray-500">{merchant.evaluationDate}</div>
+                            <div className="flex items-center space-x-4">
+                              <div className="text-right">
+                                <div className="font-bold text-green-600">{merchant.score?.toFixed(1)}分</div>
+                                <div className="text-xs text-gray-500">{merchant.evaluationDate}</div>
+                              </div>
+                              <div className="flex space-x-2">
+                                <Link href={`/admin/evaluations/entry?merchant=${merchant.merchantNumber}&batch=${selectedBatch}&mode=edit`}>
+                                  <Button size="sm" variant="outline" className="flex items-center">
+                                    <EditIcon className="mr-1 h-3 w-3" />
+                                    编辑
+                                  </Button>
+                                </Link>
+                                <Link href={`/admin/evaluations/score-calculation?merchant=${merchant.merchantNumber}&batch=${selectedBatch}`}>
+                                  <Button size="sm" variant="default" className="flex items-center">
+                                    <CalculatorIcon className="mr-1 h-3 w-3" />
+                                    评价分数
+                                  </Button>
+                                </Link>
+                              </div>
                             </div>
                           </div>
                         ))}
@@ -579,14 +595,14 @@ export default function AdminEvaluationsPage() {
                     ) : (
                       <div className="space-y-3">
                         {unevaluatedMerchants.map((merchant) => (
-                          <div key={merchant.merchantId} className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                          <div key={merchant.merchantNumber} className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
                             <div>
                               <div className="font-medium">{merchant.merchantName}</div>
                               <div className="text-sm text-gray-500">{merchant.industry}</div>
                             </div>
                             <div className="flex items-center space-x-2">
                               <Badge variant="outline">未评价</Badge>
-                              <Link href={`/admin/evaluations/entry?merchant=${merchant.merchantId}&batch=${selectedBatch}`}>
+                              <Link href={`/admin/evaluations/entry?merchant=${merchant.merchantNumber}&batch=${selectedBatch}`}>
                                 <Button size="sm" variant="default">
                                   开始评价
                                 </Button>

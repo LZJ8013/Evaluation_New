@@ -42,7 +42,7 @@ export default function NewDeductionPage() {
     
     try {
       // 这里应该调用API创建新的加减分规则
-      console.log('Creating deduction rule:', form)
+
       
       // 模拟API调用
       await new Promise(resolve => setTimeout(resolve, 1000))

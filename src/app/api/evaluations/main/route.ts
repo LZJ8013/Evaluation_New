@@ -14,15 +14,15 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const batchId = searchParams.get('batchId');
-    const merchantId = searchParams.get('merchantId');
+    const merchantNumber = searchParams.get('merchantNumber');
     
     let evaluations;
     
     evaluations = await getMainEvaluations(batchId || undefined);
     
     // 如果指定了商户ID，进行过滤
-    if (merchantId) {
-      evaluations = evaluations.filter(evaluation => evaluation.merchantId === merchantId);
+    if (merchantNumber) {
+      evaluations = evaluations.filter(evaluation => evaluation.merchantNumber === merchantNumber);
     }
     
     return NextResponse.json(evaluations);
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const {
       batchId,
-      merchantId,
+      merchantNumber,
       enterpriseStrength,
       hardwareFacilities,
       operationStatus,
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     } = body;
 
     // 验证必填字段
-    if (!batchId || !merchantId) {
+    if (!batchId || !merchantNumber) {
       return NextResponse.json(
         { error: '缺少必填字段：批次ID、商户编号' },
         { status: 400 }
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
 
     const createData: CreateMainEvaluationInput = {
       batchId,
-      merchantId,
+      merchantNumber,
       merchantName: body.merchantName || '',
       enterpriseStrength,
       hardwareFacilities,

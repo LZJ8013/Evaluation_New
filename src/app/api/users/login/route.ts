@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     // 获取用户集合
     const usersCollection = await getUsersCollection();
     if (!usersCollection) { // Add null check
-      console.log('数据库连接失败');
+
       return NextResponse.json(
         { error: '无法连接到用户数据库' },
         { status: 500 }

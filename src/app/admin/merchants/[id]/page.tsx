@@ -168,7 +168,7 @@ export default function MerchantDetailPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
               <div>
                 <h3 className="text-sm font-medium text-gray-500">商户编号</h3>
-                <p className="mt-1 text-lg font-mono">{merchant.merchantId}</p>
+                <p className="mt-1 text-lg font-mono">{merchant.merchantNumber}</p>
               </div>
               <div>
                 <h3 className="text-sm font-medium text-gray-500">商户名称</h3>
@@ -176,11 +176,47 @@ export default function MerchantDetailPage() {
               </div>
               <div>
                 <h3 className="text-sm font-medium text-gray-500">服务类别</h3>
-                <p className="mt-1 text-lg">{merchant.serviceType}</p>
+                <p className="mt-1 text-lg">{merchant.primaryCategory}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">一级分类</h3>
+                <p className="mt-1 text-lg">{merchant.primaryCategory}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">二级分类</h3>
+                <p className="mt-1 text-lg">{merchant.secondaryCategory}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">食品相关</h3>
+                <p className="mt-1 text-lg">{merchant.foodInvolvement}</p>
               </div>
               <div>
                 <h3 className="text-sm font-medium text-gray-500">经营项目</h3>
-                <p className="mt-1 text-lg">{merchant.businessType}</p>
+                <p className="mt-1 text-lg">{merchant.businessScope}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">简称</h3>
+                <p className="mt-1 text-lg">{merchant.shortName || '-'}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">位置</h3>
+                <p className="mt-1 text-lg">{merchant.location}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">营业时间</h3>
+                <p className="mt-1 text-lg">{merchant.businessHours}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">实际经营面积</h3>
+                <p className="mt-1 text-lg">{merchant.area ?? '-'}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">联系电话</h3>
+                <p className="mt-1 text-lg">{merchant.phone}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">评分</h3>
+                <p className="mt-1 text-lg">{merchant.rating ?? '-'}</p>
               </div>
               <div>
                 <h3 className="text-sm font-medium text-gray-500">状态</h3>

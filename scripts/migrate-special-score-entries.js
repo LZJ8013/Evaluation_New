@@ -6,7 +6,7 @@ const { MongoClient } = require('mongodb')
 require('dotenv').config({ path: '.env.local' })
 
 async function migrateSpecialScoreEntries() {
-  const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017'
+  const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/campus_evaluation'
   const client = new MongoClient(uri)
   
   try {
