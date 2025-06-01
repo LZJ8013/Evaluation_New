@@ -23,21 +23,22 @@ interface EvaluationEntry {
   merchantShortName: string // 商户简称
   totalRegisteredCapital: number // 总公司注册资金（万元）
   projectRegisteredCapital: number // 本项目注册资金（万元）
-  businessYears: number // 经营年限（年）
-  brandName: string // 商业品牌名称
+  campusBusinessStartDate: string // 在校内开始经营日期
   businessType: string // 企业性质
   socialInsuranceCount: number // 社保缴纳人数(人)
   missingDocuments: number // 缺少文件项目数量（项）
   isChainStore: boolean // 是否连锁企业
   missingProfessionalStaff: number // 缺少专业人员项数
-  professionalTraining: string // 专业人员任命与培训
   // 面积信息
   indoorArea: number // 室内面积（㎡）
   outdoorArea: number // 室外面积（㎡）
   totalArea: number // 总面积（㎡）
-  totalInvestment: number // 总投入（万元）（装修费用+设备投入费用）
+  decorationCost: number // 门店装修费用（万元）
+  equipmentCost: number // 设备投入费用（万元）
+  totalInvestment: number // 总投入（万元）（装修费用+设备投入费用，自动计算）
   unitAreaInvestment: number // 单位面积投入（万元/㎡）
-  depreciationRate: number // 折旧率
+  renovationDate: string // 装修改造日期
+  depreciationRate: number // 折旧率（自动计算）
   // 服务能力
   hasHomeService: boolean // 是否有自主投入上门服务
   hasLogisticsService: boolean // 是否有自主投入物流配送
@@ -81,20 +82,22 @@ export default function EvaluationEntryPage() {
     merchantShortName: '', // 商户简称
     totalRegisteredCapital: 0, // 总公司注册资金（万元）
     projectRegisteredCapital: 0, // 本项目注册资金（万元）
-    businessYears: 0, // 经营年限（年）
-    brandName: '', // 商业品牌名称
+    campusBusinessStartDate: '', // 在校内开始经营日期
+    businessYears: 0, // 经营年限（年）- 自动计算
     businessType: '', // 企业性质
     socialInsuranceCount: 0, // 社保缴纳人数(人)
     missingDocuments: 0, // 缺少文件项目数量（项）
     isChainStore: false, // 是否连锁企业
     missingProfessionalStaff: 0, // 缺少专业人员项数
-    professionalTraining: '', // 专业人员任命与培训
     indoorArea: 0, // 室内面积（㎡）
     outdoorArea: 0, // 室外面积（㎡）
     totalArea: 0, // 总面积（㎡）
-    totalInvestment: 0, // 总投入（万元）（装修费用+设备投入费用）
+    decorationCost: 0, // 门店装修费用（万元）
+    equipmentCost: 0, // 设备投入费用（万元）
+    totalInvestment: 0, // 总投入（万元）（装修费用+设备投入费用，自动计算）
     unitAreaInvestment: 0, // 单位面积投入（万元/㎡）
-    depreciationRate: 0, // 折旧率
+    renovationDate: '', // 装修改造日期
+    depreciationRate: 0, // 折旧率（自动计算）
     hasHomeService: false, // 是否有自主投入上门服务
     hasLogisticsService: false, // 是否有自主投入物流配送
     hasSharedEquipment: false, // 是否有自主投入共享设备
@@ -207,19 +210,21 @@ export default function EvaluationEntryPage() {
       merchantShortName: entry.merchantShortName,
       totalRegisteredCapital: entry.totalRegisteredCapital,
       projectRegisteredCapital: entry.projectRegisteredCapital,
-      businessYears: entry.businessYears,
-      brandName: entry.brandName,
+      campusBusinessStartDate: entry.campusBusinessStartDate,
+      businessYears: 0, // 计算得出
       businessType: entry.businessType,
       socialInsuranceCount: entry.socialInsuranceCount,
       missingDocuments: entry.missingDocuments,
       isChainStore: entry.isChainStore,
       missingProfessionalStaff: entry.missingProfessionalStaff,
-      professionalTraining: entry.professionalTraining,
       indoorArea: entry.indoorArea,
       outdoorArea: entry.outdoorArea,
       totalArea: entry.totalArea,
+      decorationCost: entry.decorationCost,
+      equipmentCost: entry.equipmentCost,
       totalInvestment: entry.totalInvestment,
       unitAreaInvestment: entry.unitAreaInvestment,
+      renovationDate: entry.renovationDate,
       depreciationRate: entry.depreciationRate,
       hasHomeService: entry.hasHomeService,
       hasLogisticsService: entry.hasLogisticsService,
@@ -300,19 +305,21 @@ export default function EvaluationEntryPage() {
       merchantShortName: '',
       totalRegisteredCapital: 0,
       projectRegisteredCapital: 0,
+      campusBusinessStartDate: '',
       businessYears: 0,
-      brandName: '',
       businessType: '',
       socialInsuranceCount: 0,
       missingDocuments: 0,
       isChainStore: false,
       missingProfessionalStaff: 0,
-      professionalTraining: '',
       indoorArea: 0,
       outdoorArea: 0,
       totalArea: 0,
+      decorationCost: 0,
+      equipmentCost: 0,
       totalInvestment: 0,
       unitAreaInvestment: 0,
+      renovationDate: '',
       depreciationRate: 0,
       hasHomeService: false,
       hasLogisticsService: false,
@@ -375,13 +382,11 @@ export default function EvaluationEntryPage() {
         totalRegisteredCapital: form.totalRegisteredCapital,
         projectRegisteredCapital: form.projectRegisteredCapital,
         businessYears: form.businessYears,
-        brandName: selectedMerchant.name,
         businessType: form.businessType,
         socialInsuranceCount: form.socialInsuranceCount,
         missingDocuments: form.missingDocuments,
         missingProfessionalStaff: form.missingProfessionalStaff,
         isChainStore: form.isChainStore,
-        professionalTraining: form.professionalTraining,
         indoorArea: form.indoorArea,
         outdoorArea: form.outdoorArea,
         totalArea: form.totalArea,
@@ -395,7 +400,7 @@ export default function EvaluationEntryPage() {
         priceEvaluation: form.priceEvaluation,
         has24HourService: form.has24HourService,
         averageRevenue3Years: form.averageRevenue3Years,
-        businessArea: form.businessArea,
+        businessArea: form.totalArea, // 经营面积等于总面积
         areaEfficiency: form.areaEfficiency,
         publicSatisfactionScore: form.publicSatisfactionScore,
         publicReviewScore: form.publicReviewScore,
@@ -618,40 +623,55 @@ export default function EvaluationEntryPage() {
                     />
                   </div>
                   <div>
+                    <Label htmlFor="campusBusinessStartDate">在校内开始经营日期</Label>
+                    <Input
+                      id="campusBusinessStartDate"
+                      type="date"
+                      value={form.campusBusinessStartDate}
+                      onChange={(e) => {
+                        const startDate = e.target.value
+                        let businessYears = 0
+                        
+                        if (startDate) {
+                          const startYear = new Date(startDate).getFullYear()
+                          const currentYear = new Date().getFullYear()
+                          businessYears = currentYear - startYear
+                        }
+                        
+                        setForm({ 
+                          ...form, 
+                          campusBusinessStartDate: startDate,
+                          businessYears: businessYears
+                        })
+                      }}
+                      placeholder="选择开始经营日期"
+                    />
+                  </div>
+                  <div>
                     <Label htmlFor="businessYears">经营年限（年）</Label>
                     <Input
                       id="businessYears"
                       type="number"
                       value={form.businessYears}
-                      onChange={(e) => setForm({ ...form, businessYears: Number(e.target.value) })}
-                      placeholder="0"
+                      readOnly
+                      className="bg-gray-50"
+                      placeholder="自动计算"
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="brandName">商业品牌名称</Label>
-                    <Input
-                      id="brandName"
-                      value={form.brandName}
-                      onChange={(e) => setForm({ ...form, brandName: e.target.value })}
-                      placeholder="商业品牌名称"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="businessType">企业性质</Label>
-                    <Select value={form.businessType} onValueChange={(value) => setForm({ ...form, businessType: value })}>
-                      <SelectTrigger className="bg-white">
-                        <SelectValue placeholder="选择企业性质" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white border border-gray-200 shadow-lg">
-                        <SelectItem value="个体工商户" className="hover:bg-gray-50">个体工商户</SelectItem>
-                        <SelectItem value="有限责任公司" className="hover:bg-gray-50">有限责任公司</SelectItem>
-                        <SelectItem value="股份有限公司" className="hover:bg-gray-50">股份有限公司</SelectItem>
-                        <SelectItem value="合伙企业" className="hover:bg-gray-50">合伙企业</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div>
+                  <Label htmlFor="businessType">企业性质</Label>
+                  <Select value={form.businessType} onValueChange={(value) => setForm({ ...form, businessType: value })}>
+                    <SelectTrigger className="bg-white">
+                      <SelectValue placeholder="选择企业性质" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white border border-gray-200 shadow-lg">
+                      <SelectItem value="个体工商户" className="hover:bg-gray-50">个体工商户</SelectItem>
+                      <SelectItem value="有限责任公司" className="hover:bg-gray-50">有限责任公司</SelectItem>
+                      <SelectItem value="股份有限公司" className="hover:bg-gray-50">股份有限公司</SelectItem>
+                      <SelectItem value="合伙企业" className="hover:bg-gray-50">合伙企业</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -703,15 +723,7 @@ export default function EvaluationEntryPage() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <Label htmlFor="professionalTraining">专业人员任命与培训</Label>
-                    <Input
-                      id="professionalTraining"
-                      value={form.professionalTraining}
-                      onChange={(e) => setForm({ ...form, professionalTraining: e.target.value })}
-                      placeholder="专业人员任命与培训情况"
-                    />
-                  </div>
+
                 </div>
               </div>
 
@@ -734,7 +746,9 @@ export default function EvaluationEntryPage() {
                           ...form, 
                           indoorArea: newIndoorArea,
                           totalArea: newTotalArea,
-                          unitAreaInvestment: newTotalArea > 0 ? Number((form.totalInvestment / newTotalArea).toFixed(2)) : 0
+                          businessArea: newTotalArea, // 经营面积等于总面积
+                          unitAreaInvestment: newTotalArea > 0 ? Number((form.totalInvestment / newTotalArea).toFixed(2)) : 0,
+                          areaEfficiency: newTotalArea > 0 ? Number((form.averageRevenue3Years / newTotalArea).toFixed(2)) : 0
                         })
                       }}
                       placeholder="0"
@@ -753,7 +767,9 @@ export default function EvaluationEntryPage() {
                           ...form, 
                           outdoorArea: newOutdoorArea,
                           totalArea: newTotalArea,
-                          unitAreaInvestment: newTotalArea > 0 ? Number((form.totalInvestment / newTotalArea).toFixed(2)) : 0
+                          businessArea: newTotalArea, // 经营面积等于总面积
+                          unitAreaInvestment: newTotalArea > 0 ? Number((form.totalInvestment / newTotalArea).toFixed(2)) : 0,
+                          areaEfficiency: newTotalArea > 0 ? Number((form.averageRevenue3Years / newTotalArea).toFixed(2)) : 0
                         })
                       }}
                       placeholder="0"
@@ -776,6 +792,46 @@ export default function EvaluationEntryPage() {
               {/* 投资信息 */}
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900">投资信息</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="decorationCost">门店装修费用（万元）</Label>
+                    <Input
+                      id="decorationCost"
+                      type="number"
+                      value={form.decorationCost}
+                      onChange={(e) => {
+                        const newDecorationCost = Number(e.target.value)
+                        const newTotalInvestment = newDecorationCost + form.equipmentCost
+                        setForm({ 
+                          ...form, 
+                          decorationCost: newDecorationCost,
+                          totalInvestment: newTotalInvestment,
+                          unitAreaInvestment: form.totalArea > 0 ? Number((newTotalInvestment / form.totalArea).toFixed(2)) : 0
+                        })
+                      }}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="equipmentCost">设备投入费用（万元）</Label>
+                    <Input
+                      id="equipmentCost"
+                      type="number"
+                      value={form.equipmentCost}
+                      onChange={(e) => {
+                        const newEquipmentCost = Number(e.target.value)
+                        const newTotalInvestment = form.decorationCost + newEquipmentCost
+                        setForm({ 
+                          ...form, 
+                          equipmentCost: newEquipmentCost,
+                          totalInvestment: newTotalInvestment,
+                          unitAreaInvestment: form.totalArea > 0 ? Number((newTotalInvestment / form.totalArea).toFixed(2)) : 0
+                        })
+                      }}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
                 <div className="grid grid-cols-4 gap-4">
                   <div>
                     <Label htmlFor="totalInvestment">总投入（万元）</Label>
@@ -783,15 +839,9 @@ export default function EvaluationEntryPage() {
                       id="totalInvestment"
                       type="number"
                       value={form.totalInvestment}
-                      onChange={(e) => {
-                        const newTotalInvestment = Number(e.target.value)
-                        setForm({ 
-                          ...form, 
-                          totalInvestment: newTotalInvestment,
-                          unitAreaInvestment: form.totalArea > 0 ? Number((newTotalInvestment / form.totalArea).toFixed(2)) : 0
-                        })
-                      }}
-                      placeholder="0"
+                      readOnly
+                      className="bg-gray-50"
+                      placeholder="自动计算"
                     />
                   </div>
                   <div>
@@ -807,14 +857,43 @@ export default function EvaluationEntryPage() {
                     />
                   </div>
                   <div>
+                    <Label htmlFor="renovationDate">装修改造日期</Label>
+                    <Input
+                      id="renovationDate"
+                      type="date"
+                      value={form.renovationDate}
+                      onChange={(e) => {
+                        const renovationDate = e.target.value
+                        let depreciationRate = 0
+                        
+                        if (renovationDate) {
+                          const renovationYear = new Date(renovationDate).getFullYear()
+                          const currentYear = new Date().getFullYear()
+                          const yearsElapsed = currentYear - renovationYear
+                          
+                          // 按照10年折旧期计算，每年折旧10%
+                          depreciationRate = Math.min(yearsElapsed * 0.1, 1.0)
+                        }
+                        
+                        setForm({ 
+                          ...form, 
+                          renovationDate: renovationDate,
+                          depreciationRate: Number(depreciationRate.toFixed(2))
+                        })
+                      }}
+                      placeholder="选择装修改造日期"
+                    />
+                  </div>
+                  <div>
                     <Label htmlFor="depreciationRate">折旧率</Label>
                     <Input
                       id="depreciationRate"
                       type="number"
                       step="0.01"
                       value={form.depreciationRate}
-                      onChange={(e) => setForm({ ...form, depreciationRate: Number(e.target.value) })}
-                      placeholder="0.00"
+                      readOnly
+                      className="bg-gray-50"
+                      placeholder="自动计算"
                     />
                   </div>
                 </div>
@@ -911,27 +990,21 @@ export default function EvaluationEntryPage() {
                         setForm({ 
                           ...form, 
                           averageRevenue3Years: newRevenue,
-                          areaEfficiency: form.businessArea > 0 ? Number((newRevenue / form.businessArea).toFixed(2)) : 0
+                          areaEfficiency: form.totalArea > 0 ? Number((newRevenue / form.totalArea).toFixed(2)) : 0
                         })
                       }}
                       placeholder="0"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="businessArea">经营面积</Label>
+                    <Label htmlFor="businessArea">经营面积（自动等于总面积）</Label>
                     <Input
                       id="businessArea"
                       type="number"
                       value={form.businessArea}
-                      onChange={(e) => {
-                        const newBusinessArea = Number(e.target.value)
-                        setForm({ 
-                          ...form, 
-                          businessArea: newBusinessArea,
-                          areaEfficiency: newBusinessArea > 0 ? Number((form.averageRevenue3Years / newBusinessArea).toFixed(2)) : 0
-                        })
-                      }}
-                      placeholder="0"
+                      readOnly
+                      className="bg-gray-50"
+                      placeholder="自动计算"
                     />
                   </div>
                   <div>
@@ -1121,7 +1194,11 @@ export default function EvaluationEntryPage() {
                     <Badge variant="outline">{entry.businessType}</Badge>
                   </TableCell>
                   <TableCell>{entry.totalRegisteredCapital || entry.projectRegisteredCapital || 0}</TableCell>
-                  <TableCell>{entry.businessYears || 0}</TableCell>
+                  <TableCell>
+                    {entry.campusBusinessStartDate ? 
+                      new Date().getFullYear() - new Date(entry.campusBusinessStartDate).getFullYear() : 0
+                    }
+                  </TableCell>
                   <TableCell>{entry.totalArea || 0}</TableCell>
                   <TableCell>{entry.averageRevenue3Years || 0}</TableCell>
                   <TableCell>

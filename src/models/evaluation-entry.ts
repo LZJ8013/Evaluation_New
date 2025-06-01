@@ -11,14 +11,12 @@ export interface EvaluationEntry {
   merchantShortName: string // 商户简称
   totalRegisteredCapital: number // 总公司注册资金（万元）
   projectRegisteredCapital: number // 本项目注册资金（万元）
-  businessYears: number // 经营年限（年）
-  brandName: string // 商业品牌名称
+  campusBusinessStartDate: string // 在校内开始经营日期
   businessType: string // 企业性质（注：此字段与商户模型中的businessScope不同，表示企业性质而非经营项目）
   socialInsuranceCount: number // 社保缴纳人数(人)
   missingDocuments: number // 缺少文件项目数量（项）
   isChainStore: boolean // 是否连锁企业
   missingProfessionalStaff: number // 缺少专业人员项数
-  professionalTraining: string // 专业人员任命与培训
   
   // 面积信息
   indoorArea: number // 室内面积（㎡）
@@ -26,9 +24,12 @@ export interface EvaluationEntry {
   totalArea: number // 总面积（㎡）
   
   // 投入信息
-  totalInvestment: number // 总投入（万元）（装修费用+设备投入费用）
+  decorationCost: number // 门店装修费用（万元）
+  equipmentCost: number // 设备投入费用（万元）
+  totalInvestment: number // 总投入（万元）（装修费用+设备投入费用，自动计算）
   unitAreaInvestment: number // 单位面积投入（万元/㎡）
-  depreciationRate: number // 折旧率
+  renovationDate: string // 装修改造日期
+  depreciationRate: number // 折旧率（自动计算）
   
   // 服务能力
   hasHomeService: boolean // 是否有自主投入上门服务
@@ -102,19 +103,20 @@ export interface CreateEvaluationEntryInput {
   merchantShortName: string
   totalRegisteredCapital: number
   projectRegisteredCapital: number
-  businessYears: number
-  brandName: string
+  campusBusinessStartDate: string
   businessType: string
   socialInsuranceCount: number
   missingDocuments: number
   isChainStore: boolean
   missingProfessionalStaff: number
-  professionalTraining: string
   indoorArea: number
   outdoorArea: number
   totalArea: number
+  decorationCost: number
+  equipmentCost: number
   totalInvestment: number
   unitAreaInvestment: number
+  renovationDate: string
   depreciationRate: number
   hasHomeService: boolean
   hasLogisticsService: boolean
@@ -151,20 +153,25 @@ export interface UpdateEvaluationEntryInput {
   merchantShortName?: string
   totalRegisteredCapital?: number
   projectRegisteredCapital?: number
-  businessYears?: number
-  brandName?: string
+  campusBusinessStartDate?: string
   businessType?: string
   socialInsuranceCount?: number
   missingDocuments?: number
   isChainStore?: boolean
   missingProfessionalStaff?: number
-  professionalTraining?: string
   indoorArea?: number
   outdoorArea?: number
   totalArea?: number
+  decorationCost?: number
+  equipmentCost?: number
   totalInvestment?: number
   unitAreaInvestment?: number
+  renovationDate?: string
   depreciationRate?: number
+  priceEvaluationMethod?: string
+  priceWeightedAverage?: number
+  priceComparisonRatio?: number
+  noPriceTagCount?: number
   hasHomeService?: boolean
   hasLogisticsService?: boolean
   hasSharedEquipment?: boolean

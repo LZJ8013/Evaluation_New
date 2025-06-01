@@ -17,6 +17,7 @@ import { Plus, Edit, Trash2, Save, X, Settings, Calculator, Target, History, Arr
 import Link from 'next/link';
 import { FormulaItem, GradeThreshold, FormulaVersion } from '@/models/formula';
 import { DeductionRule, DeductionRecord } from '@/models/deduction';
+import { FormulaTooltip } from '@/components/FormulaTooltip';
 
 // Mock data for formula items
 const mockFormulaItems: FormulaItem[] = [
@@ -718,7 +719,9 @@ export default function ParametersPage() {
                     {formulaItems.map((item) => (
                       <TableRow key={String(item._id)}>
                         <TableCell className="font-medium">{item.name}</TableCell>
-                        <TableCell className="font-mono text-sm">{item.formula}</TableCell>
+                        <TableCell className="font-mono text-sm">
+                          <FormulaTooltip formula={item.formula} />
+                        </TableCell>
                         <TableCell>{item.weight}</TableCell>
                         <TableCell>{item.category}</TableCell>
                         <TableCell>
@@ -1361,8 +1364,8 @@ export default function ParametersPage() {
                               <TableCell>{(item.weight * 100).toFixed(1)}%</TableCell>
                               <TableCell>{item.score}</TableCell>
                               <TableCell>{item.weightedScore}</TableCell>
-                              <TableCell className="max-w-xs truncate" title={item.formula}>
-                                {item.formula}
+                              <TableCell className="max-w-xs">
+                                <FormulaTooltip formula={item.formula} className="truncate" />
                               </TableCell>
                             </TableRow>
                           ))}

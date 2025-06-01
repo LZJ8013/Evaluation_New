@@ -59,14 +59,17 @@ interface ScoreCalculationResult {
 function ScoreCalculationContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const merchantNumber = searchParams?.get('merchant')
-  const batchId = searchParams?.get('batch')
+  // 支持两种URL参数格式：merchantNumber/batchId 和 merchant/batch
+  const merchantNumber = searchParams?.get('merchantNumber') || searchParams?.get('merchant')
+  const batchId = searchParams?.get('batchId') || searchParams?.get('batch')
   
   const [loading, setLoading] = useState(true)
   const [merchant, setMerchant] = useState<Merchant | null>(null)
   const [evaluationEntry, setEvaluationEntry] = useState<EvaluationEntry | null>(null)
   const [specialScoreEntry, setSpecialScoreEntry] = useState<SpecialScoreEntry | null>(null)
   const [calculationResult, setCalculationResult] = useState<ScoreCalculationResult | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
   
   useEffect(() => {
     if (merchantNumber && batchId) {
@@ -81,28 +84,57 @@ function ScoreCalculationContent() {
       // 并行加载数据
       const [merchantRes, evaluationRes, specialScoreRes] = await Promise.all([
         fetch(`/api/merchants?code=${merchantNumber}`),
-      fetch(`/api/evaluations/entries?merchantNumber=${merchantNumber}&batchId=${batchId}`),
-      fetch(`/api/evaluations/special-scores?merchantNumber=${merchantNumber}&batchId=${batchId}`)
+        // 修改查询条件，包含 draft 和 submitted 状态的评价条目
+        fetch(`/api/evaluations/entries?merchantNumber=${merchantNumber}&batchId=${batchId}`),
+        fetch(`/api/evaluations/special-scores?merchantNumber=${merchantNumber}&batchId=${batchId}`)
       ])
       
       const merchantData = await merchantRes.json()
       const evaluationData = await evaluationRes.json()
       const specialScoreData = await specialScoreRes.json()
       
-
+      console.log('=== API响应调试信息 ===')
+      console.log('查询参数 - 商户编号:', merchantNumber, '批次ID:', batchId)
+      console.log('商户API响应:', merchantData)
+      console.log('评价条目API响应:', evaluationData)
+      console.log('特殊分数API响应:', specialScoreData)
       
       if (merchantData.success && merchantData.data && merchantData.data.length > 0) {
-
+        console.log('设置商户数据:', merchantData.data[0])
         setMerchant(merchantData.data[0])
       } else {
-
+        console.log('商户查询失败:', merchantData)
       }
       
-      if (evaluationData.success && evaluationData.data && evaluationData.data.length > 0) {
-
-        setEvaluationEntry(evaluationData.data[0])
+      // 检查评价条目数据结构
+      console.log('评价条目数据结构检查:', {
+        success: evaluationData.success,
+        hasData: !!evaluationData.data,
+        dataType: typeof evaluationData.data,
+        isArray: Array.isArray(evaluationData.data),
+        dataLength: evaluationData.data?.length || 0,
+        entries: evaluationData.data?.entries?.length || 0
+      })
+      
+      // 处理评价条目数据 - 支持两种数据结构
+      let evaluationEntries = []
+      if (evaluationData.success && evaluationData.data) {
+        if (Array.isArray(evaluationData.data)) {
+          // 直接数组格式
+          evaluationEntries = evaluationData.data
+        } else if (evaluationData.data.entries && Array.isArray(evaluationData.data.entries)) {
+          // 分页格式
+          evaluationEntries = evaluationData.data.entries
+        }
+      }
+      
+      console.log('处理后的评价条目:', evaluationEntries)
+      
+      if (evaluationEntries.length > 0) {
+        console.log('设置评价条目数据:', evaluationEntries[0])
+        setEvaluationEntry(evaluationEntries[0])
       } else {
-
+        console.log('评价条目查询失败:', evaluationData)
       }
       
       if (specialScoreData.success && specialScoreData.data && specialScoreData.data.length > 0) {
@@ -170,8 +202,10 @@ function ScoreCalculationContent() {
     )
     
     // 1.2 经营年限 (3分)
+    const businessYears = evaluationEntry.campusBusinessStartDate ? 
+      new Date().getFullYear() - new Date(evaluationEntry.campusBusinessStartDate).getFullYear() : 0
     result.enterpriseStrength.businessYears = Math.min(
-      (evaluationEntry.businessYears / 6) * 3, 3
+      (businessYears / 6) * 3, 3
     )
     
     // 1.3 企业类型 (4分)
@@ -334,6 +368,58 @@ function ScoreCalculationContent() {
     setCalculationResult(result)
   }
   
+  // 提交评价分数
+  const handleSubmitScore = async () => {
+    if (!calculationResult || !evaluationEntry || !merchant) {
+      alert('计算结果不完整，无法提交')
+      return
+    }
+    
+    try {
+      setSubmitting(true)
+      
+      // 更新评价条目的分数和状态
+      const updateData = {
+        totalScore: calculationResult.totalScore,
+        grade: calculationResult.grade,
+        status: 'completed',
+        scoreCalculationDetails: {
+          enterpriseStrength: calculationResult.enterpriseStrength,
+          hardwareFacilities: calculationResult.hardwareFacilities,
+          operationStatus: calculationResult.operationStatus,
+          specialScores: calculationResult.specialScores
+        },
+        completedAt: new Date().toISOString()
+      }
+      
+      const response = await fetch(`/api/evaluations/entries/${evaluationEntry._id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(updateData)
+      })
+      
+      const result = await response.json()
+      
+      if (result.success) {
+        setSubmitted(true)
+        alert('评价分数提交成功！')
+        // 3秒后返回列表页面
+        setTimeout(() => {
+          router.push('/admin/evaluations')
+        }, 3000)
+      } else {
+        throw new Error(result.message || '提交失败')
+      }
+    } catch (error) {
+      console.error('提交评价分数失败:', error)
+      alert('提交失败：' + (error instanceof Error ? error.message : '未知错误'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+  
   const getGradeColor = (grade: string) => {
     switch (grade) {
       case 'A': return 'bg-green-100 text-green-800'
@@ -356,11 +442,106 @@ function ScoreCalculationContent() {
   }
   
   if (!merchant || !evaluationEntry) {
+    console.log('=== 数据检查调试信息 ===')
+    console.log('merchant:', merchant)
+    console.log('evaluationEntry:', evaluationEntry)
+    console.log('merchantNumber:', merchantNumber)
+    console.log('batchId:', batchId)
+    
     return (
       <>
         <AdminNav />
         <div className="container mx-auto px-4 py-8">
-          <div className="text-center text-red-600">未找到相关评价数据</div>
+          <div className="text-center text-red-600">
+            <div className="text-xl font-bold mb-4">未找到相关评价数据</div>
+            <div className="bg-gray-100 p-4 rounded-lg text-left max-w-3xl mx-auto">
+              <h3 className="font-bold mb-3 text-gray-800">数据状态检查：</h3>
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div className="bg-white p-3 rounded border">
+                  <div className="font-semibold text-sm text-gray-700">商户信息</div>
+                  <div className={`text-sm ${merchant ? 'text-green-600' : 'text-red-600'}`}>
+                    {merchant ? '✅ 已找到' : '❌ 未找到'}
+                  </div>
+                  {merchant && (
+                    <div className="text-xs text-gray-500 mt-1">
+                      {merchant.name} ({merchant.merchantNumber})
+                    </div>
+                  )}
+                </div>
+                <div className="bg-white p-3 rounded border">
+                  <div className="font-semibold text-sm text-gray-700">评价条目</div>
+                  <div className={`text-sm ${evaluationEntry ? 'text-green-600' : 'text-red-600'}`}>
+                    {evaluationEntry ? '✅ 已找到' : '❌ 未找到'}
+                  </div>
+                  {evaluationEntry && (
+                    <div className="text-xs text-gray-500 mt-1">
+                      状态: {evaluationEntry.status}
+                    </div>
+                  )}
+                </div>
+              </div>
+              
+              <div className="bg-blue-50 p-3 rounded border border-blue-200 mb-4">
+                <div className="font-semibold text-sm text-blue-800">查询参数：</div>
+                <div className="text-xs text-blue-700 space-y-1 mt-1">
+                  <div>商户编号: <code className="bg-white px-1 rounded">{merchantNumber}</code></div>
+                  <div>批次ID: <code className="bg-white px-1 rounded">{batchId}</code></div>
+                  <div>评价条目API: <code className="bg-white px-1 rounded text-xs">/api/evaluations/entries?merchantNumber={merchantNumber}&batchId={batchId}</code></div>
+                </div>
+                <div className="mt-2 text-xs text-blue-600">
+                  💡 <strong>提示：</strong>请打开浏览器开发者工具的控制台查看详细的API响应调试信息
+                </div>
+              </div>
+
+              {!merchant && (
+                <div className="bg-red-50 p-3 rounded border border-red-200 mb-4">
+                  <div className="font-bold text-red-800">❌ 商户信息缺失</div>
+                  <div className="text-sm text-red-700 mt-1">
+                    <strong>可能原因：</strong><br/>
+                    • 商户编号 <code className="bg-white px-1 rounded">{merchantNumber}</code> 不存在<br/>
+                    • 商户数据未正确导入<br/>
+                    <strong>解决方案：</strong><br/>
+                    • 检查商户编号是否正确<br/>
+                    • 前往 <a href="/admin/merchants" className="text-blue-600 underline">商户管理</a> 确认商户是否存在
+                  </div>
+                </div>
+              )}
+
+              {merchant && !evaluationEntry && (
+                <div className="bg-yellow-50 p-3 rounded border border-yellow-200">
+                  <div className="font-bold text-yellow-800">⚠️ 评价条目缺失</div>
+                  <div className="text-sm text-yellow-700 mt-1">
+                    <strong>商户 "{merchant.name}" 存在，但未找到对应的评价条目。</strong><br/><br/>
+                    <strong>可能原因：</strong><br/>
+                    • 该商户尚未进行基本情况录入<br/>
+                    • 批次ID不匹配（当前: <code className="bg-white px-1 rounded">{batchId}</code>）<br/>
+                    • 评价条目状态异常（需要状态为 draft 或 submitted）<br/>
+                    • entryId 关联问题：评价条目可能存在但未正确关联到商户<br/><br/>
+                    <strong>解决方案：</strong><br/>
+                    1. 前往 <a href={`/admin/evaluations/entry?merchant=${merchantNumber}&batch=${batchId}`} className="text-blue-600 underline">基本情况录入</a> 为该商户创建评价条目<br/>
+                    2. 检查 <a href="/admin/evaluations" className="text-blue-600 underline">评价管理</a> 中的批次信息<br/>
+                    3. 确认该商户是否已在其他批次中录入<br/>
+                    4. 检查控制台中的API响应，确认评价条目数据结构和entryId字段
+                  </div>
+                </div>
+              )}
+              
+              <div className="mt-4 text-center">
+                <Button 
+                  variant="outline" 
+                  onClick={() => router.back()}
+                  className="mr-2"
+                >
+                  返回上一页
+                </Button>
+                <Button 
+                  onClick={() => window.location.href = '/admin/evaluations'}
+                >
+                  前往评价管理
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       </>
     )
@@ -385,7 +566,7 @@ function ScoreCalculationContent() {
             <div>
               <h1 className="text-2xl font-bold flex items-center">
                 <Calculator className="mr-2 h-6 w-6" />
-                评价分数计算
+                评价计算
               </h1>
               <p className="text-gray-600 mt-1">
                 {merchant.name} - {merchant.primaryCategory}
@@ -413,21 +594,73 @@ function ScoreCalculationContent() {
                 <CardDescription>注册资金、经营年限、企业类型、管理规范</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="flex justify-between">
-                  <span>注册资金</span>
-                  <span className="font-medium">{calculationResult.enterpriseStrength.registeredCapital.toFixed(1)}分</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span>注册资金</span>
+                    <div className="flex items-center space-x-3">
+                      <span className="text-sm text-blue-600 bg-blue-50 px-2 py-1 rounded">
+                        {evaluationEntry.totalRegisteredCapital}万元
+                      </span>
+                      <span className="font-medium">{calculationResult.enterpriseStrength.registeredCapital.toFixed(1)}分</span>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-500 pl-4">
+                    计算过程：S = (a_Z / A_Z) × 2 + (a_D / A_D) × 3
+                    <br />其中：a_Z = 总公司实缴资金，a_D = 本店实缴资金，A_Z/A_D = 二级分类最高值（3000万封顶）
+                    <br />= ({evaluationEntry.totalRegisteredCapital || 0} / {Math.min(30000000, 30000000)}) × 2 + ({evaluationEntry.projectRegisteredCapital || 0} / {Math.min(10000000, 30000000)}) × 3
+                    <br />= {((evaluationEntry.totalRegisteredCapital || 0) / 30000000 * 2).toFixed(3)} + {((evaluationEntry.projectRegisteredCapital || 0) / 30000000 * 3).toFixed(3)}
+                    <br />= {calculationResult.enterpriseStrength.registeredCapital.toFixed(1)}分
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>经营年限</span>
-                  <span className="font-medium">{calculationResult.enterpriseStrength.businessYears.toFixed(1)}分</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span>经营年限</span>
+                    <div className="flex items-center space-x-3">
+                      <span className="text-sm text-green-600 bg-green-50 px-2 py-1 rounded">
+                        {evaluationEntry.campusBusinessStartDate ? 
+                          new Date().getFullYear() - new Date(evaluationEntry.campusBusinessStartDate).getFullYear() : 0
+                        }年
+                      </span>
+                      <span className="font-medium">{calculationResult.enterpriseStrength.businessYears.toFixed(1)}分</span>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-500 pl-4">
+                    计算过程：S = min((Now - 注册年份) / 6 × 3, 3)
+                    <br />= min(({new Date().getFullYear()} - {evaluationEntry.campusBusinessStartDate ? new Date(evaluationEntry.campusBusinessStartDate).getFullYear() : new Date().getFullYear()}) / 6 × 3, 3)
+                    <br />= min({((evaluationEntry.campusBusinessStartDate ? new Date().getFullYear() - new Date(evaluationEntry.campusBusinessStartDate).getFullYear() : 0) / 6 * 3).toFixed(3)}, 3)
+                    <br />= {calculationResult.enterpriseStrength.businessYears.toFixed(1)}分
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>企业类型</span>
-                  <span className="font-medium">{calculationResult.enterpriseStrength.enterpriseType.toFixed(1)}分</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span>企业类型</span>
+                    <div className="flex items-center space-x-3">
+                      <span className="text-sm text-purple-600 bg-purple-50 px-2 py-1 rounded">
+                        {evaluationEntry.businessType}
+                      </span>
+                      <span className="font-medium">{calculationResult.enterpriseStrength.enterpriseType.toFixed(1)}分</span>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-500 pl-4">
+                    计算过程：得分 = 根据企业类型确定
+                    <br />国有企业/股份公司: 4分，有限责任公司: 3分，个人独资: 2分，个体户/免证照: 1分
+                    <br />当前类型：{evaluationEntry.businessType || '未知'} = {calculationResult.enterpriseStrength.enterpriseType.toFixed(1)}分
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>管理规范</span>
-                  <span className="font-medium">{calculationResult.enterpriseStrength.managementStandard.toFixed(1)}分</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span>管理规范</span>
+                    <div className="flex items-center space-x-3">
+                      <span className="text-sm text-orange-600 bg-orange-50 px-2 py-1 rounded">
+                        社保{evaluationEntry.socialInsuranceCount}人, 缺文件{evaluationEntry.missingDocuments}项
+                      </span>
+                      <span className="font-medium">{calculationResult.enterpriseStrength.managementStandard.toFixed(1)}分</span>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-500 pl-4">
+                    计算过程：管理规范分数 = 基础分数（根据企业类型和规模）
+                    <br />当前得分：{calculationResult.enterpriseStrength.managementStandard.toFixed(1)}分
+                  </div>
                 </div>
                 <Separator />
                 <div className="flex justify-between font-bold text-lg">
@@ -444,13 +677,40 @@ function ScoreCalculationContent() {
                 <CardDescription>经营面积、投入折旧</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="flex justify-between">
-                  <span>经营面积</span>
-                  <span className="font-medium">{calculationResult.hardwareFacilities.businessArea.toFixed(1)}分</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span>经营面积</span>
+                    <div className="flex items-center space-x-3">
+                      <span className="text-sm text-indigo-600 bg-indigo-50 px-2 py-1 rounded">
+                        {evaluationEntry.totalArea}㎡
+                      </span>
+                      <span className="font-medium">{calculationResult.hardwareFacilities.businessArea.toFixed(1)}分</span>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-500 pl-4">
+                    计算过程：S = (a_室内 + 0.5 × b_室外) / C_基准 × 2
+                    <br />= ({evaluationEntry.indoorArea || 0} + 0.5 × {evaluationEntry.outdoorArea || 0}) / 80 × 2
+                    <br />= {((evaluationEntry.indoorArea || 0) + 0.5 * (evaluationEntry.outdoorArea || 0)).toFixed(1)} / 80 × 2
+                    <br />= {calculationResult.hardwareFacilities.businessArea.toFixed(1)}分
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>投入折旧</span>
-                  <span className="font-medium">{calculationResult.hardwareFacilities.investmentDepreciation.toFixed(1)}分</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span>投入折旧</span>
+                    <div className="flex items-center space-x-3">
+                      <span className="text-sm text-teal-600 bg-teal-50 px-2 py-1 rounded">
+                        总投入{evaluationEntry.totalInvestment}万元, 折旧率{evaluationEntry.depreciationRate}%
+                      </span>
+                      <span className="font-medium">{calculationResult.hardwareFacilities.investmentDepreciation.toFixed(1)}分</span>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-500 pl-4">
+                    计算过程：S = (t / 面积) × (1 - z × 年数) / 基准投入 × 8
+                    <br />其中：t = 装修+设备总投入，z = 折旧率（每年递减10%）
+                    <br />= ({evaluationEntry.totalInvestment} / {evaluationEntry.businessArea}) × (1 - 0.1 × 3) / 50 × 8
+                    <br />= {((evaluationEntry.totalInvestment || 0) / (evaluationEntry.businessArea || 100)).toFixed(0)} × {(1 - 0.1 * 3).toFixed(2)} / 50 × 8
+                    <br />= {calculationResult.hardwareFacilities.investmentDepreciation.toFixed(1)}分
+                  </div>
                 </div>
                 <Separator />
                 <div className="flex justify-between font-bold text-lg">
@@ -467,31 +727,96 @@ function ScoreCalculationContent() {
                 <CardDescription>价格评价、坪效、满意度、服务能力、合规情况</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
                       <span>价格评价</span>
-                      <span className="font-medium">{calculationResult.operationStatus.priceEvaluation.toFixed(1)}分</span>
+                      <div className="flex items-center space-x-3">
+                        <span className="text-sm text-pink-600 bg-pink-50 px-2 py-1 rounded">
+                          {evaluationEntry.priceEvaluation}
+                        </span>
+                        <span className="font-medium">{calculationResult.operationStatus.priceEvaluation.toFixed(1)}分</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="text-xs text-gray-500 pl-4">
+                      计算过程：S = f(价格水平) × 权重
+                      <br />价格水平：{evaluationEntry.priceEvaluation || '中等'} → 基础分数
+                      <br />权重调整：根据市场定位和消费群体
+                      <br />= {calculationResult.operationStatus.priceEvaluation.toFixed(1)}分
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
                       <span>坪效</span>
-                      <span className="font-medium">{calculationResult.operationStatus.areaEfficiency.toFixed(1)}分</span>
+                      <div className="flex items-center space-x-3">
+                        <span className="text-sm text-cyan-600 bg-cyan-50 px-2 py-1 rounded">
+                          {evaluationEntry.areaEfficiency}万元/㎡
+                        </span>
+                        <span className="font-medium">{calculationResult.operationStatus.areaEfficiency.toFixed(1)}分</span>
+                      </div>
+                    </div>
+                    <div className="text-xs text-gray-500 pl-4">
+                      计算过程：S = (年营业额 / 经营面积) / C_基准坪效 × 权重
+                      <br />= ({evaluationEntry.averageRevenue3Years || 0} / {evaluationEntry.businessArea || 100}) / 10 × 8
+                      <br />= {((evaluationEntry.averageRevenue3Years || 0) / (evaluationEntry.businessArea || 100)).toFixed(0)} / 10 × 8
+                      <br />= {calculationResult.operationStatus.areaEfficiency.toFixed(1)}分
                     </div>
                   </div>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
                       <span>满意度</span>
-                      <span className="font-medium">{calculationResult.operationStatus.satisfaction.toFixed(1)}分</span>
+                      <div className="flex items-center space-x-3">
+                        <span className="text-sm text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
+                          {evaluationEntry.publicSatisfactionScore}分
+                        </span>
+                        <span className="font-medium">{calculationResult.operationStatus.satisfaction.toFixed(1)}分</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span>服务能力</span>
-                      <span className="font-medium">{calculationResult.operationStatus.serviceCapability.toFixed(1)}分</span>
+                    <div className="text-xs text-gray-500 pl-4">
+                      计算过程：S = (w1×服务 + w2×环境 + w3×价格) / 总权重 × 系数
+                      <br />= (0.4×{evaluationEntry.publicReviewScore || 0} + 0.3×{evaluationEntry.checkScore || 0} + 0.3×{evaluationEntry.departmentEvaluationScore || 0}) / 1.0 × 20
+                      <br />= {((0.4*(evaluationEntry.publicReviewScore || 0) + 0.3*(evaluationEntry.checkScore || 0) + 0.3*(evaluationEntry.departmentEvaluationScore || 0))).toFixed(1)} × 20
+                      <br />= {calculationResult.operationStatus.satisfaction.toFixed(1)}分
                     </div>
                   </div>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span>服务能力</span>
+                      <div className="flex items-center space-x-3">
+                        <span className="text-sm text-amber-600 bg-amber-50 px-2 py-1 rounded">
+                          上门:{evaluationEntry.hasHomeService?'是':'否'}, 物流:{evaluationEntry.hasLogisticsService?'是':'否'}, 24h:{evaluationEntry.has24HourService?'是':'否'}
+                        </span>
+                        <span className="font-medium">{calculationResult.operationStatus.serviceCapability.toFixed(1)}分</span>
+                      </div>
+                    </div>
+                    <div className="text-xs text-gray-500 pl-4">
+                      计算过程：S = f(服务项目数) + f(服务质量) + f(专业程度)
+                      <br />上门服务：{evaluationEntry.hasHomeService ? '3分' : '0分'}
+                      <br />物流服务：{evaluationEntry.hasLogisticsService ? '3分' : '0分'}
+                      <br />24小时服务：{evaluationEntry.has24HourService ? '3分' : '0分'}
+                      <br />共享设备：{evaluationEntry.hasSharedEquipment ? '3分' : '0分'}
+                      <br />公示价格种类：{Math.min((evaluationEntry.publicPriceVarieties || 0) / 10, 2).toFixed(1)}分
+                      <br />= {calculationResult.operationStatus.serviceCapability.toFixed(1)}分
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
                       <span>合规情况</span>
-                      <span className="font-medium">{calculationResult.operationStatus.compliance.toFixed(1)}分</span>
+                      <div className="flex items-center space-x-3">
+                        <span className="text-sm text-red-600 bg-red-50 px-2 py-1 rounded">
+                          缺专业人员{evaluationEntry.missingProfessionalStaff}项, 未标价{evaluationEntry.noPriceTagCount || 0}次
+                        </span>
+                        <span className="font-medium">{calculationResult.operationStatus.compliance.toFixed(1)}分</span>
+                      </div>
+                    </div>
+                    <div className="text-xs text-gray-500 pl-4">
+                      计算过程：S = 基础分 - 各项违规扣分 + 整改加分
+                      <br />基础分：20分
+                      <br />投诉扣分：{evaluationEntry.complaintsCount || 0} × 2 = {(evaluationEntry.complaintsCount || 0) * 2}分
+                      <br />严重违规：{evaluationEntry.seriousViolations || 0} × 5 = {(evaluationEntry.seriousViolations || 0) * 5}分
+                      <br />一般违规：{evaluationEntry.generalViolations || 0} × 2 = {(evaluationEntry.generalViolations || 0) * 2}分
+                      <br />整改加分：{evaluationEntry.resolvedCount || 0} × 1 = {(evaluationEntry.resolvedCount || 0) * 1}分
+                      <br />= {calculationResult.operationStatus.compliance.toFixed(1)}分
                     </div>
                   </div>
                 </div>
@@ -584,6 +909,23 @@ function ScoreCalculationContent() {
                     </span>
                   </div>
                   <Separator />
+                  
+                  {/* 总分计算过程 */}
+                  <div className="bg-blue-50 p-3 rounded-lg">
+                    <div className="text-sm font-medium text-blue-800 mb-2">总分计算过程：</div>
+                    <div className="text-xs text-blue-700 space-y-1">
+                      <div>总分计算公式：S_总 = Σ(S_i × W_i) + S_专项</div>
+                      <div>其中：S_i为各维度得分，W_i为对应权重</div>
+                      <div>企业实力: {calculationResult.enterpriseStrength.subtotal.toFixed(1)}分 × 0.22 = {(calculationResult.enterpriseStrength.subtotal * 0.22).toFixed(1)}分</div>
+                      <div>硬件设施: {calculationResult.hardwareFacilities.subtotal.toFixed(1)}分 × 0.10 = {(calculationResult.hardwareFacilities.subtotal * 0.10).toFixed(1)}分</div>
+                      <div>运营情况: {calculationResult.operationStatus.subtotal.toFixed(1)}分 × 0.68 = {(calculationResult.operationStatus.subtotal * 0.68).toFixed(1)}分</div>
+                      <div>专项分数: {calculationResult.specialScores.netScore.toFixed(1)}分</div>
+                      <div className="border-t border-blue-200 pt-1 font-medium">
+                        = {(calculationResult.enterpriseStrength.subtotal * 0.22).toFixed(1)} + {(calculationResult.hardwareFacilities.subtotal * 0.10).toFixed(1)} + {(calculationResult.operationStatus.subtotal * 0.68).toFixed(1)} {calculationResult.specialScores.netScore >= 0 ? '+' : ''} {calculationResult.specialScores.netScore.toFixed(1)} = {calculationResult.totalScore.toFixed(1)}分
+                      </div>
+                    </div>
+                  </div>
+                  
                   <div className="flex justify-between font-bold text-xl">
                     <span>总分</span>
                     <div className="text-right">
@@ -591,6 +933,17 @@ function ScoreCalculationContent() {
                       <Badge className={getGradeColor(calculationResult.grade)}>
                         {calculationResult.grade}级
                       </Badge>
+                    </div>
+                  </div>
+                  
+                  {/* 等级判定过程 */}
+                  <div className="bg-gray-50 p-3 rounded-lg">
+                    <div className="text-sm font-medium text-gray-800 mb-2">等级判定过程：</div>
+                    <div className="text-xs text-gray-600">
+                      总分 {calculationResult.totalScore.toFixed(1)}分 → 
+                      {calculationResult.totalScore >= 90 ? '≥90分 → A级' :
+                       calculationResult.totalScore >= 75 ? '75-89分 → B级' :
+                       calculationResult.totalScore >= 60 ? '60-74分 → C级' : '<60分 → D级'}
                     </div>
                   </div>
                 </div>
@@ -616,6 +969,32 @@ function ScoreCalculationContent() {
                       <span>60分以下</span>
                     </div>
                   </div>
+                </div>
+                
+                {/* 提交按钮 */}
+                <div className="mt-6 flex justify-center">
+                  {submitted ? (
+                    <div className="text-center">
+                      <div className="text-green-600 font-bold text-lg mb-2">✅ 评价分数已提交成功</div>
+                      <div className="text-gray-500 text-sm">3秒后自动返回评价列表...</div>
+                    </div>
+                  ) : (
+                    <Button 
+                      onClick={handleSubmitScore}
+                      disabled={submitting}
+                      size="lg"
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3"
+                    >
+                      {submitting ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                          提交中...
+                        </>
+                      ) : (
+                        '确认提交评价分数'
+                      )}
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

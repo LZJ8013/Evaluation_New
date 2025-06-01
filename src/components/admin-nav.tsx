@@ -77,7 +77,7 @@ export default function AdminNav() {
   return (
     <nav className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg">
       <div className="flex items-center space-x-4">
-        <Link href="/" className="flex items-center group">
+        <Link href="/admin" className="flex items-center group">
           <span className="text-xl font-bold transition-transform duration-300 group-hover:scale-105">
             管理后台
           </span>

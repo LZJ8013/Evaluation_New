@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb';
 
 // 专项分数录入项目类型
 export type SpecialScoreType = 

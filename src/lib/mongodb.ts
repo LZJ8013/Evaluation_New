@@ -31,9 +31,21 @@ if (process.env.NODE_ENV === 'development') {
 
 // 连接到数据库的函数
 export async function connectToDatabase() {
-  const client = await clientPromise;
-  const db = client.db(process.env.MONGODB_DB || 'campus_evaluation');
-  return { client, db };
+  try {
+    const client = await clientPromise;
+    if (!client) {
+      throw new Error('MongoDB client is undefined');
+    }
+    const dbName = process.env.MONGODB_DB || 'campus_evaluation';
+    const db = client.db(dbName);
+    if (!db) {
+      throw new Error('Database connection failed');
+    }
+    return { client, db };
+  } catch (error) {
+    console.error('Database connection error:', error);
+    throw error;
+  }
 }
 
 export default clientPromise;

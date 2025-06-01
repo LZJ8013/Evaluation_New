@@ -57,14 +57,12 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
     merchantShortName: data.merchantShortName,
     totalRegisteredCapital: data.totalRegisteredCapital,
     projectRegisteredCapital: data.projectRegisteredCapital,
-    businessYears: data.businessYears,
-    brandName: data.brandName,
+    campusBusinessStartDate: data.campusBusinessStartDate,
     businessType: data.businessType,
     socialInsuranceCount: data.socialInsuranceCount,
     missingDocuments: data.missingDocuments,
     isChainStore: data.isChainStore,
     missingProfessionalStaff: data.missingProfessionalStaff,
-    professionalTraining: data.professionalTraining,
     indoorArea: data.indoorArea,
     outdoorArea: data.outdoorArea,
     totalArea: data.totalArea,
@@ -76,6 +74,13 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
     hasSharedEquipment: data.hasSharedEquipment,
     publicPriceVarieties: data.publicPriceVarieties,
     priceEvaluation: data.priceEvaluation,
+    priceEvaluationMethod: data.priceEvaluationMethod,
+    priceWeightedAverage: data.priceWeightedAverage,
+    priceComparisonRatio: data.priceComparisonRatio,
+    noPriceTagCount: data.noPriceTagCount,
+    decorationCost: data.decorationCost,
+    equipmentCost: data.equipmentCost,
+    renovationDate: data.renovationDate,
     has24HourService: data.has24HourService,
     averageRevenue3Years: data.averageRevenue3Years,
     businessArea: data.businessArea,
@@ -93,10 +98,6 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
     hasRepeatedViolations: data.hasRepeatedViolations,
     hasRefusedInspection: data.hasRefusedInspection,
     hasFoodSafetyIncident: data.hasFoodSafetyIncident,
-    priceEvaluationMethod: data.priceEvaluationMethod,
-    priceWeightedAverage: data.priceWeightedAverage,
-    priceComparisonRatio: data.priceComparisonRatio,
-    noPriceTagCount: data.noPriceTagCount,
     remarks: data.remarks,
     status: 'draft',
     entryInfo: {
@@ -113,7 +114,7 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
 
 // 更新评价录入
 export async function updateEvaluationEntry(
-  entryId: string, 
+  id: string, 
   input: UpdateEvaluationEntryInput
 ): Promise<EvaluationEntry | null> {
   const collection = await getEvaluationEntriesCollection();
@@ -128,8 +129,21 @@ export async function updateEvaluationEntry(
     updateData['entryInfo.lastModifiedAt'] = new Date();
   }
   
+  try {
+    // 尝试使用 ObjectId 更新
+    const result = await collection.findOneAndUpdate(
+      { _id: new ObjectId(id) },
+      { $set: updateData },
+      { returnDocument: 'after' }
+    );
+    if (result) return result;
+  } catch (error) {
+    // ObjectId 转换失败，继续使用 entryId 更新
+  }
+  
+  // 使用 entryId 字段更新
   const result = await collection.findOneAndUpdate(
-    { entryId },
+    { entryId: id },
     { $set: updateData },
     { returnDocument: 'after' }
   );
@@ -139,7 +153,7 @@ export async function updateEvaluationEntry(
 
 // 审核评价录入
 export async function reviewEvaluationEntry(
-  entryId: string,
+  id: string,
   input: ReviewEvaluationEntryInput
 ): Promise<EvaluationEntry | null> {
   const collection = await getEvaluationEntriesCollection();
@@ -155,8 +169,21 @@ export async function reviewEvaluationEntry(
     updatedAt: new Date()
   };
   
+  try {
+    // 尝试使用 ObjectId 更新
+    const result = await collection.findOneAndUpdate(
+      { _id: new ObjectId(id) },
+      { $set: updateData },
+      { returnDocument: 'after' }
+    );
+    if (result) return result;
+  } catch (error) {
+    // ObjectId 转换失败，继续使用 entryId 更新
+  }
+  
+  // 使用 entryId 字段更新
   const result = await collection.findOneAndUpdate(
-    { entryId },
+    { entryId: id },
     { $set: updateData },
     { returnDocument: 'after' }
   );
@@ -165,11 +192,29 @@ export async function reviewEvaluationEntry(
 }
 
 // 提交评价录入
-export async function submitEvaluationEntry(entryId: string): Promise<EvaluationEntry | null> {
+export async function submitEvaluationEntry(id: string): Promise<EvaluationEntry | null> {
   const collection = await getEvaluationEntriesCollection();
   
+  try {
+    // 尝试使用 ObjectId 更新
+    const result = await collection.findOneAndUpdate(
+      { _id: new ObjectId(id), status: 'draft' },
+      { 
+        $set: { 
+          status: 'submitted',
+          updatedAt: new Date()
+        }
+      },
+      { returnDocument: 'after' }
+    );
+    if (result) return result;
+  } catch (error) {
+    // ObjectId 转换失败，继续使用 entryId 更新
+  }
+  
+  // 使用 entryId 字段更新
   const result = await collection.findOneAndUpdate(
-    { entryId, status: 'draft' },
+    { entryId: id, status: 'draft' },
     { 
       $set: { 
         status: 'submitted',
@@ -200,9 +245,19 @@ export async function deleteEvaluationEntry(id: string): Promise<boolean> {
 // ===== 查询功能 =====
 
 // 根据ID获取评价录入
-export async function getEvaluationEntryById(entryId: string): Promise<EvaluationEntry | null> {
+export async function getEvaluationEntryById(id: string): Promise<EvaluationEntry | null> {
   const collection = await getEvaluationEntriesCollection();
-  return await collection.findOne({ entryId });
+  
+  try {
+    // 尝试使用 ObjectId 查找
+    const result = await collection.findOne({ _id: new ObjectId(id) });
+    if (result) return result;
+  } catch (error) {
+    // ObjectId 转换失败，继续使用 entryId 查找
+  }
+  
+  // 使用 entryId 字段查找
+  return await collection.findOne({ entryId: id });
 }
 
 // 根据ObjectId获取评价录入
