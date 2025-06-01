@@ -1,33 +1,37 @@
 # CloudBase 部署说明
 
-## 构建错误解决方案
+## CloudBase 部署配置说明
 
 ### 问题描述
-构建日志显示错误：`Error: Cannot find module 'node:events'`
 
-### 根本原因
-- CloudBase 构建环境使用的 Node.js 版本是 14.17.6
-- 项目使用的 Next.js 15.3.1 需要 Node.js 18+ 才支持 `node:events` 模块导入语法
+在 CloudBase 部署过程中遇到多个构建错误：
+
+1. **Node.js 版本过低**：构建环境使用 Node.js 14.17.6，与 Next.js 项目不兼容
+2. **插件不存在**：`@cloudbase/framework-plugin-nextjs` 插件在 npm 仓库中不存在
 
 ### 解决方案
 
-#### 1. 已创建 CloudBase 配置文件
-创建了 `cloudbaserc.js` 文件，指定使用 Node.js 18.15：
+#### 1. 创建 cloudbaserc.js 配置文件
+
+在项目根目录创建 `cloudbaserc.js` 文件，使用稳定的 website 插件：
 
 ```javascript
 module.exports = {
   envId: '{{envId}}',
   version: '2.0',
+  $schema: 'https://framework-1258016615.tcloudbaseapp.com/schema/latest.json',
+  functionRoot: './functions',
+  functions: [],
   framework: {
     name: 'evaluation',
     plugins: {
       client: {
-        use: '@cloudbase/framework-plugin-nextjs',
+        use: '@cloudbase/framework-plugin-website',
         inputs: {
           buildCommand: 'npm run build',
+          outputPath: '.next',
           installCommand: 'npm install',
-          runtime: 'Nodejs18.15',
-          entry: './'
+          httpPath: '/'
         }
       }
     }
