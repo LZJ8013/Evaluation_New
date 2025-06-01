@@ -1,5 +1,3 @@
-const { CloudBaseFramework } = require('@cloudbase/framework-core');
-
 module.exports = {
   envId: '{{envId}}',
   version: '2.0',
