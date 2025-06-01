@@ -3,8 +3,12 @@ const path = require('path');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // 输出独立应用，适合部署到Vercel
+  // 暂时改回standalone模式，因为项目包含API路由
   output: 'standalone',
+  trailingSlash: false,
+  images: {
+    unoptimized: true
+  },
   
   // 禁用静态生成的页面
   experimental: {
