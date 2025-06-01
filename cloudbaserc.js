@@ -8,13 +8,12 @@ module.exports = {
     name: 'evaluation',
     plugins: {
       client: {
-        use: '@cloudbase/framework-plugin-nextjs',
+        use: '@cloudbase/framework-plugin-website',
         inputs: {
           buildCommand: 'npm run build',
+          outputPath: '.next',
           installCommand: 'npm install',
-          // 指定Node.js版本
-          runtime: 'Nodejs18.15',
-          entry: './'
+          httpPath: '/'
         }
       }
     }
