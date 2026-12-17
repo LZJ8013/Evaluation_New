@@ -1,5 +1,7 @@
 # 数据库整合迁移说明
 
+> **历史文档说明**：本文记录的是 2024-12 将 `merchant_evaluation` 与 `evaluation` 合并为 `campus_evaluation` 的历史迁移过程。2026-12 起项目已启用新的 MongoDB Atlas 集群与数据库 `Evaluation_New`（连接配置见 [CLOUDBASE_DEPLOYMENT.md](./CLOUDBASE_DEPLOYMENT.md) 与 `CHANGELOG.md`）。
+
 ## 概述
 
 本次数据库整合已成功完成，将原来分散在两个数据库（`merchant_evaluation` 和 `evaluation`）中的数据统一到 `campus_evaluation` 数据库中，优化了数据管理和访问效率。

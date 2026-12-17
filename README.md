@@ -37,18 +37,23 @@ cp .env.example .env.local
 
 ```bash
 # MongoDB 数据库连接
-MONGODB_URI=your_mongodb_connection_string
-MONGODB_DB=merchant_evaluation
+MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>/Evaluation_New?retryWrites=true&w=majority
+MONGODB_DB=Evaluation_New
 
 # NextAuth 认证配置
 NEXTAUTH_URL=http://localhost:3000
 NEXTAUTH_SECRET=your_secret_key
+JWT_SECRET=your_secret_key
 
 # 环境设置
 NODE_ENV=development
+# 可选：开启登录鉴权（默认关闭）
+ENABLE_LOGIN_AUTH=false
 ```
 
 ### 2. 安装依赖
+
+项目根目录 `.npmrc` 已配置国内镜像源 `registry.npmmirror.com`（无需手动切换 npm 源）：
 
 ```bash
 npm install
@@ -75,15 +80,17 @@ npm start
 - 🎯 [设计文档](./DESIGN.md) - 系统功能设计和数据模型说明
 - 📊 [评价状态管理指南](./doc/EVALUATION_STATUS_GUIDE.md) - 三种评价状态的设计和实现详解
 - 🚀 [部署指南](./CLOUDBASE_DEPLOYMENT.md) - 腾讯云开发 CloudBase 云托管部署说明
+- 📝 [开发日志](./CHANGELOG.md) - 版本变更与开发环境升级记录
 - 📁 [项目结构](./ARCHITECTURE.md#项目结构) - 完整的目录结构说明
 
 ## 技术栈
 
-- **前端**: Next.js 15.3.1, React 19.0.0, TypeScript 5.7.2
+- **前端**: Next.js 15.3.1, React 19.0.0, TypeScript 5
 - **样式**: Tailwind CSS 3.4.17, Shadcn UI
-- **后端**: Next.js API Routes, MongoDB Atlas
+- **后端**: Next.js API Routes, MongoDB Atlas（数据库 `Evaluation_New`）
 - **认证**: NextAuth.js, JWT
-- **部署**: 腾讯云开发 CloudBase 云托管
+- **部署**: 腾讯云开发 CloudBase 云托管（Node.js 20 容器）
+- **运行环境**: Node.js >= 18（云端容器使用 Node 20）
 
 ## 开发指南
 

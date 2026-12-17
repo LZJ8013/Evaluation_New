@@ -1,51 +1,26 @@
-# 测试数据说明
+# 数据维护脚本
 
-本目录包含用于商户评估系统的测试数据脚本。
+本目录为一次性的历史数据维护 / 迁移脚本，运行前请**先备份数据库**。
 
-## 测试数据内容
+## 使用前提
 
-### 商户数据
+- 脚本通过 `dotenv` 读取项目根目录 `.env.local` 中的 `MONGODB_URI` 和 `MONGODB_DB`
+- 在项目根目录执行：`node scripts/<脚本名>.js`
 
-已插入的商户测试数据包括以下5个商户：
+## 脚本说明
 
-1. **阳光超市** - 零售类别，状态为活跃
-2. **星辰咖啡** - 餐饮类别，状态为活跃
-3. **科技电器** - 电子产品类别，状态为待定
-4. **健康药房** - 医药类别，状态为活跃
-5. **时尚服饰** - 服装类别，状态为非活跃
+| 脚本 | 作用 |
+| --- | --- |
+| `import-merchants.js` | 导入示例商户数据 |
+| `import-csv-merchants.js` | 从 `doc/merchants-list.csv` 导入商户 |
+| `generate-merchant-numbers.js` | 为存量商户生成统一编号 `merchantNumber` |
+| `fix-null-merchant-codes.js` | 修复 `merchantCode` 为 null 的商户记录 |
+| `remove-merchant-code-fields.js` | 删除集合中废弃的 `merchantCode` 字段 |
+| `fix-food-involvement.js` | 按经营范围推断并补全 `foodInvolvement` 字段 |
+| `migrate-merchant-categories.js` | 为存量商户补充一级 / 二级分类 |
+| `migrate-merchant-id-consolidation.js` | 将 `merchantId` 统一为 `merchantNumber`，移除重复字段 |
+| `migrate-special-score-entries.js` | 将 `specialScoreEntries` 集合重命名为 `evaluation_specialScore` |
+| `remove-service-type-data.js` | 清理已废弃的 `serviceType` 相关数据 |
+| `update-missing-fields.js` | 补全商户记录缺失字段 |
 
-### 用户数据
-
-已插入的用户测试数据包括以下4个用户：
-
-1. **管理员** - admin@example.com / password123
-2. **经理** - manager@example.com / password123
-3. **普通用户** - user@example.com / password123
-4. **非活跃用户** - inactive@example.com / password123 (账户已禁用)
-
-## 使用方法
-
-### 运行测试数据脚本
-
-如果需要重新插入测试数据，可以运行以下命令：
-
-```bash
-node scripts/insert-test-data.js
-```
-
-注意：运行此脚本会先清空现有的商户和用户数据，然后插入测试数据。
-
-### 验证数据
-
-插入数据后，可以通过以下方式验证：
-
-1. 访问 [http://localhost:3000/mongodb-status](http://localhost:3000/mongodb-status) 检查MongoDB连接状态
-2. 使用上述用户凭据登录系统
-3. 登录后访问商户列表和用户列表页面查看数据
-
-## 数据模型
-
-测试数据符合系统中定义的数据模型：
-
-- `src/models/merchant.ts` - 商户数据模型
-- `src/models/user.ts` - 用户数据模型
+> 以上脚本均为历史一次性脚本，仅用于旧数据修复；新环境的数据已迁移完成，日常业务无需执行。

@@ -16,8 +16,8 @@
 
 ### 后端技术
 - **API**: Next.js API Routes
-- **数据库**: MongoDB Atlas
-- **ODM**: 原生 MongoDB Driver
+- **数据库**: MongoDB Atlas（数据库名 `Evaluation_New`）
+- **ODM**: 原生 MongoDB Driver + Mongoose
 - **认证**: NextAuth.js + JWT
 
 ### 开发工具
@@ -29,48 +29,41 @@
 
 ```
 src/
-├── app/                    # Next.js App Router 页面
-│   ├── admin/             # 管理后台页面
-│   │   ├── merchants/     # 商户管理
-│   │   └── page.tsx       # 管理首页
-│   ├── api/               # API 路由
-│   │   ├── check-db/      # 数据库检查
-│   │   ├── merchants/     # 商户相关 API
-│   │   ├── users/         # 用户相关 API
-│   │   └── route-config.ts # 路由配置
-│   ├── home/              # 首页
-│   ├── login/             # 登录页面
-│   ├── register/          # 注册页面
-│   ├── merchants-list/    # 商户列表相关页面
-│   │   ├── [id]/          # 商户详情页面
-│   │   ├── new/           # 新增商户
-│   │   └── page.tsx       # 商户列表页面
-│   ├── users/             # 用户管理
-│   ├── layout.tsx         # 根布局
-│   ├── page.tsx           # 首页
-│   └── globals.css        # 全局样式
-├── components/            # 可复用组件
-│   ├── ui/                # UI 基础组件
-│   │   ├── alert.tsx
-│   │   ├── badge.tsx
-│   │   ├── button.tsx
-│   │   ├── card.tsx
-│   │   ├── skeleton.tsx
-│   │   ├── table.tsx
-│   │   └── tabs.tsx
-│   └── admin-link.tsx     # 管理后台链接组件
-├── lib/                   # 工具库
-│   ├── auth-client.ts     # 客户端认证
-│   ├── auth.ts            # 服务端认证
-│   ├── merchants.ts       # 商户数据操作
-│   ├── mongodb.ts         # 数据库连接
-│   └── utils.ts           # 通用工具函数
-├── models/                # 数据模型
-│   ├── merchant.ts        # 商户模型
-│   └── user.ts            # 用户模型
-├── types/                 # 类型定义
-│   └── next.d.ts          # Next.js 类型扩展
-└── middleware.ts          # 中间件（认证）
+├── app/                        # Next.js App Router 页面
+│   ├── admin/                  # 管理后台（商户、评价、批次、公式、权限、报表、设置等）
+│   ├── api/                    # API 路由
+│   │   ├── admin/              # 管理接口（数据库状态、环境自检、系统设置、重置密码）
+│   │   ├── auth/               # 登录态（me / logout）
+│   │   ├── check-db/           # 数据库连接自检
+│   │   ├── evaluations/        # 评价批次、录入、计分、扣分规则、公式、升降级、专项分
+│   │   ├── merchants/          # 商户 CRUD 与 CSV 导入
+│   │   └── users/              # 用户、注册、登录、忘记/重置密码
+│   ├── forgot-password/        # 忘记密码
+│   ├── home/                   # 首页
+│   ├── login/                  # 登录
+│   ├── register/               # 注册
+│   ├── reset-password/         # 重置密码
+│   ├── merchants-list/         # 商户列表 / 详情 / 新增
+│   ├── users/                  # 用户管理页
+│   ├── layout.tsx              # 根布局
+│   ├── page.tsx                # 入口页
+│   └── globals.css             # 全局样式
+├── components/                 # 可复用组件
+│   ├── ui/                     # Shadcn UI 基础组件
+│   ├── admin-nav.tsx           # 后台导航
+│   ├── admin-link.tsx          # 后台链接组件
+│   ├── user-info.tsx           # 用户信息组件
+│   └── FormulaTooltip.tsx      # 公式提示组件
+├── lib/                        # 业务与工具库
+│   ├── auth.ts / auth-client.ts        # 认证
+│   ├── mongodb.ts / db.ts              # 数据库连接（懒加载）
+│   ├── merchants.ts / evaluations.ts   # 商户、评价数据操作
+│   ├── formula-engine.ts / formulas.ts # 公式计算
+│   ├── deductions.ts / evaluation-entries.ts / special-score-entries.ts
+│   ├── categories.ts / utils.ts
+├── models/                     # Mongoose 数据模型（商户、用户、评价、公式等）
+├── types/                      # 类型定义
+└── middleware.ts               # 中间件（鉴权）
 ```
 
 ## 核心功能模块
@@ -113,17 +106,23 @@ src/
 ## 部署架构
 
 ### 腾讯云开发 CloudBase 云托管部署配置
-- **部署方式**: 云托管容器服务（基于根目录 Dockerfile，Node.js 20）
+- **部署方式**: 云托管容器服务（基于根目录 Dockerfile，Node.js 20，国内基础镜像 `docker.m.daocloud.io/library/node:20-slim`）
 - **输出模式**: Standalone
 - **监听端口**: 3000
+- **依赖安装**: `.npmrc` 使用国内镜像 `registry.npmmirror.com`
+- **云端环境**: 环境 `sporting-rattlesnake-d7a3d30a759`，服务 `evaluation-new`
+- **详细步骤**: 见 [CLOUDBASE_DEPLOYMENT.md](./CLOUDBASE_DEPLOYMENT.md)
 
 ### 环境变量
 ```bash
-MONGODB_URI=mongodb+srv://...
-MONGODB_DB=campus_evaluation
-NEXTAUTH_URL=https://your-domain.tcloudbaseapp.com
-NEXTAUTH_SECRET=your-secret-key
+MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>/Evaluation_New?retryWrites=true&w=majority
+MONGODB_DB=Evaluation_New
+NEXTAUTH_URL=https://<云托管公网域名>
+NEXTAUTH_SECRET=<随机密钥>
+JWT_SECRET=<与 NEXTAUTH_SECRET 相同的随机密钥>
+NEXT_PUBLIC_BASE_URL=https://<云托管公网域名>
 NODE_ENV=production
+ENABLE_LOGIN_AUTH=false   # 可选：true 开启登录鉴权
 ```
 
 ## 开发规范
