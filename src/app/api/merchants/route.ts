@@ -4,9 +4,10 @@ import { NextRequest, NextResponse } from 'next/server';
 export const runtime = 'nodejs';
 export const preferredRegion = 'auto';
 export const dynamic = 'force-dynamic';
-import { getAllMerchants, createMerchant, getMerchantById, updateMerchant, deleteMerchant } from '@/lib/merchants';
-import { CreateMerchantInput, UpdateMerchantInput } from '@/models/merchant';
+import { getAllMerchants, createMerchant, getMerchantsByYear, getMerchantById } from '@/lib/merchants';
+import { CreateMerchantInput } from '@/models/merchant';
 import { connectToDatabase } from '@/lib/mongodb';
+import { getMerchantYear, mergeMerchantYearView } from '@/lib/merchant-years';
 import fs from 'fs';
 import path from 'path';
 
@@ -27,9 +28,22 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const code = searchParams.get('code');
+    const yearParam = searchParams.get('year');
+    const year = yearParam ? parseInt(yearParam, 10) : undefined;
     
     if (code) {
-      // 根据商户编号查询特定商户
+      // 指定年度：从年度名册取当年快照，避免混入其他年度信息
+      if (year !== undefined && Number.isFinite(year)) {
+        const snapshot = await getMerchantYear(code, year);
+        if (!snapshot) {
+          return NextResponse.json({ success: true, data: [] });
+        }
+        const { db } = await connectToDatabase();
+        const master = await db.collection('merchants').findOne({ merchantNumber: code });
+        return NextResponse.json({ success: true, data: [mergeMerchantYearView(snapshot, master as any)] });
+      }
+
+      // 根据商户编号查询特定商户（主体信息）
       const { db } = await connectToDatabase();
       const collection = db.collection('merchants');
       const merchant = await collection.findOne({ merchantNumber: code });
@@ -47,8 +61,10 @@ export async function GET(request: NextRequest) {
       }
     }
     
-    // 获取所有商户
-    const merchants = await getAllMerchants();
+    // 获取商户列表：?year=2025 时返回该年度名册（历史年度隔离），否则返回全部主体
+    const merchants = year !== undefined && Number.isFinite(year)
+      ? await getMerchantsByYear(year)
+      : await getAllMerchants();
 
     return NextResponse.json({
       success: true,
@@ -66,7 +82,9 @@ export async function GET(request: NextRequest) {
 // 创建新商户
 export async function POST(request: NextRequest) {
   try {
-    const data = await request.json() as CreateMerchantInput;
+    const body = await request.json();
+    const { year, ...merchantData } = body as CreateMerchantInput & { year?: number };
+    const data = merchantData as CreateMerchantInput;
     
     // 验证必填字段
     if (!data.name || !data.businessScope || !data.location ||
@@ -82,6 +100,9 @@ export async function POST(request: NextRequest) {
       primaryCategory: data.primaryCategory,
       secondaryCategory: data.secondaryCategory,
       foodInvolvement: data.foodInvolvement
+    }, {
+      year: year !== undefined ? Number(year) : undefined,
+      source: 'manual'
     });
     return NextResponse.json(newMerchant, { status: 201 });
   } catch (error) {

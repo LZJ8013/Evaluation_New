@@ -3,6 +3,8 @@ import { connectToDatabase } from '@/lib/mongodb';
 import csv from 'csv-parser';
 import { Readable } from 'stream';
 import iconv from 'iconv-lite';
+import { getDefaultEvaluationYear } from '@/lib/merchants';
+import { buildLocationKey, upsertMerchantYear } from '@/lib/merchant-years';
 
 // csv-parser 类型声明
 
@@ -49,6 +51,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
+    // 导入目标年度：显式指定 > 默认当前评估年度（最新批次年度）
+    const { searchParams } = new URL(request.url);
+    const yearParam = formData.get('year') || searchParams.get('year');
+    const targetYear = yearParam ? Number(yearParam) : await getDefaultEvaluationYear();
 
     if (!file) {
       return NextResponse.json(
@@ -135,27 +141,72 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         })
         .on('end', async () => {
           try {
-            // 批量更新数据库
+            // 批量更新：只更新主体档案与目标年度快照，不删除任何历史数据
             for (const merchantData of results) {
               const filter = { merchantNumber: merchantData.merchantNumber };
-              
-              // 使用 replaceOne 完全覆盖现有数据
-              const result = await merchantsCollection.replaceOne(
+              const areaValue = merchantData.area ? parseFloat(merchantData.area) : 0;
+              const locationKey = buildLocationKey(merchantData.location);
+              const now = new Date();
+              const existing = await merchantsCollection.findOne(filter);
+
+              // 主体只做 $set / $setOnInsert，保留 lifecycleStatus、createdAt 等历史字段
+              await merchantsCollection.updateOne(
                 filter,
                 {
-                  ...merchantData,
-                  area: merchantData.area ? parseFloat(merchantData.area) : 0,
-                  updatedAt: new Date()
+                  $set: {
+                    name: merchantData.name,
+                    location: merchantData.location,
+                    locationKey,
+                    businessScope: merchantData.businessScope,
+                    primaryCategory: merchantData.primaryCategory,
+                    secondaryCategory: merchantData.secondaryCategory,
+                    foodInvolvement: merchantData.foodInvolvement,
+                    businessHours: merchantData.businessHours,
+                    area: areaValue,
+                    companyName: merchantData.companyName,
+                    license: merchantData.license,
+                    department: merchantData.department,
+                    phone: merchantData.phone,
+                    notes: merchantData.notes,
+                    updatedAt: now,
+                  },
+                  $setOnInsert: {
+                    merchantNumber: merchantData.merchantNumber,
+                    status: 'active',
+                    lifecycleStatus: 'active',
+                    openedYear: targetYear,
+                    createdAt: now,
+                    evaluations: [],
+                  },
                 },
-                { upsert: false } // 不创建新记录，只更新现有记录
+                { upsert: true }
               );
 
-              if (result.matchedCount > 0) {
+              // 写入/更新目标年度快照（不触碰其他年度）
+              await upsertMerchantYear(merchantData.merchantNumber, {
+                year: targetYear,
+                name: merchantData.name,
+                location: merchantData.location,
+                locationKey,
+                businessScope: merchantData.businessScope,
+                primaryCategory: merchantData.primaryCategory,
+                secondaryCategory: merchantData.secondaryCategory,
+                foodInvolvement: merchantData.foodInvolvement,
+                businessHours: merchantData.businessHours,
+                area: areaValue,
+                companyName: merchantData.companyName,
+                license: merchantData.license,
+                department: merchantData.department,
+                phone: merchantData.phone,
+                notes: merchantData.notes,
+                annualStatus: 'active',
+                source: `import-csv-${targetYear}`,
+              });
+
+              if (existing) {
                 updatedCount++;
-                console.log(`已更新商户: ${merchantData.merchantNumber} - ${merchantData.name}`);
               } else {
-                errors.push(`商户编号 ${merchantData.merchantNumber} 在数据库中不存在，跳过更新`);
-                skippedCount++;
+                updatedCount++;
               }
             }
 

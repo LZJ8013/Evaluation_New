@@ -2,6 +2,34 @@ import 'server-only';
 import { connectToDatabase } from '@/lib/mongodb';
 import { ObjectId, Db } from 'mongodb';
 import { CreateMerchantInput, Merchant, UpdateMerchantInput } from '@/models/merchant';
+import {
+  buildLocationKey,
+  buildMerchantYearFieldsFromMerchant,
+  getMerchantYear,
+  getMerchantYears,
+  getMerchantYearsCollection,
+  mergeMerchantYearView,
+  upsertMerchantYear,
+} from '@/lib/merchant-years';
+
+// 当前默认评估年度：取评价批次中的最新年度，没有批次时回退当前自然年
+export async function getDefaultEvaluationYear(): Promise<number> {
+  try {
+    const { db } = await connectToDatabase();
+    const latest = await db
+      .collection('evaluation_batches')
+      .find({}, { projection: { year: 1 } })
+      .sort({ year: -1 })
+      .limit(1)
+      .next();
+    if (latest && typeof (latest as any).year === 'number') {
+      return (latest as any).year;
+    }
+  } catch (error) {
+    console.error('获取默认评估年度失败:', error);
+  }
+  return new Date().getFullYear();
+}
 
 // 检查是否在客户端环境
 if (typeof window !== 'undefined') {
@@ -20,12 +48,16 @@ export async function getMerchantsCollection() {
  * @returns {Promise<Merchant[]>} 返回所有商户的数组，按创建时间倒序排列
  * @throws {Error} 当数据库操作失败时抛出错误
  */
-export async function getAllMerchants(): Promise<Merchant[]> {
+export async function getAllMerchants(year?: number): Promise<Merchant[]> {
   try {
+    if (year !== undefined) {
+      const yearly = await getMerchantsByYear(year);
+      return yearly as unknown as Merchant[];
+    }
     const { db } = await connectToDatabase();
     const collection = db.collection<Merchant>('merchants');
     
-    // 获取所有商户，按创建时间倒序排列
+    // 获取所有商户（含历史已关闭商户，永不物理删除），按创建时间倒序排列
     const merchants = await collection.find({}).sort({ createdAt: -1 }).toArray();
     
     return merchants;
@@ -33,6 +65,32 @@ export async function getAllMerchants(): Promise<Merchant[]> {
     // 获取商户列表时发生错误
     throw new Error('Failed to fetch merchants');
   }
+}
+
+/** 按年度名册获取商户（该年度在册/停业商户，历史快照不会混入其他年度） */
+export async function getMerchantsByYear(year: number): Promise<Record<string, any>[]> {
+  const snapshots = await getMerchantYears({ year });
+  if (snapshots.length === 0) return [];
+
+  const { db } = await connectToDatabase();
+  const masters = await db
+    .collection<Merchant>('merchants')
+    .find({ merchantNumber: { $in: snapshots.map(s => s.merchantNumber) } })
+    .toArray();
+  const masterMap = new Map(masters.map(m => [m.merchantNumber, m]));
+  return snapshots
+    .map(snapshot => mergeMerchantYearView(snapshot, masterMap.get(snapshot.merchantNumber)))
+    .sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return tb - ta;
+    });
+}
+
+/** 获取某商户的年度历史快照 */
+export async function getMerchantYearHistoryViews(merchantNumber: string): Promise<Record<string, any>[]> {
+  const snapshots = await getMerchantYears({ merchantNumber });
+  return snapshots.sort((a, b) => a.year - b.year);
 }
 
 // 根据ID获取商户
@@ -89,25 +147,43 @@ async function generateMerchantNumber() {
  * @returns {Promise<Merchant>} 返回创建的商户对象
  * @throws {Error} 当数据验证失败或数据库操作失败时抛出错误
  */
-export async function createMerchant(data: CreateMerchantInput) {
+export async function createMerchant(
+  data: CreateMerchantInput,
+  options: { year?: number; source?: string } = {}
+) {
   const collection = await getMerchantsCollection();
   
   // 生成商户编号
-  const merchantNumber = await generateMerchantNumber();
+  const merchantNumber = data.merchantNumber || await generateMerchantNumber();
+  const year = options.year ?? await getDefaultEvaluationYear();
   
-  // 创建商户记录
+  // 创建商户主体记录（只增不删）
   const now = new Date();
   const newMerchant: Merchant = {
     ...data,
-    merchantNumber: data.merchantNumber || merchantNumber, // 如果没有提供merchantNumber，使用生成的编号
+    merchantNumber,
+    status: data.status || 'active',
+    lifecycleStatus: 'active',
+    openedYear: data.openedYear ?? year,
+    locationKey: buildLocationKey(data.location, data.locationKey),
     createdAt: now,
     updatedAt: now,
     evaluations: [],
     _id: new ObjectId()
   };
   
-  // 插入数据库
+  // 插入主体
   await collection.insertOne(newMerchant);
+
+  // 写入该年度的商户快照（年度名册）
+  await upsertMerchantYear(
+    merchantNumber,
+    buildMerchantYearFieldsFromMerchant(newMerchant, {
+      year,
+      source: options.source ?? 'manual',
+      annualStatus: data.status === 'inactive' ? 'closed' : 'active',
+    })
+  );
   return newMerchant;
 }
 
@@ -119,59 +195,133 @@ export async function createMerchant(data: CreateMerchantInput) {
  * @returns {Promise<Merchant>} 返回更新后的商户对象
  * @throws {Error} 当商户不存在或数据库操作失败时抛出错误
  */
-export async function updateMerchant(id: string, data: UpdateMerchantInput) {
+export async function updateMerchant(
+  id: string,
+  data: UpdateMerchantInput,
+  options: { year?: number } = {}
+) {
   const collection = await getMerchantsCollection();
-  
-  // 更新商户记录
-  const updatedAt = new Date();
-  // 过滤掉空值字段 (允许 foodInvolvement 为空字符串)
-const filteredData: UpdateMerchantInput = {};
-for (const [key, value] of Object.entries(data)) {
-  if (key === 'foodInvolvement') {
-    // 如果 foodInvolvement 是 undefined 或 null，则设为空字符串，否则取其值
-    filteredData.foodInvolvement = value === undefined || value === null ? '' : String(value);
-  } else if (value !== undefined && value !== '') {
-    (filteredData as any)[key] = value;
+  const existing = await getMerchantById(id);
+  if (!existing) {
+    throw new Error('商户不存在');
   }
-}
-
-
-console.log(`[updateMerchant] Original data for ID ${id}:`, JSON.stringify(data, null, 2));
-console.log(`[updateMerchant] Filtered data for ID ${id}:`, JSON.stringify(filteredData, null, 2));
-const result = await collection.updateOne(
-  { _id: new ObjectId(id) },
-  {
-    $set: {
-      ...filteredData,
-      updatedAt
+  
+  // 更新商户主体记录
+  const updatedAt = new Date();
+  // 只允许更新主体档案字段，过滤掉空值与未知字段（如 year）
+  const allowedUpdateFields: Array<keyof UpdateMerchantInput> = [
+    'merchantNumber', 'primaryCategory', 'secondaryCategory', 'foodInvolvement',
+    'businessScope', 'name', 'shortName', 'location', 'locationKey', 'businessHours',
+    'area', 'companyName', 'license', 'department', 'phone', 'rating', 'evaluationDate',
+    'status', 'lifecycleStatus', 'openedYear', 'closedYear', 'closedReason', 'notes',
+  ];
+  const filteredData: UpdateMerchantInput = {};
+  for (const key of allowedUpdateFields) {
+    const value = (data as any)[key];
+    if (key === 'foodInvolvement') {
+      // 如果 foodInvolvement 是 undefined 或 null，则设为空字符串，否则取其值
+      filteredData.foodInvolvement = value === undefined || value === null ? '' : String(value);
+    } else if (value !== undefined && value !== '') {
+      (filteredData as any)[key] = value;
     }
   }
-);
+  if (filteredData.location && !filteredData.locationKey) {
+    filteredData.locationKey = buildLocationKey(filteredData.location);
+  }
+  if (filteredData.status === 'inactive') {
+    filteredData.lifecycleStatus = 'closed';
+  } else if (filteredData.status === 'active' && existing.lifecycleStatus !== 'archived') {
+    filteredData.lifecycleStatus = 'active';
+  }
+
+  const result = await collection.updateOne(
+    { _id: new ObjectId(id) },
+    {
+      $set: {
+        ...filteredData,
+        updatedAt
+      }
+    }
+  );
   
-  if (result.modifiedCount === 0) {
+  if (result.matchedCount === 0) {
     throw new Error('商户不存在或未更新');
   }
   
-  return getMerchantById(id);
+  const updated = await getMerchantById(id);
+  if (!updated) throw new Error('商户不存在或未更新');
+
+  // 同步更新指定年度（默认为当前评估年度）的商户快照；已锁定的历史年度不会被覆盖
+  const year = options.year ?? await getDefaultEvaluationYear();
+  const yearSnapshot = await getMerchantYear(updated.merchantNumber, year);
+  if (yearSnapshot) {
+    const fields = buildMerchantYearFieldsFromMerchant(updated, {
+      year,
+      source: 'manual-update',
+      annualStatus:
+        updated.status === 'inactive'
+          ? 'closed'
+          : yearSnapshot.annualStatus === 'pending'
+            ? 'pending'
+            : 'active',
+    });
+    await upsertMerchantYear(updated.merchantNumber, fields);
+  }
+
+  return updated;
 }
 
-// 删除商户
+// 关闭商户（软删除：主体与历史年度记录永久保留，不物理删除）
 /**
- * 删除商户
+ * 关闭商户：标记生命周期为 closed，并结束当前/指定年度的在册状态
  * @param {string} id - 商户的ObjectId字符串
- * @returns {Promise<boolean>} 删除成功返回true，失败返回false
- * @throws {Error} 当数据库操作失败时抛出错误
+ * @param {{ year?: number; reason?: string }} options - 关闭年度与原因
  */
-export async function deleteMerchant(id: string) {
+export async function deleteMerchant(id: string, options: { year?: number; reason?: string } = {}) {
   const collection = await getMerchantsCollection();
-  const result = await collection.deleteOne({ _id: new ObjectId(id) });
-  
-  if (result.deletedCount === 0) {
-    throw new Error('商户不存在或删除失败');
+  const existing = await getMerchantById(id);
+  if (!existing) {
+    throw new Error('商户不存在');
   }
-  
-  return { success: true, message: '商户已成功删除' };
+
+  const closedYear = options.year ?? await getDefaultEvaluationYear();
+  const updatedAt = new Date();
+  const result = await collection.updateOne(
+    { _id: new ObjectId(id) },
+    {
+      $set: {
+        lifecycleStatus: 'closed',
+        status: 'inactive',
+        closedYear,
+        ...(options.reason ? { closedReason: options.reason } : {}),
+        updatedAt,
+      },
+    }
+  );
+
+  if (result.matchedCount === 0) {
+    throw new Error('商户不存在');
+  }
+
+  // 结束该年度在册状态（已锁定的历史年度快照保持不变）
+  const yearSnapshot = await getMerchantYear(existing.merchantNumber, closedYear);
+  if (yearSnapshot && !yearSnapshot.snapshotLocked) {
+    const yearsCol = await getMerchantYearsCollection();
+    await yearsCol.updateOne(
+      { _id: yearSnapshot._id },
+      { $set: { annualStatus: 'closed', updatedAt: new Date() } }
+    );
+  }
+
+  return {
+    success: true,
+    message: `商户已关闭（${closedYear} 年度），历史年度记录已保留`,
+    closedYear,
+  };
 }
+
+// 明确的语义别名
+export const closeMerchant = deleteMerchant;
 
 // 根据状态获取商户
 export async function getMerchantsByStatus(status: 'active' | 'inactive' | 'pending') {

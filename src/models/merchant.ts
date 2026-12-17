@@ -27,6 +27,12 @@ export interface Merchant {
   rating?: number;         // 评分（1-5分）
   evaluationDate?: Date;   // 评估日期
   status: 'active' | 'inactive' | 'pending'; // 商户状态
+  // 商户生命周期（主体只增不删，历史年度信息见 merchant_years）
+  lifecycleStatus?: 'active' | 'closed' | 'archived'; // 生命周期状态
+  openedYear?: number;     // 开始经营/纳入评估年度
+  closedYear?: number;     // 停业/退出年度
+  closedReason?: string;   // 关闭原因
+  locationKey?: string;    // 铺位标识（同位置换商户追踪）
   notes?: string;          // 备注信息
   createdAt: Date;         // 创建时间
   updatedAt: Date;         // 更新时间
@@ -54,6 +60,10 @@ export interface CreateMerchantInput {
   phone: string;
   status: 'active' | 'inactive' | 'pending';
   notes?: string;
+  lifecycleStatus?: 'active' | 'closed' | 'archived';
+  openedYear?: number;
+  closedYear?: number;
+  locationKey?: string;
 }
 
 /**
@@ -78,5 +88,10 @@ export interface UpdateMerchantInput {
   rating?: number;
   evaluationDate?: Date;
   status?: 'active' | 'inactive' | 'pending';
+  lifecycleStatus?: 'active' | 'closed' | 'archived';
+  openedYear?: number;
+  closedYear?: number;
+  closedReason?: string;
+  locationKey?: string;
   notes?: string;
 }

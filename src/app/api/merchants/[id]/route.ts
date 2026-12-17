@@ -40,7 +40,8 @@ export async function PUT(request: NextRequest) {
     if (!id) {
       return NextResponse.json({ error: '无效的商户ID' }, { status: 400 });
     }
-    const data = await request.json() as UpdateMerchantInput;
+    const body = await request.json();
+    const { year, ...data } = body as UpdateMerchantInput & { year?: number };
     
     const merchant = await getMerchantById(id);
     if (!merchant) {
@@ -50,7 +51,9 @@ export async function PUT(request: NextRequest) {
       );
     }
     
-    const updatedMerchant = await updateMerchant(id, data);
+    const updatedMerchant = await updateMerchant(id, data, {
+      year: year !== undefined ? Number(year) : undefined,
+    });
     return NextResponse.json(updatedMerchant);
   } catch (error) {
     console.error('更新商户失败:', error);
@@ -61,7 +64,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-// 删除商户
+// 关闭商户（软删除：历史记录与商户主体永久保留，不物理删除）
 export async function DELETE(request: NextRequest) {
   const id = request.nextUrl.pathname.split('/').pop();
   try {
@@ -76,16 +79,20 @@ export async function DELETE(request: NextRequest) {
         { status: 404 }
       );
     }
-    
-    await deleteMerchant(id);
+
+    const yearParam = request.nextUrl.searchParams.get('year');
+    const result = await deleteMerchant(id, {
+      year: yearParam ? parseInt(yearParam, 10) : undefined,
+      reason: request.nextUrl.searchParams.get('reason') || undefined,
+    });
     return NextResponse.json(
-      { message: '商户删除成功' },
+      { message: result.message, closedYear: result.closedYear },
       { status: 200 }
     );
   } catch (error) {
-    console.error('删除商户失败:', error);
+    console.error('关闭商户失败:', error);
     return NextResponse.json(
-      { error: '删除商户失败', details: error instanceof Error ? error.message : String(error) },
+      { error: '关闭商户失败' },
       { status: 500 }
     );
   }

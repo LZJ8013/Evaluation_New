@@ -109,7 +109,104 @@ try {
     console.log(`[${colName}] 补充年度 ${res.modifiedCount} 条`);
   }
 
+  // 6.5 商户年度快照（混合方案：主体保留 + merchant_years 年度名册）
+  const merchantsCol = db.collection('merchants');
+  const merchantYearsCol = db.collection('merchant_years');
+  const merchants = await merchantsCol.find({}).toArray();
+  const yearByMerchant = new Map();
+  let merchantYearUpserted = 0;
+  for (const m of merchants) {
+    const openedYear = m.openedYear ?? YEAR;
+    if (m.lifecycleStatus === undefined || m.openedYear === undefined || m.locationKey === undefined) {
+      await merchantsCol.updateOne(
+        { _id: m._id },
+        {
+          $set: {
+            ...(m.lifecycleStatus === undefined ? { lifecycleStatus: m.status === 'inactive' ? 'closed' : 'active' } : {}),
+            ...(m.openedYear === undefined ? { openedYear } : {}),
+            ...(m.locationKey === undefined && m.location
+              ? { locationKey: `LOC:${String(m.location).trim().replace(/\s+/g, '')}` }
+              : {}),
+          },
+        }
+      );
+    }
+
+    const locationKey = m.locationKey ?? (m.location ? `LOC:${String(m.location).trim().replace(/\s+/g, '')}` : undefined);
+    await merchantYearsCol.updateOne(
+      { merchantNumber: m.merchantNumber, year: YEAR },
+      {
+        $set: {
+          merchantNumber: m.merchantNumber,
+          year: YEAR,
+          name: m.name,
+          shortName: m.shortName,
+          primaryCategory: m.primaryCategory,
+          secondaryCategory: m.secondaryCategory,
+          foodInvolvement: m.foodInvolvement,
+          businessScope: m.businessScope,
+          location: m.location,
+          locationKey,
+          businessHours: m.businessHours,
+          area: m.area,
+          companyName: m.companyName,
+          license: m.license,
+          department: m.department,
+          phone: m.phone,
+          notes: m.notes,
+          annualStatus: m.status === 'inactive' ? 'closed' : 'active',
+          source: 'migration-2025',
+          updatedAt: new Date(),
+        },
+        $setOnInsert: { createdAt: new Date(), snapshotLocked: false },
+      },
+      { upsert: true }
+    );
+    yearByMerchant.set(m.merchantNumber, YEAR);
+    merchantYearUpserted++;
+  }
+  console.log(`[merchant_years] 写入 ${merchantYearUpserted}/${merchants.length} 家商户 ${YEAR} 年度快照`);
+
+  // 6.6 存量评价录入冻结商户快照（不覆盖已有快照）
+  const snapshots = await merchantYearsCol.find({}).toArray();
+  const snapshotMap = new Map(snapshots.map(s => [`${s.merchantNumber}:${s.year}`, s]));
+  let entrySnapshotFilled = 0;
+  for (const entry of await db.collection('evaluation_entries').find({ merchantSnapshot: { $exists: false } }).toArray()) {
+    const snapshot = snapshotMap.get(`${entry.merchantNumber}:${entry.year}`);
+    if (!snapshot) continue;
+    await db.collection('evaluation_entries').updateOne(
+      { _id: entry._id },
+      {
+        $set: {
+          merchantSnapshot: {
+            merchantNumber: snapshot.merchantNumber,
+            year: snapshot.year,
+            name: snapshot.name,
+            shortName: snapshot.shortName,
+            primaryCategory: snapshot.primaryCategory,
+            secondaryCategory: snapshot.secondaryCategory,
+            foodInvolvement: snapshot.foodInvolvement,
+            businessScope: snapshot.businessScope,
+            location: snapshot.location,
+            locationKey: snapshot.locationKey,
+            businessHours: snapshot.businessHours,
+            area: snapshot.area,
+            companyName: snapshot.companyName,
+            license: snapshot.license,
+            department: snapshot.department,
+            phone: snapshot.phone,
+          },
+        },
+      }
+    );
+    entrySnapshotFilled++;
+  }
+  console.log(`[evaluation_entries] 补充商户快照 ${entrySnapshotFilled} 条`);
+
   // 7. 索引
+  await merchantYearsCol.createIndex({ merchantNumber: 1, year: 1 }, { unique: true });
+  await merchantYearsCol.createIndex({ year: 1, annualStatus: 1 });
+  await merchantYearsCol.createIndex({ locationKey: 1 });
   await db.collection('scoring_standards').createIndex({ year: 1 }, { unique: true });
   await db.collection('evaluation_scores').createIndex({ merchantNumber: 1, year: 1 }, { unique: true });
   await db.collection('evaluation_scores').createIndex({ year: 1 });

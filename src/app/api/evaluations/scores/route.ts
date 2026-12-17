@@ -120,7 +120,13 @@ export async function POST(request: NextRequest) {
       result,
     });
 
-    // 7. 同步更新评价录入
+    // 7. 锁定该年度商户快照，防止评分完成后误改历史商户信息
+    await db.collection('merchant_years').updateOne(
+      { merchantNumber: entry.merchantNumber, year },
+      { $set: { snapshotLocked: true, updatedAt: new Date() } }
+    );
+
+    // 8. 同步更新评价录入
     const entries = await getEvaluationEntriesCollection();
     await entries.updateOne(
       { _id: entry._id },

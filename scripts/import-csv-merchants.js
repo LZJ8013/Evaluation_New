@@ -160,18 +160,75 @@ async function importMerchantsFromCSV() {
     const existingCount = await collection.countDocuments();
     console.log(`数据库中现有商户数量: ${existingCount}`);
     
-    // 询问是否清空现有数据
+    // 不再清空数据：按商户编号增量更新主体，历史数据永久保留
     if (existingCount > 0) {
-      console.log('警告: 数据库中已有商户数据');
-      console.log('将清空现有数据并导入新数据...');
-      await collection.deleteMany({});
-      console.log('已清空现有商户数据');
+      console.log('数据库中已有商户数据，将按商户编号增量更新，不删除历史数据');
     }
-    
-    // 插入新数据
-    const result = await collection.insertMany(merchants);
-    console.log(`成功导入 ${result.insertedCount} 条商户数据`);
-    
+
+    const targetYear = Number(process.env.IMPORT_YEAR || 2025);
+    const yearsCollection = db.collection('merchant_years');
+    const now = new Date();
+    let insertedCount = 0;
+    let updatedCount = 0;
+
+    for (const merchant of merchants) {
+      const { _id, createdAt, updatedAt, ...fields } = merchant;
+      const locationKey = fields.location ? `LOC:${String(fields.location).trim().replace(/\s+/g, '')}` : undefined;
+
+      const result = await collection.updateOne(
+        { merchantNumber: fields.merchantNumber },
+        {
+          $set: {
+            ...fields,
+            locationKey,
+            updatedAt: now,
+          },
+          $setOnInsert: {
+            status: fields.status || 'active',
+            lifecycleStatus: 'active',
+            openedYear: targetYear,
+            createdAt: now,
+            evaluations: [],
+          },
+        },
+        { upsert: true }
+      );
+      if (result.upsertedCount > 0) insertedCount++;
+      else updatedCount++;
+
+      // 写入目标年度快照（不影响其他年度）
+      await yearsCollection.updateOne(
+        { merchantNumber: fields.merchantNumber, year: targetYear },
+        {
+          $set: {
+            merchantNumber: fields.merchantNumber,
+            year: targetYear,
+            name: fields.name,
+            shortName: fields.shortName,
+            primaryCategory: fields.primaryCategory,
+            secondaryCategory: fields.secondaryCategory,
+            foodInvolvement: fields.foodInvolvement,
+            businessScope: fields.businessScope,
+            location: fields.location,
+            locationKey,
+            businessHours: fields.businessHours,
+            area: fields.area,
+            companyName: fields.companyName,
+            license: fields.license,
+            department: fields.department,
+            phone: fields.phone,
+            notes: fields.notes,
+            annualStatus: 'active',
+            source: 'import-script',
+            updatedAt: now,
+          },
+          $setOnInsert: { createdAt: now, snapshotLocked: false },
+        },
+        { upsert: true }
+      );
+    }
+    console.log(`主体导入完成：新增 ${insertedCount} 条，更新 ${updatedCount} 条，年度快照 ${targetYear} 已写入`);
+
     // 验证导入结果
     const finalCount = await collection.countDocuments();
     console.log(`导入后数据库中商户总数: ${finalCount}`);

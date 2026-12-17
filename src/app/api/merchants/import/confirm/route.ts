@@ -63,7 +63,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(request: NextRequest) {
   try {
-    const { duplicates, actions } = await request.json();
+    const { duplicates, actions, year } = await request.json();
 
     if (!duplicates || !actions) {
       return NextResponse.json(
@@ -113,7 +113,9 @@ export async function POST(request: NextRequest) {
               foodInvolvement: duplicate.newData.foodInvolvement?.trim() || ''
             };
             
-            await updateMerchant(duplicate.existingMerchant._id.toString(), updateData);
+            await updateMerchant(duplicate.existingMerchant._id.toString(), updateData, {
+              year: year ? Number(year) : undefined,
+            });
             results.updatedCount++;
             break;
             
@@ -149,7 +151,10 @@ export async function POST(request: NextRequest) {
               foodInvolvement: duplicate.newData.foodInvolvement || ''
             };
             
-            await createMerchant(createData);
+            await createMerchant(createData, {
+              year: year ? Number(year) : undefined,
+              source: 'import',
+            });
             results.importedCount++;
             break;
             

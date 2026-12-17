@@ -10,6 +10,7 @@ import {
 } from '@/models/evaluation-entry';
 import { getMerchantsCollection } from './merchants';
 import { resolveEvaluationYear } from './evaluation-year';
+import { getMerchantYear, buildMerchantSnapshot } from './merchant-years';
 
 // 获取评价录入集合
 export async function getEvaluationEntriesCollection(): Promise<Collection<EvaluationEntry>> {
@@ -35,7 +36,7 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
   // 生成录入编号
   const entryId = generateEntryId();
   
-  // 获取商户信息（验证商户是否存在）
+  // 获取商户主体（验证商户是否存在）
   const merchant = await merchantsCollection.findOne({ merchantNumber: data.merchantNumber });
   if (!merchant) {
     throw new Error('商户不存在');
@@ -46,6 +47,13 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
   if (!year) {
     throw new Error(`无法从批次 ${data.batchId} 解析考核年度，请检查批次是否存在`);
   }
+
+  // 校验商户在该年度名册中，并取当年快照（历史年度信息不会随主体修改而变化）
+  const merchantYear = await getMerchantYear(data.merchantNumber, year);
+  if (!merchantYear) {
+    throw new Error(`商户 ${data.merchantNumber} 不在 ${year} 年度名册中，请先导入或创建该年度商户信息`);
+  }
+  const merchantSnapshot = buildMerchantSnapshot(merchantYear);
   
   // 检查是否已存在相同批次和商户的记录
   const existingEntry = await collection.findOne({
@@ -62,8 +70,13 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
     batchId: data.batchId,
     year,
     merchantNumber: data.merchantNumber,
-    merchantShortName: data.merchantShortName,
-    ...(data.secondaryCategory !== undefined ? { secondaryCategory: data.secondaryCategory } : {}),
+    merchantSnapshot,
+    merchantShortName: data.merchantShortName || (merchantYear.shortName || merchantYear.name || ''),
+    ...(data.secondaryCategory !== undefined
+      ? { secondaryCategory: data.secondaryCategory }
+      : merchantYear.secondaryCategory
+        ? { secondaryCategory: merchantYear.secondaryCategory }
+        : {}),
     ...(data.businessYears !== undefined ? { businessYears: data.businessYears } : {}),
     ...(data.brandName !== undefined ? { brandName: data.brandName } : {}),
     ...(data.brandScore !== undefined ? { brandScore: data.brandScore } : {}),
