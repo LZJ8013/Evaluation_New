@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
     // 获取评价录入列表
     const query: EvaluationEntryQuery = {
       batchId: searchParams.get('batchId') || undefined,
+      year: searchParams.get('year') ? parseInt(searchParams.get('year')!) : undefined,
       merchantNumber: searchParams.get('merchantNumber') || undefined,
       status: searchParams.get('status') as any || undefined,
       entryPerson: searchParams.get('entryPerson') || undefined,
@@ -134,7 +135,18 @@ export async function POST(request: NextRequest) {
       hasRefusedInspection: body.hasRefusedInspection || false,
       hasFoodSafetyIncident: body.hasFoodSafetyIncident || false,
       remarks: body.remarks,
-      entryPerson: body.entryPerson
+      entryPerson: body.entryPerson,
+      secondaryCategory: body.secondaryCategory,
+      businessYears: body.businessYears,
+      brandName: body.brandName,
+      brandScore: body.brandScore,
+      professionalTraining: body.professionalTraining,
+      categoryVarietyCount: body.categoryVarietyCount,
+      timelinessCount: body.timelinessCount,
+      fireSafetySeriousCount: body.fireSafetySeriousCount,
+      fireSafetyGeneralCount: body.fireSafetyGeneralCount,
+      businessOrderSeriousCount: body.businessOrderSeriousCount,
+      businessOrderGeneralCount: body.businessOrderGeneralCount
     };
     
     // 验证必填字段

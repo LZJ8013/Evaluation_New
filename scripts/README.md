@@ -23,4 +23,9 @@
 | `remove-service-type-data.js` | 清理已废弃的 `serviceType` 相关数据 |
 | `update-missing-fields.js` | 补全商户记录缺失字段 |
 
-> 以上脚本均为历史一次性脚本，仅用于旧数据修复；新环境的数据已迁移完成，日常业务无需执行。
+| 脚本 | 说明 |
+| --- | --- |
+| `migrate-year-2025.mjs` | 写入 2025 年度评分标准，把存量批次/录入/加减分/参数数据归入 2025 年度并创建年度索引（幂等，可重复执行） |
+| `verify-2025-scoring.ts` | 2025 年度评分公式验证（`npx -y tsx scripts/verify-2025-scoring.ts`，38 项断言） |
+
+> 除 `migrate-year-2025.mjs` 外，以上脚本均为历史一次性脚本，仅用于旧数据修复；新环境的数据已迁移完成，日常业务无需执行。

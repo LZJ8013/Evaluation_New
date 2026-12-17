@@ -10,6 +10,20 @@ import { FormulaItem } from '@/models/formula';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+
+    // 新口径：按年度标准计算完整评分（entry + year）
+    if (body.entry) {
+      const year = Number(body.year);
+      if (!Number.isFinite(year)) {
+        return NextResponse.json({ error: '缺少考核年度 year' }, { status: 400 });
+      }
+      const { getScoringStandard } = await import('@/lib/scoring/repository');
+      const { calculateMerchantScore } = await import('@/lib/scoring/calculate');
+      const standard = await getScoringStandard(year);
+      const result = calculateMerchantScore(body.entry, standard, body.specialScore || null);
+      return NextResponse.json({ success: true, data: result });
+    }
+
     const { context, formulaCodes } = body as {
       context: FormulaContext;
       formulaCodes?: string[]; // 可选：指定要计算的公式代码

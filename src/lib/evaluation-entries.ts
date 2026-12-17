@@ -9,6 +9,7 @@ import {
   EvaluationEntryStats
 } from '@/models/evaluation-entry';
 import { getMerchantsCollection } from './merchants';
+import { resolveEvaluationYear } from './evaluation-year';
 
 // 获取评价录入集合
 export async function getEvaluationEntriesCollection(): Promise<Collection<EvaluationEntry>> {
@@ -39,6 +40,12 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
   if (!merchant) {
     throw new Error('商户不存在');
   }
+
+  // 从批次解析考核年度，保证录入数据归属到对应年度的评分标准
+  const year = await resolveEvaluationYear(data.batchId);
+  if (!year) {
+    throw new Error(`无法从批次 ${data.batchId} 解析考核年度，请检查批次是否存在`);
+  }
   
   // 检查是否已存在相同批次和商户的记录
   const existingEntry = await collection.findOne({
@@ -53,8 +60,20 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
   const entry: EvaluationEntry = {
     entryId,
     batchId: data.batchId,
+    year,
     merchantNumber: data.merchantNumber,
     merchantShortName: data.merchantShortName,
+    ...(data.secondaryCategory !== undefined ? { secondaryCategory: data.secondaryCategory } : {}),
+    ...(data.businessYears !== undefined ? { businessYears: data.businessYears } : {}),
+    ...(data.brandName !== undefined ? { brandName: data.brandName } : {}),
+    ...(data.brandScore !== undefined ? { brandScore: data.brandScore } : {}),
+    ...(data.professionalTraining !== undefined ? { professionalTraining: data.professionalTraining } : {}),
+    ...(data.categoryVarietyCount !== undefined ? { categoryVarietyCount: data.categoryVarietyCount } : {}),
+    ...(data.timelinessCount !== undefined ? { timelinessCount: data.timelinessCount } : {}),
+    ...(data.fireSafetySeriousCount !== undefined ? { fireSafetySeriousCount: data.fireSafetySeriousCount } : {}),
+    ...(data.fireSafetyGeneralCount !== undefined ? { fireSafetyGeneralCount: data.fireSafetyGeneralCount } : {}),
+    ...(data.businessOrderSeriousCount !== undefined ? { businessOrderSeriousCount: data.businessOrderSeriousCount } : {}),
+    ...(data.businessOrderGeneralCount !== undefined ? { businessOrderGeneralCount: data.businessOrderGeneralCount } : {}),
     totalRegisteredCapital: data.totalRegisteredCapital,
     projectRegisteredCapital: data.projectRegisteredCapital,
     campusBusinessStartDate: data.campusBusinessStartDate,
@@ -279,6 +298,10 @@ export async function getEvaluationEntries(query: EvaluationEntryQuery = {}): Pr
   
   if (query.batchId) {
     filter.batchId = query.batchId;
+  }
+
+  if (query.year !== undefined) {
+    filter.year = query.year;
   }
   
   if (query.merchantNumber) {

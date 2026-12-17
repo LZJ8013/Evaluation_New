@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
     
     const query: SpecialScoreEntryQuery = {
       batchId: searchParams.get('batchId') || undefined,
+      year: searchParams.get('year') ? parseInt(searchParams.get('year')!) : undefined,
       merchantNumber: searchParams.get('merchantNumber') || undefined,
       merchantName: searchParams.get('merchantName') || undefined,
       status: searchParams.get('status') as any || undefined,

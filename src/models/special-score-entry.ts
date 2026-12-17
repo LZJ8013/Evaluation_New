@@ -23,6 +23,7 @@ export interface SpecialScoreEntry {
   _id?: ObjectId
   entryId: string // 录入编号
   batchId: string // 批次ID
+  year: number // 考核年度（对应年度评分标准）
   merchantNumber: string // 商户编号
   merchantName: string // 商户名称
   
@@ -92,6 +93,7 @@ export interface UpdateSpecialScoreEntryInput {
 // 专项分数录入查询参数
 export interface SpecialScoreEntryQuery {
   batchId?: string
+  year?: number
   merchantNumber?: string
   merchantName?: string
   status?: 'draft' | 'submitted' | 'reviewed' | 'approved' | 'rejected'

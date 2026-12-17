@@ -1,0 +1,181 @@
+// 年度评分标准（算法文件）与算分结果的通用类型
+// 每年一份 ScoringStandard 保存到 scoring_standards 集合（year 唯一），
+// 对应年度的批次/录入/加减分/商户分值都通过 year 关联到该标准。
+
+export type Grade = 'A' | 'B' | 'C' | 'D';
+
+export interface GradeThreshold {
+  grade: Grade;
+  minScore: number;
+  label: string;
+  color: string;
+}
+
+export interface SatisfactionSourceConfig {
+  field: string;
+  label: string;
+  max: number;
+  weight: number;
+}
+
+export interface DeductionRuleConfig {
+  code: string;
+  name: string;
+  points: number;
+  pointsOptions?: number[];
+  downgradeLevel: number;
+  recoveryPeriod: string;
+}
+
+export interface ScoringBaselines {
+  registeredCapitalCap: number;
+  socialInsuranceCap: number;
+  businessYearsCap: number;
+  brandScore: number;
+  area: number;
+  totalInvestment: number;
+  unitInvestment: number;
+  categoryVarietySku: number;
+  areaEfficiency: number;
+  [key: string]: any;
+}
+
+export interface ScoringStandard {
+  year: number;
+  version: string;
+  name: string;
+  effectiveFrom: string;
+  sourceDocument?: string;
+  totalBaseScore: number;
+  gradeThresholds: GradeThreshold[];
+  gradeOrder: Grade[];
+  baselines: ScoringBaselines;
+  enterpriseStrength: {
+    maxScore: number;
+    registeredCapital: { maxScore: number; totalWeight: number; projectWeight: number };
+    businessYears: { maxScore: number; fullYears: number };
+    brand: { maxScore: number };
+    enterpriseType: { maxScore: number; scores: Record<string, number>; defaultScore: number };
+    socialInsurance: { maxScore: number };
+    managementStandard: {
+      maxScore: number;
+      documents: {
+        maxScore: number;
+        chainFullScore: number;
+        independentFullScore: number;
+        perMissing: number;
+      };
+      professionalStaff: {
+        maxScore: number;
+        baseScores: Record<string, number>;
+        defaultBaseScore: number;
+        perMissing: number;
+      };
+    };
+  };
+  hardwareFacilities: {
+    maxScore: number;
+    businessArea: { maxScore: number; indoorWeight: number; outdoorWeight: number };
+    basicInvestment: { maxScore: number; annualDepreciation: number };
+    externalFacilities: { maxScore: number; pointsPerItem: number };
+  };
+  operationStatus: {
+    maxScore: number;
+    category: { maxScore: number };
+    price: {
+      maxScore: number;
+      surveyBaseScore: number;
+      comparisonBaseScore: number;
+      otherBaseScore: number;
+      chainBonus: number;
+      perNoPriceTag: number;
+    };
+    timeliness: { maxScore: number };
+    areaEfficiency: { maxScore: number };
+    satisfaction: { maxScore: number; sources: SatisfactionSourceConfig[] };
+    complaint: {
+      minScore: number;
+      unresolvedPenalty: number;
+      resolvedBonus: number;
+    };
+    regulatory: {
+      baseScore: number;
+      fireSeriousPenalty: number;
+      fireGeneralPenalty: number;
+      foodSafetyMaxPenalty: number;
+      orderSeriousPenalty: number;
+      orderGeneralPenalty: number;
+      minScore: number;
+    };
+  };
+  deductionRules: DeductionRuleConfig[];
+}
+
+export interface SpecialScoreItemInput {
+  ruleId?: string;
+  ruleName?: string;
+  ruleType?: string;
+  points: number;
+  status?: string;
+  description?: string;
+}
+
+export interface SpecialScoreInput {
+  scoreItems?: SpecialScoreItemInput[];
+  netPoints?: number;
+}
+
+export interface ScoringEntryInput {
+  [key: string]: any;
+}
+
+export interface ScoreItemResult {
+  key: string;
+  name: string;
+  maxScore: number;
+  score: number;
+  detail: string;
+}
+
+export interface ScoreDimensionResult {
+  key: 'enterpriseStrength' | 'hardwareFacilities' | 'operationStatus';
+  name: string;
+  maxScore: number;
+  subtotal: number;
+  items: ScoreItemResult[];
+}
+
+export interface SpecialScoreResult {
+  items: Array<{
+    ruleName: string;
+    points: number;
+    officialRule?: string;
+    downgradeLevel: number;
+  }>;
+  totalBonus: number;
+  totalDeduction: number;
+  netScore: number;
+  downgradeLevel: number;
+  downgradeReasons: string[];
+}
+
+export interface ScoreCalculationResult {
+  year: number;
+  standardVersion: string;
+  standardName: string;
+  dimensions: {
+    enterpriseStrength: ScoreDimensionResult;
+    hardwareFacilities: ScoreDimensionResult;
+    operationStatus: ScoreDimensionResult;
+  };
+  baseScore: number;
+  special: SpecialScoreResult;
+  totalScore: number;
+  baseGrade: Grade;
+  finalGrade: Grade;
+  grade: Grade;
+  gradeLabel: string;
+  gradeColor: string;
+  gradeThresholds: GradeThreshold[];
+  calculatedAt: string;
+}

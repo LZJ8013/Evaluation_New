@@ -110,45 +110,34 @@ export async function PUT(
       });
     }
     
-    // 普通更新
-    const updateInput: UpdateEvaluationEntryInput = {
-      merchantShortName: body.merchantShortName,
-      totalRegisteredCapital: body.totalRegisteredCapital,
-      projectRegisteredCapital: body.projectRegisteredCapital,
-      campusBusinessStartDate: body.campusBusinessStartDate,
-      businessType: body.businessType,
-      socialInsuranceCount: body.socialInsuranceCount,
-      missingDocuments: body.missingDocuments,
-      isChainStore: body.isChainStore,
-      missingProfessionalStaff: body.missingProfessionalStaff,
-      indoorArea: body.indoorArea,
-      outdoorArea: body.outdoorArea,
-      totalArea: body.totalArea,
-      totalInvestment: body.totalInvestment,
-      unitAreaInvestment: body.unitAreaInvestment,
-      depreciationRate: body.depreciationRate,
-      hasHomeService: body.hasHomeService,
-      hasLogisticsService: body.hasLogisticsService,
-      hasSharedEquipment: body.hasSharedEquipment,
-      publicPriceVarieties: body.publicPriceVarieties,
-      priceEvaluation: body.priceEvaluation,
-      has24HourService: body.has24HourService,
-      averageRevenue3Years: body.averageRevenue3Years,
-      businessArea: body.businessArea,
-      areaEfficiency: body.areaEfficiency,
-      publicSatisfactionScore: body.publicSatisfactionScore,
-      publicReviewScore: body.publicReviewScore,
-      checkScore: body.checkScore,
-      departmentEvaluationScore: body.departmentEvaluationScore,
-      complaintsCount: body.complaintsCount,
-      resolvedCount: body.resolvedCount,
-      seriousViolations: body.seriousViolations,
-      generalViolations: body.generalViolations,
-      foodSafetyScore: body.foodSafetyScore,
-      remarks: body.remarks,
-      status: body.status,
-      lastModifiedBy: body.lastModifiedBy
-    };
+    // 普通更新（只写入请求中实际提供的字段）
+    const allowedFields: Array<keyof UpdateEvaluationEntryInput> = [
+      'merchantShortName', 'totalRegisteredCapital', 'projectRegisteredCapital',
+      'campusBusinessStartDate', 'businessType', 'socialInsuranceCount',
+      'missingDocuments', 'isChainStore', 'missingProfessionalStaff',
+      'indoorArea', 'outdoorArea', 'totalArea', 'decorationCost', 'equipmentCost',
+      'totalInvestment', 'unitAreaInvestment', 'renovationDate', 'depreciationRate',
+      'hasHomeService', 'hasLogisticsService', 'hasSharedEquipment',
+      'publicPriceVarieties', 'priceEvaluation', 'priceEvaluationMethod',
+      'priceWeightedAverage', 'priceComparisonRatio', 'noPriceTagCount',
+      'has24HourService', 'averageRevenue3Years', 'businessArea', 'areaEfficiency',
+      'publicSatisfactionScore', 'publicReviewScore', 'checkScore',
+      'departmentEvaluationScore', 'complaintsCount', 'resolvedCount',
+      'seriousViolations', 'generalViolations', 'foodSafetyScore',
+      'hasUnlicensedOperation', 'hasRepeatedViolations', 'hasRefusedInspection',
+      'hasFoodSafetyIncident', 'remarks', 'status', 'lastModifiedBy',
+      'secondaryCategory', 'businessYears', 'brandName', 'brandScore',
+      'professionalTraining', 'categoryVarietyCount', 'timelinessCount',
+      'fireSafetySeriousCount', 'fireSafetyGeneralCount',
+      'businessOrderSeriousCount', 'businessOrderGeneralCount',
+      'totalScore', 'grade', 'scoreCalculationDetails', 'completedAt'
+    ];
+    const updateInput: UpdateEvaluationEntryInput = {};
+    for (const field of allowedFields) {
+      if (body[field] !== undefined) {
+        (updateInput as any)[field] = body[field];
+      }
+    }
     
     const entry = await updateEvaluationEntry(id, updateInput);
     

@@ -6,6 +6,7 @@ import {
   SpecialScoreEntryQuery,
   SpecialScoreEntryStats
 } from '@/models/special-score-entry'
+import { resolveEvaluationYear } from './evaluation-year'
 
 let client: MongoClient | undefined
 let db: Db | undefined
@@ -54,10 +55,17 @@ export async function createSpecialScoreEntry(input: CreateSpecialScoreEntryInpu
     .reduce((sum, item) => sum + item.points, 0)
   
   const netPoints = totalBonusPoints - totalDeductionPoints
+
+  // 解析考核年度：优先取批次年度，其次从评价周期文本解析，最后回退到当前年份
+  const periodYearMatch = String(input.evaluationPeriod || '').match(/(?:19|20)\d{2}/)
+  const year =
+    (await resolveEvaluationYear(input.batchId)) ??
+    (periodYearMatch ? Number(periodYearMatch[0]) : new Date().getFullYear())
   
   const entry: SpecialScoreEntry = {
     entryId: generateSpecialScoreEntryId(),
     batchId: input.batchId,
+    year,
     merchantNumber: input.merchantNumber,
     merchantName: input.merchantName,
     evaluationDate: input.evaluationDate,
@@ -90,6 +98,7 @@ export async function getSpecialScoreEntries(query: SpecialScoreEntryQuery = {})
   const filter: any = {}
   
   if (query.batchId) filter.batchId = query.batchId
+  if (query.year !== undefined) filter.year = query.year
   if (query.merchantNumber) filter.merchantNumber = { $regex: query.merchantNumber, $options: 'i' }
   if (query.merchantName) filter.merchantName = { $regex: query.merchantName, $options: 'i' }
   if (query.status) filter.status = query.status

@@ -5,10 +5,16 @@ export interface EvaluationEntry {
   _id?: ObjectId
   entryId: string // 录入编号
   batchId: string // 批次ID
+  year: number // 考核年度（对应年度评分标准 scoring_standards.year）
   merchantNumber: string // 商户编号（关联商户信息，不重复录入商户名称等基础信息）
   
   // 基本信息
   merchantShortName: string // 商户简称
+  secondaryCategory?: string // 二级业态分类（用于分类基准值匹配）
+  businessYears?: number // 经营年限（年，可由开始经营日期计算或直接填写）
+  brandName?: string // 所属商业品牌名称
+  brandScore?: number // 商业品牌评价得分 q
+  professionalTraining?: string // 专业人才情况（持证上岗/无培训/无任命等）
   totalRegisteredCapital: number // 总公司注册资金（万元）
   projectRegisteredCapital: number // 本项目注册资金（万元）
   campusBusinessStartDate: string // 在校内开始经营日期
@@ -56,11 +62,19 @@ export interface EvaluationEntry {
   checkScore: number // 清点评分值
   departmentEvaluationScore: number // 二级单位评价百分制分值
   
+  // 运营补充字段
+  categoryVarietyCount?: number // 现场 SKU/服务品类数量（品类得分用）
+  timelinessCount?: number // 24小时营业/小时达等措施计数
+
   // 违规情况
   complaintsCount: number // 校内/外投诉（件）
   resolvedCount: number // 整改、解决（件）
-  seriousViolations: number // 严重违规行为（个）
-  generalViolations: number // 一般违规行为（个）
+  seriousViolations: number // 严重违规行为（个，旧字段，监管问题兼容用）
+  generalViolations: number // 一般违规行为（个，旧字段，监管问题兼容用）
+  fireSafetySeriousCount?: number // 消防安全严重问题次数
+  fireSafetyGeneralCount?: number // 消防安全一般问题次数
+  businessOrderSeriousCount?: number // 商贸经营秩序严重问题次数
+  businessOrderGeneralCount?: number // 商贸经营秩序一般问题次数
   foodSafetyScore: number // 食品安全评估分数百分比
   
   // 减分项
@@ -73,7 +87,7 @@ export interface EvaluationEntry {
   remarks: string // 备注
   
   // 录入状态
-  status: 'draft' | 'submitted' | 'reviewed' | 'approved' | 'rejected'
+  status: 'draft' | 'submitted' | 'reviewed' | 'approved' | 'rejected' | 'completed'
   
   // 审核信息
   reviewInfo?: {
@@ -146,6 +160,18 @@ export interface CreateEvaluationEntryInput {
   hasFoodSafetyIncident: boolean
   remarks: string
   entryPerson: string
+  // 评分扩展字段（可选，按年度标准使用）
+  secondaryCategory?: string
+  businessYears?: number
+  brandName?: string
+  brandScore?: number
+  professionalTraining?: string
+  categoryVarietyCount?: number
+  timelinessCount?: number
+  fireSafetySeriousCount?: number
+  fireSafetyGeneralCount?: number
+  businessOrderSeriousCount?: number
+  businessOrderGeneralCount?: number
 }
 
 // 更新评价录入的输入类型
@@ -193,6 +219,25 @@ export interface UpdateEvaluationEntryInput {
   remarks?: string
   status?: EvaluationEntry['status']
   lastModifiedBy?: string
+  secondaryCategory?: string
+  businessYears?: number
+  brandName?: string
+  brandScore?: number
+  professionalTraining?: string
+  categoryVarietyCount?: number
+  timelinessCount?: number
+  fireSafetySeriousCount?: number
+  fireSafetyGeneralCount?: number
+  businessOrderSeriousCount?: number
+  businessOrderGeneralCount?: number
+  hasUnlicensedOperation?: boolean
+  hasRepeatedViolations?: boolean
+  hasRefusedInspection?: boolean
+  hasFoodSafetyIncident?: boolean
+  totalScore?: number
+  grade?: string
+  scoreCalculationDetails?: any
+  completedAt?: string
 }
 
 // 审核评价录入的输入类型
@@ -205,6 +250,7 @@ export interface ReviewEvaluationEntryInput {
 // 评价录入查询条件
 export interface EvaluationEntryQuery {
   batchId?: string;
+  year?: number;
   merchantNumber?: string;
   status?: EvaluationEntry['status'];
   entryPerson?: string;
