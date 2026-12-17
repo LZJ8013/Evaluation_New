@@ -11,11 +11,11 @@
 
 ## 一、推送代码到 GitHub
 
-云托管直接从代码仓库构建镜像，先确保最新代码已推送到 GitHub 新仓库 `Evaluation_New`：
+云托管直接从代码仓库构建镜像，仓库已配置为 `git@github.com:LZJ8013/Evaluation_New.git`，先确保最新代码已推送到 GitHub 仓库 `Evaluation_New`：
 
 ```bash
 git add .
-git commit -m "chore: 部署配置切换为腾讯云开发 CloudBase 云托管"
+git commit -m "chore: 配置国内镜像源，完成 CloudBase 国内部署准备"
 git push -u origin main
 ```
 
@@ -59,7 +59,9 @@ git push -u origin main
 ## 四、注意事项
 
 1. **MongoDB 网络可达**：若使用 MongoDB Atlas，需要在 Atlas 的 Network Access 中放通公网访问（云托管出口 IP 不固定），或改用腾讯云 MongoDB 并通过内网连接。
-2. **Docker 基础镜像拉取**：默认使用 `node:20-slim`。如构建时拉取 Docker Hub 超时，可将 `Dockerfile` 中所有 `node:20-slim` 换成可用的国内镜像源地址。
+2. **国内镜像源已配置**：
+   - 依赖安装：项目根目录 `.npmrc` 已将 npm registry 指向 `https://registry.npmmirror.com`，并启用 `replace-registry-host=always` 替换 `package-lock.json` 中的 registry.npmjs.org 地址，本地和云托管构建都会走国内源
+   - Docker 基础镜像：`Dockerfile` 默认使用国内镜像 `docker.m.daocloud.io/library/node:20-slim`，如该镜像不可用可通过 `--build-arg NODE_IMAGE=<可用镜像地址>` 覆盖
 3. **页面访问慢或超时**：部分接口查询较重时，可在云托管控制台适当调大实例规格与请求超时时间。
 4. **本地验证生产构建**：
 

@@ -1,0 +1,436 @@
+[2025-06-01 22:14:39] Started by user coding
+[2025-06-01 22:14:39] Running in Durability level: MAX_SURVIVABILITY
+[2025-06-01 22:14:39] [Pipeline] Start of Pipeline
+[2025-06-01 22:14:40] [Pipeline] getContext
+[2025-06-01 22:14:40] [Pipeline] node
+[2025-06-01 22:14:40] Running on Jenkins in /root/workspace
+[2025-06-01 22:14:40] [Pipeline] {
+[2025-06-01 22:14:41] [Pipeline] echo
+[2025-06-01 22:14:41] 为了减少公共节点使用 docker 作为构建环境，使用 docker 时报错 [docker not found]，CODING 将会默认注入 [-v /var/run/docker.sock:/var/run/docker.sock -v /usr/bin/docker:/usr/bin/docker] 到 args 中。如果是自定节点请自行添加 args，参考文档： https://coding.net/help/docs/ci/faq/plugin.html#docker-not-found
+[2025-06-01 22:14:41] [Pipeline] echo
+[2025-06-01 22:14:41] originalArgs: -v /root/.cloudbase-pnpm-cache:/root/.pnpm-store         -v /root/.cloudbase-yarn-cache:/usr/local/share/.cache/yarn/v6         -v /root/.cloudbase-npm-cache:/root/.npm         -v /root/.weapps-build/app:/root/.weapps-build/app         -v /root/.weapps-materials/gsd-h5-react@0.0.70:/root/.weapps-materials/gsd-h5-react@0.0.70         -v /root/.weapps-materials/CLOUDBASE_BUSSINESS@1627377179261:/root/.weapps-materials/CLOUDBASE_BUSSINESS@1627377179261         -v /root/cloudbase-framework/registry/node_modules/@cloudbase/framework-plugin-low-code:/root/.tmp/framework-plugin-low-code injectArgs:  -v /usr/bin/docker:/usr/bin/docker -v /var/run/docker.sock:/var/run/docker.sock
+[2025-06-01 22:14:41] [Pipeline] echo
+[2025-06-01 22:14:41] afterInjectArgs: -v /root/.cloudbase-pnpm-cache:/root/.pnpm-store         -v /root/.cloudbase-yarn-cache:/usr/local/share/.cache/yarn/v6         -v /root/.cloudbase-npm-cache:/root/.npm         -v /root/.weapps-build/app:/root/.weapps-build/app         -v /root/.weapps-materials/gsd-h5-react@0.0.70:/root/.weapps-materials/gsd-h5-react@0.0.70         -v /root/.weapps-materials/CLOUDBASE_BUSSINESS@1627377179261:/root/.weapps-materials/CLOUDBASE_BUSSINESS@1627377179261         -v /root/cloudbase-framework/registry/node_modules/@cloudbase/framework-plugin-low-code:/root/.tmp/framework-plugin-low-code  -v /usr/bin/docker:/usr/bin/docker -v /var/run/docker.sock:/var/run/docker.sock
+[2025-06-01 22:14:42] [Pipeline] isUnix
+[2025-06-01 22:14:42] [Pipeline] sh
+[2025-06-01 22:14:42] + docker inspect -f . ccr.ccs.tencentyun.com/cloudbaseframework/cloudbase-framework-runner:1.8.15
+[2025-06-01 22:14:42] .
+[2025-06-01 22:14:43] [Pipeline] withDockerContainer
+[2025-06-01 22:14:43] Jenkins does not seem to be running inside a container
+[2025-06-01 22:14:43] $ docker run -t -d -u 0:0 -v /root/.cloudbase-pnpm-cache:/root/.pnpm-store -v /root/.cloudbase-yarn-cache:/usr/local/share/.cache/yarn/v6 -v /root/.cloudbase-npm-cache:/root/.npm -v /root/.weapps-build/app:/root/.weapps-build/app -v /root/.weapps-materials/gsd-h5-react@0.0.70:/root/.weapps-materials/gsd-h5-react@0.0.70 -v /root/.weapps-materials/CLOUDBASE_BUSSINESS@1627377179261:/root/.weapps-materials/CLOUDBASE_BUSSINESS@1627377179261 -v /root/cloudbase-framework/registry/node_modules/@cloudbase/framework-plugin-low-code:/root/.tmp/framework-plugin-low-code -v /usr/bin/docker:/usr/bin/docker -v /var/run/docker.sock:/var/run/docker.sock -w /root/workspace -v /root/workspace:/root/workspace:rw,z -v /root/workspace@tmp:/root/workspace@tmp:rw,z -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** -e ******** ccr.ccs.tencentyun.com/cloudbaseframework/cloudbase-framework-runner:1.8.15 cat
+[2025-06-01 22:14:47] $ docker top 65795a7cdd0ccef3847d5f8b8bfcdfd3bab40f71617ff639dc21929ca7fbbbb7 -eo pid,comm
+[2025-06-01 22:14:48] [Pipeline] {
+[2025-06-01 22:14:48] [Pipeline] stage
+[2025-06-01 22:14:48] [Pipeline] { (检出 ZIP 包)
+[2025-06-01 22:14:48] Stage "检出 ZIP 包" skipped due to when conditional
+[2025-06-01 22:14:48] [Pipeline] }
+[2025-06-01 22:14:48] [Pipeline] // stage
+[2025-06-01 22:14:48] [Pipeline] stage
+[2025-06-01 22:14:48] [Pipeline] { (检出代码仓库)
+[2025-06-01 22:14:48] [Pipeline] sh
+[2025-06-01 22:14:49] + cd /root
+[2025-06-01 22:14:49] + git clone --depth 1 --branch main ****** cloudbase-workspace
+[2025-06-01 22:14:49] Cloning into 'cloudbase-workspace'...
+[2025-06-01 22:14:53] + rm -rf cloudbase-workspace/.git
+[2025-06-01 22:14:53] [Pipeline] }
+[2025-06-01 22:14:53] [Pipeline] // stage
+[2025-06-01 22:14:53] [Pipeline] stage
+[2025-06-01 22:14:53] [Pipeline] { (提交代码)
+[2025-06-01 22:14:53] [Pipeline] script
+[2025-06-01 22:14:53] [Pipeline] {
+[2025-06-01 22:14:53] [Pipeline] }
+[2025-06-01 22:14:53] [Pipeline] // script
+[2025-06-01 22:14:53] [Pipeline] }
+[2025-06-01 22:14:53] [Pipeline] // stage
+[2025-06-01 22:14:53] [Pipeline] stage
+[2025-06-01 22:14:53] [Pipeline] { (登录)
+[2025-06-01 22:14:53] [Pipeline] sh
+[2025-06-01 22:14:54] + tcb login --apiKeyId ****** --apiKey '******' --token ******
+[2025-06-01 22:14:54] CloudBase CLI 1.9.2
+[2025-06-01 22:14:54] CloudBase Framework 1.8.15
+[2025-06-01 22:14:56] - 数据加载中...
+[2025-06-01 22:14:56] - 检验登录状态
+[2025-06-01 22:14:56] - 正在验证腾讯云密钥...
+[2025-06-01 22:14:56] ✔ 登录成功！
+[2025-06-01 22:14:56] 可使用下面命令继续操作：
+[2025-06-01 22:14:56] 
+[2025-06-01 22:14:56] – 创建免费环境
+[2025-06-01 22:14:56] 
+[2025-06-01 22:14:56]   $ tcb env create envName
+[2025-06-01 22:14:56] 
+[2025-06-01 22:14:56] – 初始化云开发项目
+[2025-06-01 22:14:56] 
+[2025-06-01 22:14:56]   $ tcb new
+[2025-06-01 22:14:56] 
+[2025-06-01 22:14:56] – 部署云函数
+[2025-06-01 22:14:56] 
+[2025-06-01 22:14:56]   $ tcb fn deploy
+[2025-06-01 22:14:56] 
+[2025-06-01 22:14:56] – 查看命令使用介绍
+[2025-06-01 22:14:56] 
+[2025-06-01 22:14:56]   $ tcb -h
+[2025-06-01 22:14:56] 
+[2025-06-01 22:14:56] Tips：可以使用简写命令 tcb 代替 cloudbase
+[2025-06-01 22:14:56] + rm -rf /root/cloudbase-framework/registry/node_modules/@cloudbase/framework-plugin-low-code
+[2025-06-01 22:14:56] + cp -r /root/.tmp/framework-plugin-low-code /root/cloudbase-framework/registry/node_modules/@cloudbase/framework-plugin-low-code
+[2025-06-01 22:15:35] [Pipeline] }
+[2025-06-01 22:15:35] [Pipeline] // stage
+[2025-06-01 22:15:35] [Pipeline] stage
+[2025-06-01 22:15:35] [Pipeline] { (构建)
+[2025-06-01 22:15:35] [Pipeline] sh
+[2025-06-01 22:15:35] + cd /root/cloudbase-workspace/
+[2025-06-01 22:15:35] + pwd
+[2025-06-01 22:15:35] /root/cloudbase-workspace
+[2025-06-01 22:15:35] + ls -al
+[2025-06-01 22:15:35] total 344
+[2025-06-01 22:15:35] drwxr-xr-x    8 root     root          4096 Jun  1 14:14 .
+[2025-06-01 22:15:35] drwx------    1 root     root          4096 Jun  1 14:14 ..
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root         10244 Jun  1 14:14 .DS_Store
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root           508 Jun  1 14:14 .gitignore
+[2025-06-01 22:15:35] drwxr-xr-x    5 root     root          4096 Jun  1 14:14 .next
+[2025-06-01 22:15:35] drwxr-xr-x    3 root     root          4096 Jun  1 14:14 .trae
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root          5910 Jun  1 14:14 ARCHITECTURE.md
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root          2513 Jun  1 14:14 CLOUDBASE_DEPLOYMENT.md
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root          4251 Jun  1 14:14 DATABASE_MIGRATION.md
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root         20435 Jun  1 14:14 DESIGN.md
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root          3292 Jun  1 14:14 README.md
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root           494 Jun  1 14:14 cloudbaserc.js
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root           430 Jun  1 14:14 components.json
+[2025-06-01 22:15:35] drwxr-xr-x    2 root     root          4096 Jun  1 14:14 doc
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root           211 Jun  1 14:14 next-env.d.ts
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root          3603 Jun  1 14:14 next.config.js
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root        214534 Jun  1 14:14 package-lock.json
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root          1963 Jun  1 14:14 package.json
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root           105 Jun  1 14:14 postcss.config.mjs
+[2025-06-01 22:15:35] drwxr-xr-x    2 root     root          4096 Jun  1 14:14 public
+[2025-06-01 22:15:35] drwxr-xr-x    2 root     root          4096 Jun  1 14:14 scripts
+[2025-06-01 22:15:35] drwxr-xr-x    8 root     root          4096 Jun  1 14:14 src
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root          3888 Jun  1 14:14 tailwind.config.js
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root           602 Jun  1 14:14 tsconfig.json
+[2025-06-01 22:15:35] -rw-r--r--    1 root     root           867 Jun  1 14:14 vercel.json
+[2025-06-01 22:15:35] + CI=true tcb framework deploy -e evaluation-3g74me05587e14a5 --verbose
+[2025-06-01 22:15:36] CloudBase CLI 1.9.2
+[2025-06-01 22:15:36] CloudBase Framework 1.8.15
+[2025-06-01 22:15:38] - 数据加载中...
+[2025-06-01 22:15:38] [1m   ______ __                   __ ____                             [22m
+[2025-06-01 22:15:38] [1m  / ____// /____   __  __ ____/ // __ ) ____ _ _____ ___           [22m
+[2025-06-01 22:15:38] [1m / /    / // __ \ / / / // __  // __  |/ __ `// ___// _ \          [22m
+[2025-06-01 22:15:38] [1m/ /___ / // /_/ // /_/ // /_/ // /_/ // /_/ /(__  )/  __/          [22m
+[2025-06-01 22:15:38] [1m\____//_/_\____/ \__,_/ \__,_//_____/ \__,_//____/ \___/       __  [22m
+[2025-06-01 22:15:38] [1m   / ____/_____ ____ _ ____ ___   ___  _      __ ____   _____ / /__[22m
+[2025-06-01 22:15:38] [1m  / /_   / ___// __ `// __ `__ \ / _ \| | /| / // __ \ / ___// //_/[22m
+[2025-06-01 22:15:38] [1m / __/  / /   / /_/ // / / / / //  __/| |/ |/ // /_/ // /   / ,<   [22m
+[2025-06-01 22:15:38] [1m/_/    /_/    \__,_//_/ /_/ /_/ \___/ |__/|__/ \____//_/   /_/|_|  [22m
+[2025-06-01 22:15:38] [1m                                                                   [22m
+[2025-06-01 22:15:38] [1m[22m
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::info Version [32mv1.8.15[39m
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::info Github: [1m[4m[36mhttps://github.com/Tencent/cloudbase-framework[39m[24m[22m
+[2025-06-01 22:15:38] 
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::info EnvId [32mevaluation-3g74me05587e14a5[39m
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::info Region [32map-shanghai[39m
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::debug 云端构建场景
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::debug process.env {
+[2025-06-01 22:15:38]   CI_BUILD_ID: '53570466',
+[2025-06-01 22:15:38]   CLOUDBASE_CIID: 'be24c932-3094-43d8-9468-cc21b723e241',
+[2025-06-01 22:15:38]   GIT_PREVIOUS_SUCCESSFUL_COMMIT: '',
+[2025-06-01 22:15:38]   CLOUDBASE_TCB_CLOUDAPI_REGION: '',
+[2025-06-01 22:15:38]   JOB_ID: '6184479',
+[2025-06-01 22:15:38]   GIT_REPO_URL: '',
+[2025-06-01 22:15:38]   PROJECT_TOKEN_GK: '******',
+[2025-06-01 22:15:38]   PROJ_DIR: '',
+[2025-06-01 22:15:38]   CI: 'true',
+[2025-06-01 22:15:38]   NODE_VERSION: '14.17.6',
+[2025-06-01 22:15:38]   HOSTNAME: '65795a7cdd0c',
+[2025-06-01 22:15:38]   RUN_CHANGES_DISPLAY_URL: 'http://unconfigured-jenkins-location/job/cci-52370931-457120/1/display/redirect?page=changes',
+[2025-06-01 22:15:38]   TCB_CODE_REPO: '{"Type":"github","Url":"******","Name":"app-O0BTv4Sy","WorkDir":"","RawCode":"","Headers":null,"Branch":"main","ProjectId":0,"CodingPackageName":"","CodingPackageVersion":"","ProjectName":""}',
+[2025-06-01 22:15:38]   CCI_INTERNAL_PUBLIC_PRIVATE_NODE_AGENT_DOCKER_ADDITION_ARGS_EXPLAIN: '为了减少公共节点使用 docker 作为构建环境，使用 docker 时报错 [docker not found]，CODING 将会默认注入 [-v /var/run/docker.sock:/var/run/docker.sock -v /usr/bin/docker:/usr/bin/docker] 到 args 中。如果是自定节点请自行添加 args，参考文档： https://coding.net/help/docs/ci/faq/plugin.html#docker-not-found',
+[2025-06-01 22:15:38]   CI_BUILD_NUMBER: '5',
+[2025-06-01 22:15:38]   YARN_VERSION: '1.22.5',
+[2025-06-01 22:15:38]   NODE_LABELS: 'master',
+[2025-06-01 22:15:38]   GIT_COMMIT: '',
+[2025-06-01 22:15:38]   SHLVL: '2',
+[2025-06-01 22:15:38]   HOME: '/root',
+[2025-06-01 22:15:38]   GIT_SSH_URL: '',
+[2025-06-01 22:15:38]   DOCKER_USERNAME: '******',
+[2025-06-01 22:15:38]   DOCKER_REGISTRY_CREDENTIALS_ID: '6d6b4768-c527-4099-9cec-d427fd5ba89f',
+[2025-06-01 22:15:38]   BUILD_TYPE: 'CODE_REPO',
+[2025-06-01 22:15:38]   TCB_TAGS: '[]',
+[2025-06-01 22:15:38]   JENKINS_SERVER_COOKIE: 'durable-eaea33d8b70cee58f706e622dc5f25c1',
+[2025-06-01 22:15:38]   PROJECT_API_URL: 'https://cloudbase-******.coding.net/api/user/cloudbase-******/project/',
+[2025-06-01 22:15:38]   CODE_URL_WITH_AUTH: '******',
+[2025-06-01 22:15:38]   CCI_CURRENT_TEAM: 'cloudbase-******',
+[2025-06-01 22:15:38]   REPO_URL: '',
+[2025-06-01 22:15:38]   GIT_HTTP_URL: '',
+[2025-06-01 22:15:38]   WORKSPACE: '/root/workspace',
+[2025-06-01 22:15:38]   CI_ENV_FILE: '/tmp/dynamic.env',
+[2025-06-01 22:15:38]   TCB_ADDON_CONFIG: '{}',
+[2025-06-01 22:15:38]   CCI_INTERNAL_NODE_IMAGE_ID: 'img-k5wkuwnj',
+[2025-06-01 22:15:38]   REF: '',
+[2025-06-01 22:15:38]   FETCH_REF_SPECS: '+refs/heads/*:refs/remotes/origin/* +refs/merge/*:refs/remotes/origin/merge/*',
+[2025-06-01 22:15:38]   PROJECT_WEB_URL: 'https://cloudbase-******.coding.net/p/framework-ci-evaluation-3g74me05587e14a5',
+[2025-06-01 22:15:38]   TCB_ENVIRONMENT: '{}',
+[2025-06-01 22:15:38]   TCB_NETWORK_CONFIG: '{}',
+[2025-06-01 22:15:38]   ENV_ID: 'evaluation-3g74me05587e14a5',
+[2025-06-01 22:15:38]   PROJECT_NAME: 'framework-ci-evaluation-3g74me05587e14a5',
+[2025-06-01 22:15:38]   API_SECRET_ID: '******',
+[2025-06-01 22:15:38]   NODE_NAME: 'master',
+[2025-06-01 22:15:38]   CREDENTIALS_ID: '',
+[2025-06-01 22:15:38]   RUN_ARTIFACTS_DISPLAY_URL: 'http://unconfigured-jenkins-location/job/cci-52370931-457120/1/display/redirect?page=artifacts',
+[2025-06-01 22:15:38]   EXECUTOR_NUMBER: '34',
+[2025-06-01 22:15:38]   STAGE_NAME: '构建',
+[2025-06-01 22:15:38]   CLOUDBASE_TCB_EXTENTION_CLOUDAPI_REGION: '',
+[2025-06-01 22:15:38]   BUILD_DISPLAY_NAME: '#1',
+[2025-06-01 22:15:38]   RUN_TESTS_DISPLAY_URL: 'http://unconfigured-jenkins-location/job/cci-52370931-457120/1/display/redirect?page=tests',
+[2025-06-01 22:15:38]   JOB_BASE_NAME: 'cci-52370931-457120',
+[2025-06-01 22:15:38]   HUDSON_HOME: '/var/lib/jenkins',
+[2025-06-01 22:15:38]   PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+[2025-06-01 22:15:38]   TRIGGER_USER_NAME: 'cloudbase-******',
+[2025-06-01 22:15:38]   DOCKER_IMAGE_NAME: 'ccr.ccs.tencentyun.com/:app-O0BTv4Sy-1748787271079691489',
+[2025-06-01 22:15:38]   BUILD_ID: '1',
+[2025-06-01 22:15:38]   API_TOKEN: '******',
+[2025-06-01 22:15:38]   DOCKER_BUILD_CONTEXT: '.',
+[2025-06-01 22:15:38]   BUILD_TAG: 'jenkins-cci-52370931-457120-1',
+[2025-06-01 22:15:38]   PROJECT_ID: '15084145',
+[2025-06-01 22:15:38]   GIT_URL: '',
+[2025-06-01 22:15:38]   BUILD_NUMBER: '1',
+[2025-06-01 22:15:38]   JENKINS_NODE_COOKIE: 'd810f4ce-3b5d-464e-a614-08beadd0f0d2',
+[2025-06-01 22:15:38]   CCI_JOB_NAME: 'evaluation-3g74me05587e14a5app-O0BTv4Syapp-O0BTv4Sy',
+[2025-06-01 22:15:38]   DOCKER_PASSWORD: '******',
+[2025-06-01 22:15:38]   RUN_DISPLAY_URL: 'http://unconfigured-jenkins-location/job/cci-52370931-457120/1/display/redirect',
+[2025-06-01 22:15:38]   CODING_ARTIFACTS_CREDENTIALS_ID: '6d6b4768-c527-4099-9cec-d427fd5ba89f',
+[2025-06-01 22:15:38]   DOCKERFILE_PATH: 'Dockerfile',
+[2025-06-01 22:15:38]   API_SECRET_KEY: '******',
+[2025-06-01 22:15:38]   HUDSON_SERVER_COOKIE: '47fe9c58f8f668dd',
+[2025-06-01 22:15:38]   TCB_RC_JSON: '{"envId":"{{envId}}","version":"2.0","$schema":"https://framework-1258016615.tcloudbaseapp.com/schema/latest.json","functionRoot":"./functions","functions":[],"framework":{"name":"evaluation","plugins":{"client":{"use":"@cloudbase/framework-plugin-website","inputs":{"buildCommand":"npm run build && npx next export","outputPath":"out","installCommand":"npm install","httpPath":"/"}}}}}',
+[2025-06-01 22:15:38]   JOB_DISPLAY_URL: 'http://unconfigured-jenkins-location/job/cci-52370931-457120/display/redirect',
+[2025-06-01 22:15:38]   TRIGGER_USER_ID: '9359310',
+[2025-06-01 22:15:38]   ANDROID_SDK_ROOT: '/root/programs/android-sdk',
+[2025-06-01 22:15:38]   CLASSPATH: '',
+[2025-06-01 22:15:38]   CCI_TRIGGER_METHOD: 'MANUAL',
+[2025-06-01 22:15:38]   CLOUDBASE_TRACEID: 'be24c932-3094-43d8-9468-cc21b723e241',
+[2025-06-01 22:15:38]   JOB_NAME: 'cci-52370931-457120',
+[2025-06-01 22:15:38]   PROJECT_TOKEN: '******',
+[2025-06-01 22:15:38]   CODE_REF: 'main',
+[2025-06-01 22:15:38]   PWD: '/root/cloudbase-workspace',
+[2025-06-01 22:15:38]   CCI_CURRENT_WEB_PROTOCOL: 'https',
+[2025-06-01 22:15:38]   CCI_INTERNAL_IS_SINGLE_DOMAIN: 'false',
+[2025-06-01 22:15:38]   CCI_INTERNAL_NODE_POOL_TYPE: 'public',
+[2025-06-01 22:15:38]   CI_STORAGE_BUCKET_NAME: '******',
+[2025-06-01 22:15:38]   TRIGGER_USER_GK: 'iPuRICCipj',
+[2025-06-01 22:15:38]   GIT_PREVIOUS_COMMIT: '',
+[2025-06-01 22:15:38]   CCI_CURRENT_PROJECT_COMMON_CREDENTIALS_ID: '6d6b4768-c527-4099-9cec-d427fd5ba89f',
+[2025-06-01 22:15:38]   BEHAVIOR_TYPE: 'TCB_FRAMEWORK',
+[2025-06-01 22:15:38]   CCI_TASK_NAME: 'cci-52370931-457120',
+[2025-06-01 22:15:38]   GIT_BUILD_REF: '',
+[2025-06-01 22:15:38]   CCI_CURRENT_DOMAIN: 'coding.net',
+[2025-06-01 22:15:38]   CCI_INTERNAL_PUBLIC_NODE_AGENT_DOCKER_ADDITION_ENABLE: 'true',
+[2025-06-01 22:15:38]   WEBPACK_DEV_SERVER: 'true'
+[2025-06-01 22:15:38] } 
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::debug 项目配置信息 'rcConfig' {
+[2025-06-01 22:15:38]   functionRoot: './functions',
+[2025-06-01 22:15:38]   functions: [],
+[2025-06-01 22:15:38]   envId: '',
+[2025-06-01 22:15:38]   version: '2.0',
+[2025-06-01 22:15:38]   '$schema': 'https://framework-1258016615.tcloudbaseapp.com/schema/latest.json',
+[2025-06-01 22:15:38]   framework: {
+[2025-06-01 22:15:38]     name: 'evaluation',
+[2025-06-01 22:15:38]     plugins: {
+[2025-06-01 22:15:38]       client: {
+[2025-06-01 22:15:38]         use: '@cloudbase/framework-plugin-website',
+[2025-06-01 22:15:38]         inputs: {
+[2025-06-01 22:15:38]           buildCommand: 'npm run build',
+[2025-06-01 22:15:38]           outputPath: '.next',
+[2025-06-01 22:15:38]           installCommand: 'npm install',
+[2025-06-01 22:15:38]           httpPath: '/'
+[2025-06-01 22:15:38]         }
+[2025-06-01 22:15:38]       }
+[2025-06-01 22:15:38]     }
+[2025-06-01 22:15:38]   }
+[2025-06-01 22:15:38] } 'extraData' {
+[2025-06-01 22:15:38]   repo: {
+[2025-06-01 22:15:38]     Type: 'github',
+[2025-06-01 22:15:38]     Url: '******',
+[2025-06-01 22:15:38]     Name: 'app-O0BTv4Sy',
+[2025-06-01 22:15:38]     WorkDir: '',
+[2025-06-01 22:15:38]     RawCode: '',
+[2025-06-01 22:15:38]     Headers: null,
+[2025-06-01 22:15:38]     Branch: 'main',
+[2025-06-01 22:15:38]     ProjectId: 0,
+[2025-06-01 22:15:38]     CodingPackageName: '',
+[2025-06-01 22:15:38]     CodingPackageVersion: '',
+[2025-06-01 22:15:38]     ProjectName: ''
+[2025-06-01 22:15:38]   },
+[2025-06-01 22:15:38]   tags: [],
+[2025-06-01 22:15:38]   environment: {},
+[2025-06-01 22:15:38]   network: {},
+[2025-06-01 22:15:38]   addons: {}
+[2025-06-01 22:15:38] } 'projectName' 'evaluation' 
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::debug RC 配置文件变更 false {
+[2025-06-01 22:15:38]   functionRoot: './functions',
+[2025-06-01 22:15:38]   functions: [],
+[2025-06-01 22:15:38]   envId: '',
+[2025-06-01 22:15:38]   version: '2.0',
+[2025-06-01 22:15:38]   '$schema': 'https://framework-1258016615.tcloudbaseapp.com/schema/latest.json',
+[2025-06-01 22:15:38]   framework: {
+[2025-06-01 22:15:38]     name: 'evaluation',
+[2025-06-01 22:15:38]     plugins: {
+[2025-06-01 22:15:38]       client: {
+[2025-06-01 22:15:38]         use: '@cloudbase/framework-plugin-website',
+[2025-06-01 22:15:38]         inputs: {
+[2025-06-01 22:15:38]           buildCommand: 'npm run build',
+[2025-06-01 22:15:38]           outputPath: '.next',
+[2025-06-01 22:15:38]           installCommand: 'npm install',
+[2025-06-01 22:15:38]           httpPath: '/'
+[2025-06-01 22:15:38]         }
+[2025-06-01 22:15:38]       }
+[2025-06-01 22:15:38]     }
+[2025-06-01 22:15:38]   }
+[2025-06-01 22:15:38] } 
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::debug Framework 配置文件变更 false {
+[2025-06-01 22:15:38]   name: 'evaluation',
+[2025-06-01 22:15:38]   plugins: {
+[2025-06-01 22:15:38]     client: {
+[2025-06-01 22:15:38]       use: '@cloudbase/framework-plugin-website',
+[2025-06-01 22:15:38]       inputs: {
+[2025-06-01 22:15:38]         buildCommand: 'npm run build',
+[2025-06-01 22:15:38]         outputPath: '.next',
+[2025-06-01 22:15:38]         installCommand: 'npm install',
+[2025-06-01 22:15:38]         httpPath: '/'
+[2025-06-01 22:15:38]       }
+[2025-06-01 22:15:38]     }
+[2025-06-01 22:15:38]   }
+[2025-06-01 22:15:38] } 
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::info Validate config file success.
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::info AppName [32mevaluation[39m
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::debug appConfig {
+[2025-06-01 22:15:38]   name: 'evaluation',
+[2025-06-01 22:15:38]   plugins: {
+[2025-06-01 22:15:38]     client: {
+[2025-06-01 22:15:38]       use: '@cloudbase/framework-plugin-website',
+[2025-06-01 22:15:38]       inputs: {
+[2025-06-01 22:15:38]         buildCommand: 'npm run build',
+[2025-06-01 22:15:38]         outputPath: '.next',
+[2025-06-01 22:15:38]         installCommand: 'npm install',
+[2025-06-01 22:15:38]         httpPath: '/'
+[2025-06-01 22:15:38]       }
+[2025-06-01 22:15:38]     }
+[2025-06-01 22:15:38]   },
+[2025-06-01 22:15:38]   repo: {
+[2025-06-01 22:15:38]     Type: 'github',
+[2025-06-01 22:15:38]     Url: '******',
+[2025-06-01 22:15:38]     Name: 'app-O0BTv4Sy',
+[2025-06-01 22:15:38]     WorkDir: '',
+[2025-06-01 22:15:38]     RawCode: '',
+[2025-06-01 22:15:38]     Headers: null,
+[2025-06-01 22:15:38]     Branch: 'main',
+[2025-06-01 22:15:38]     ProjectId: 0,
+[2025-06-01 22:15:38]     CodingPackageName: '',
+[2025-06-01 22:15:38]     CodingPackageVersion: '',
+[2025-06-01 22:15:38]     ProjectName: ''
+[2025-06-01 22:15:38]   },
+[2025-06-01 22:15:38]   tags: [],
+[2025-06-01 22:15:38]   environment: {},
+[2025-06-01 22:15:38]   network: {},
+[2025-06-01 22:15:38]   addons: {}
+[2025-06-01 22:15:38] } 
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::info 📦 install plugins
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::debug initHooks {} 
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::debug resolve plugin @cloudbase/framework-plugin-website@1.8.15: use 0.01 s, mismatch：false, resolved version：1.8.15
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::debug deploy '' '' 
+[2025-06-01 22:15:38] Sun Jun 01 2025 14:15:37 GMT+0000 (Coordinated Universal Time) 1.4 CloudBase Framework::info callHooks 'preDeploy' 
+[2025-06-01 22:15:41] Sun Jun 01 2025 14:15:41 GMT+0000 (Coordinated Universal Time) 4.7 CloudBase Framework::info 🔧 init: client...
+[2025-06-01 22:15:41] Sun Jun 01 2025 14:15:41 GMT+0000 (Coordinated Universal Time) 4.7 CloudBase Framework::debug WebsitePlugin: init {
+[2025-06-01 22:15:41]   outputPath: '.next',
+[2025-06-01 22:15:41]   cloudPath: '/',
+[2025-06-01 22:15:41]   ignore: [ '.git', '.github', 'node_modules', 'cloudbaserc.js' ],
+[2025-06-01 22:15:41]   commands: {
+[2025-06-01 22:15:41]     install: 'npm install --prefer-offline --no-audit --progress=false'
+[2025-06-01 22:15:41]   },
+[2025-06-01 22:15:41]   buildCommand: 'npm run build',
+[2025-06-01 22:15:41]   installCommand: 'npm install',
+[2025-06-01 22:15:41]   httpPath: '/'
+[2025-06-01 22:15:41] } 
+[2025-06-01 22:15:41] Sun Jun 01 2025 14:15:41 GMT+0000 (Coordinated Universal Time) 4.7 CloudBase Framework::info Website 插件会自动开启静态网页托管能力，需要当前环境为 [按量计费] 模式
+[2025-06-01 22:15:41] Sun Jun 01 2025 14:15:41 GMT+0000 (Coordinated Universal Time) 4.7 CloudBase Framework::info Website 插件会部署应用资源到当前静态托管的 / 目录下
+[2025-06-01 22:15:41] Sun Jun 01 2025 14:15:41 GMT+0000 (Coordinated Universal Time) 4.7 CloudBase Framework::info Website 插件会配置触发路径为 / 的HTTP访问服务到静态托管
+[2025-06-01 22:15:41] Sun Jun 01 2025 14:15:41 GMT+0000 (Coordinated Universal Time) 4.8 CloudBase Framework::info 🔨 build: client...
+[2025-06-01 22:15:41] Sun Jun 01 2025 14:15:41 GMT+0000 (Coordinated Universal Time) 4.8 CloudBase Framework::debug WebsitePlugin: build {
+[2025-06-01 22:15:41]   outputPath: '.next',
+[2025-06-01 22:15:41]   cloudPath: '/',
+[2025-06-01 22:15:41]   ignore: [ '.git', '.github', 'node_modules', 'cloudbaserc.js' ],
+[2025-06-01 22:15:41]   commands: {
+[2025-06-01 22:15:41]     install: 'npm install --prefer-offline --no-audit --progress=false'
+[2025-06-01 22:15:41]   },
+[2025-06-01 22:15:41]   buildCommand: 'npm run build',
+[2025-06-01 22:15:41]   installCommand: 'npm install',
+[2025-06-01 22:15:41]   httpPath: '/'
+[2025-06-01 22:15:41] } 
+[2025-06-01 22:15:41] Sun Jun 01 2025 14:15:41 GMT+0000 (Coordinated Universal Time) 4.9 CloudBase Framework::info running 'npm install' 
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] > sharp@0.34.2 install /root/cloudbase-workspace/node_modules/sharp
+[2025-06-01 22:16:19] > node install/check
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] sharp: skipping install check: Cannot find module 'node:child_process'
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] > mongodb-client-encryption@6.4.0 install /root/cloudbase-workspace/node_modules/mongodb-client-encryption
+[2025-06-01 22:16:19] > prebuild-install --runtime napi || node-gyp rebuild
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] added 404 packages from 515 contributors and audited 443 packages in 31.41s
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] 98 packages are looking for funding
+[2025-06-01 22:16:19]   run `npm fund` for details
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] found 0 vulnerabilities
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] Sun Jun 01 2025 14:16:14 GMT+0000 (Coordinated Universal Time) 37.8 CloudBase Framework::info running 'npm run build' 
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] > evaluation@0.1.4 build /root/cloudbase-workspace
+[2025-06-01 22:16:19] > next build
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] Sun Jun 01 2025 14:16:14 GMT+0000 (Coordinated Universal Time) 38.1 CloudBase Framework::error  internal/modules/cjs/loader.js:892
+[2025-06-01 22:16:19]   throw err;
+[2025-06-01 22:16:19]   ^
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] Error: Cannot find module 'node:events'
+[2025-06-01 22:16:19] Require stack:
+[2025-06-01 22:16:19] - /root/cloudbase-workspace/node_modules/next/dist/compiled/commander/index.js
+[2025-06-01 22:16:19] - /root/cloudbase-workspace/node_modules/next/dist/bin/next
+[2025-06-01 22:16:19]     at Function.Module._resolveFilename (internal/modules/cjs/loader.js:889:15)
+[2025-06-01 22:16:19]     at /root/cloudbase-workspace/node_modules/next/dist/server/require-hook.js:55:36
+[2025-06-01 22:16:19]     at Function.Module._load (internal/modules/cjs/loader.js:745:27)
+[2025-06-01 22:16:19]     at Module.require (internal/modules/cjs/loader.js:961:19)
+[2025-06-01 22:16:19]     at Module.mod.require (/root/cloudbase-workspace/node_modules/next/dist/server/require-hook.js:65:28)
+[2025-06-01 22:16:19]     at require (internal/modules/cjs/helpers.js:92:18)
+[2025-06-01 22:16:19]     at Object.673 (/root/cloudbase-workspace/node_modules/next/dist/compiled/commander/index.js:1:107)
+[2025-06-01 22:16:19]     at __nccwpck_require__ (/root/cloudbase-workspace/node_modules/next/dist/compiled/commander/index.js:1:37016)
+[2025-06-01 22:16:19]     at Object.119 (/root/cloudbase-workspace/node_modules/next/dist/compiled/commander/index.js:1:1576)
+[2025-06-01 22:16:19]     at __nccwpck_require__ (/root/cloudbase-workspace/node_modules/next/dist/compiled/commander/index.js:1:37016) {
+[2025-06-01 22:16:19]   code: 'MODULE_NOT_FOUND',
+[2025-06-01 22:16:19]   requireStack: [
+[2025-06-01 22:16:19]     '/root/cloudbase-workspace/node_modules/next/dist/compiled/commander/index.js',
+[2025-06-01 22:16:19]     '/root/cloudbase-workspace/node_modules/next/dist/bin/next'
+[2025-06-01 22:16:19]   ]
+[2025-06-01 22:16:19] }
+[2025-06-01 22:16:19] npm ERR! code ELIFECYCLE
+[2025-06-01 22:16:19] npm ERR! errno 1
+[2025-06-01 22:16:19] npm ERR! evaluation@0.1.4 build: `next build`
+[2025-06-01 22:16:19] npm ERR! Exit status 1
+[2025-06-01 22:16:19] npm ERR! 
+[2025-06-01 22:16:19] npm ERR! Failed at the evaluation@0.1.4 build script.
+[2025-06-01 22:16:19] npm ERR! This is probably not a problem with npm. There is likely additional logging output above.
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] npm ERR! A complete log of this run can be found in:
+[2025-06-01 22:16:19] npm ERR!     /root/.npm/_logs/2025-06-01T14_16_14_506Z-debug.log
+[2025-06-01 22:16:19] 
+[2025-06-01 22:16:19] Sun Jun 01 2025 14:16:14 GMT+0000 (Coordinated Universal Time) 38.1 CloudBase Framework::info 部署日志: '/root/cloudbase-framework/logs/2025-06-01_14-15-36.log' 
+[2025-06-01 22:16:19] [Pipeline] }
+[2025-06-01 22:16:20] [Pipeline] // stage
+[2025-06-01 22:16:20] [Pipeline] }
+[2025-06-01 22:16:20] $ docker stop --time=1 65795a7cdd0ccef3847d5f8b8bfcdfd3bab40f71617ff639dc21929ca7fbbbb7
+[2025-06-01 22:16:25] $ docker rm -f 65795a7cdd0ccef3847d5f8b8bfcdfd3bab40f71617ff639dc21929ca7fbbbb7
+[2025-06-01 22:16:26] [Pipeline] // withDockerContainer
+[2025-06-01 22:16:26] [Pipeline] }
+[2025-06-01 22:16:26] [Pipeline] // node
+[2025-06-01 22:16:26] [Pipeline] End of Pipeline
+[2025-06-01 22:16:26] ERROR: script returned exit code 1
+[2025-06-01 22:16:26] Finished: FAILURE

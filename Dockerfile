@@ -1,13 +1,16 @@
 # syntax=docker/dockerfile:1
 
-# 1. 安装依赖
-FROM node:20-slim AS deps
+# 国内镜像源（默认使用国内可访问的基础镜像；如需切换可通过 --build-arg NODE_IMAGE=... 覆盖）
+ARG NODE_IMAGE=docker.m.daocloud.io/library/node:20-slim
+
+# 1. 安装依赖（registry 由项目根目录 .npmrc 指定为 registry.npmmirror.com）
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 
 # 2. 构建 Next.js（standalone 产物）
-FROM node:20-slim AS builder
+FROM ${NODE_IMAGE} AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
@@ -15,7 +18,7 @@ COPY . .
 RUN npm run build
 
 # 3. 运行阶段（仅保留 standalone 产物，体积最小）
-FROM node:20-slim AS runner
+FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
