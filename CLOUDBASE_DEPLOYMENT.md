@@ -11,7 +11,7 @@
 
 ## 一、推送代码到 GitHub
 
-云托管直接从代码仓库构建镜像，先确保最新代码已推送到 GitHub 新仓库 `Evaluation_V2`：
+云托管直接从代码仓库构建镜像，先确保最新代码已推送到 GitHub 新仓库 `Evaluation_New`：
 
 ```bash
 git add .
@@ -23,7 +23,7 @@ git push -u origin main
 
 1. 打开 [腾讯云开发 CloudBase 控制台](https://console.cloud.tencent.com/tcb)，选择或新建环境（按量计费/免费额度以控制台当前政策为准）
 2. 进入 **云托管** → **新建服务**
-   - 服务名称：`evaluation-v2`
+   - 服务名称：`evaluation-new`
    - 部署方式：**代码仓库**（GitHub），选择本仓库，分支 `main`
    - 构建方式：**Dockerfile**（路径 `/Dockerfile`）
    - 监听端口：`3000`
