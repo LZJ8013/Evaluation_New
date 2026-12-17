@@ -8,7 +8,7 @@
 - 🎨 **美观界面**: Tailwind CSS + Shadcn UI 组件库
 - 🔐 **安全认证**: NextAuth.js + JWT 令牌验证
 - 📊 **数据管理**: MongoDB Atlas 云数据库
-- 🌐 **云部署**: Vercel 平台一键部署
+- 🌐 **云部署**: 腾讯云开发 CloudBase 云托管（Docker 容器）
 - 📱 **响应式设计**: 支持桌面端和移动端
 
 ## 核心功能
@@ -74,7 +74,7 @@ npm start
 - 📋 [架构文档](./ARCHITECTURE.md) - 详细的项目架构和技术说明
 - 🎯 [设计文档](./DESIGN.md) - 系统功能设计和数据模型说明
 - 📊 [评价状态管理指南](./doc/EVALUATION_STATUS_GUIDE.md) - 三种评价状态的设计和实现详解
-- 🚀 [部署指南](./VERCEL_DEPLOYMENT_FINAL_FIX.md) - Vercel 部署配置和问题解决
+- 🚀 [部署指南](./CLOUDBASE_DEPLOYMENT.md) - 腾讯云开发 CloudBase 云托管部署说明
 - 📁 [项目结构](./ARCHITECTURE.md#项目结构) - 完整的目录结构说明
 
 ## 技术栈
@@ -83,7 +83,7 @@ npm start
 - **样式**: Tailwind CSS 3.4.17, Shadcn UI
 - **后端**: Next.js API Routes, MongoDB Atlas
 - **认证**: NextAuth.js, JWT
-- **部署**: Vercel
+- **部署**: 腾讯云开发 CloudBase 云托管
 
 ## 开发指南
 

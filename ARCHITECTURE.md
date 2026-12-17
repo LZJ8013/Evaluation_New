@@ -112,16 +112,16 @@ src/
 
 ## 部署架构
 
-### Vercel 部署配置
+### 腾讯云开发 CloudBase 云托管部署配置
+- **部署方式**: 云托管容器服务（基于根目录 Dockerfile，Node.js 20）
 - **输出模式**: Standalone
-- **区域**: Hong Kong (hkg1)
-- **函数配置**: 1024MB 内存，10秒超时
+- **监听端口**: 3000
 
 ### 环境变量
 ```bash
 MONGODB_URI=mongodb+srv://...
-MONGODB_DB=merchant_evaluation
-NEXTAUTH_URL=https://your-domain.vercel.app
+MONGODB_DB=campus_evaluation
+NEXTAUTH_URL=https://your-domain.tcloudbaseapp.com
 NEXTAUTH_SECRET=your-secret-key
 NODE_ENV=production
 ```
@@ -183,7 +183,7 @@ import { connectToDatabase } from '@/lib/mongodb'
 - 开发环境详细错误信息
 
 ### 性能监控
-- Vercel Analytics 集成
+- 云托管日志与监控
 - 数据库查询性能监控
 - API 响应时间跟踪
 

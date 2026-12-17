@@ -3,21 +3,18 @@ const path = require('path');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // 暂时改回standalone模式，因为项目包含API路由
+  // standalone 模式：生成独立服务端产物，便于容器化部署
   output: 'standalone',
+  transpilePackages: ['@radix-ui'],
   trailingSlash: false,
+  skipTrailingSlashRedirect: true,
   images: {
     unoptimized: true
   },
-  
-  // 禁用静态生成的页面
+
   experimental: {
-    // 其他实验性功能可以在这里添加
+    webpackBuildWorker: true,
   },
-  
-  // 禁用预渲染
-  trailingSlash: false,
-  skipTrailingSlashRedirect: true,
   
   // 确保这些包在服务器端运行
   serverExternalPackages: [
@@ -123,12 +120,5 @@ const nextConfig = {
     return config;
   },
 };
-
-module.exports = {
-  transpilePackages: ['@radix-ui'],
-  experimental: {
-    webpackBuildWorker: true
-  }
-}
 
 module.exports = nextConfig;

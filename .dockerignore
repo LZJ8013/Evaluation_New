@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.gitignore
+.trae
+.env
+.env.*
+!.env.example
+doc
+*.md
+*.log
+.DS_Store
+.vercel

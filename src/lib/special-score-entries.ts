@@ -7,22 +7,22 @@ import {
   SpecialScoreEntryStats
 } from '@/models/special-score-entry'
 
-const uri = process.env.MONGODB_URI
-if (!uri) {
-  throw new Error('请在环境变量中设置MONGODB_URI');
-}
-const dbName = process.env.MONGODB_DB || 'campus_evaluation'
-
-let client: MongoClient
-let db: Db
+let client: MongoClient | undefined
+let db: Db | undefined
 
 async function connectToDatabase() {
+  const uri = process.env.MONGODB_URI
+  if (!uri) {
+    throw new Error('请在环境变量中设置MONGODB_URI')
+  }
+  const dbName = process.env.MONGODB_DB || 'campus_evaluation'
+
   if (!client) {
-    client = new MongoClient(uri!)
+    client = new MongoClient(uri)
     await client.connect()
     db = client.db(dbName)
   }
-  return db
+  return db!
 }
 
 export async function getSpecialScoreEntriesCollection(): Promise<Collection<SpecialScoreEntry>> {

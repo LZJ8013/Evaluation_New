@@ -1,51 +1,29 @@
 import { MongoClient } from 'mongodb';
 
 declare global {
-  var _mongoClientPromise: Promise<MongoClient>;
+  var _mongoClientPromise: Promise<MongoClient> | undefined;
 }
 
-let clientPromise: Promise<MongoClient>;
-
-if (process.env.NODE_ENV === 'development') {
-  // 在开发环境中，使用全局变量以避免热重载时重复连接
-  if (!global._mongoClientPromise) {
-    const uri = process.env.MONGODB_URI;
-    if (!uri) {
-      throw new Error('请在环境变量中设置MONGODB_URI');
-    }
-    
-    const client = new MongoClient(uri);
-    global._mongoClientPromise = client.connect();
-  }
-  clientPromise = global._mongoClientPromise;
-} else {
-  // 在生产环境中，直接创建连接
+// 懒加载连接：只在真正处理请求时读取环境变量并建立连接，
+// 避免构建阶段（未配置 MONGODB_URI）导入本模块即报错
+export async function connectToDatabase() {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     throw new Error('请在环境变量中设置MONGODB_URI');
   }
-  
-  const client = new MongoClient(uri);
-  clientPromise = client.connect();
-}
 
-// 连接到数据库的函数
-export async function connectToDatabase() {
+  if (!global._mongoClientPromise) {
+    global._mongoClientPromise = new MongoClient(uri).connect();
+  }
+
   try {
-    const client = await clientPromise;
-    if (!client) {
-      throw new Error('MongoDB client is undefined');
-    }
+    const client = await global._mongoClientPromise;
     const dbName = process.env.MONGODB_DB || 'campus_evaluation';
-    const db = client.db(dbName);
-    if (!db) {
-      throw new Error('Database connection failed');
-    }
-    return { client, db };
+    return { client, db: client.db(dbName) };
   } catch (error) {
+    // 连接失败时重置，便于下次请求重试
+    global._mongoClientPromise = undefined;
     console.error('Database connection error:', error);
     throw error;
   }
 }
-
-export default clientPromise;

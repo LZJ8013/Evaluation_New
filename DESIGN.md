@@ -16,7 +16,7 @@
 - **数据库**：MongoDB 6.16.0
 - **认证机制**：JWT（jsonwebtoken）
 - **API 设计**：Next.js API Routes
-- **部署平台**：Vercel
+- **部署平台**：腾讯云开发 CloudBase 云托管
 
 ---
 
@@ -466,10 +466,10 @@ export interface User {
 
 ### 9.2 生产环境
 
-- **前端部署**：Vercel
+- **应用部署**：腾讯云开发 CloudBase 云托管（Docker 容器）
 - **数据库**：MongoDB Atlas
-- **静态资源**：Vercel Edge Network
-- **API 部署**：Vercel Serverless Functions
+- **静态资源**：Next.js 静态产物随容器提供
+- **API 部署**：Next.js API Routes（容器内 Node.js 服务）
 
 ---
 
@@ -532,7 +532,7 @@ export interface User {
 
 ### 13.1 监控
 
-- **性能监控**：使用 Vercel Analytics
+- **性能监控**：使用云托管日志与监控
 - **错误监控**：使用 Sentry
 - **用户行为分析**：使用 Google Analytics
 

@@ -1,115 +1,83 @@
-# CloudBase 部署说明
+# 腾讯云开发 CloudBase 云托管部署说明
 
-## CloudBase 部署配置说明
+本项目包含 Next.js SSR 页面和 `/api/*` 后端接口，不能用 CloudBase 的静态网站托管（website 插件）部署，需使用 **云托管（容器服务）**。
 
-### 问题描述
+## 部署原理
 
-在 CloudBase 部署过程中遇到多个构建错误：
+- 项目根目录已提供 `Dockerfile`（多阶段构建，基于 Node.js 20）与 `.dockerignore`
+- `next.config.js` 使用 `output: 'standalone'`，镜像内只运行 `.next/standalone/server.js`
+- 容器监听 `0.0.0.0:3000`，由云托管网关转发 HTTP 请求
+- 数据库连接已改为懒加载，**构建阶段不需要配置 MongoDB 环境变量**，运行时才读取
 
-1. **Node.js 版本过低**：构建环境使用 Node.js 14.17.6，与 Next.js 项目不兼容
-2. **插件不存在**：`@cloudbase/framework-plugin-nextjs` 插件在 npm 仓库中不存在
+## 一、推送代码到 GitHub
 
-### 解决方案
+云托管直接从代码仓库构建镜像，先确保最新代码已推送到 GitHub：
 
-#### 1. 创建 cloudbaserc.js 配置文件
-
-在项目根目录创建 `cloudbaserc.js` 文件，使用稳定的 website 插件：
-
-```javascript
-module.exports = {
-  envId: '{{envId}}',
-  version: '2.0',
-  $schema: 'https://framework-1258016615.tcloudbaseapp.com/schema/latest.json',
-  functionRoot: './functions',
-  functions: [],
-  framework: {
-    name: 'evaluation',
-    plugins: {
-      client: {
-        use: '@cloudbase/framework-plugin-website',
-        inputs: {
-          buildCommand: 'npm run build',
-          outputPath: '.next',
-          installCommand: 'npm install',
-          httpPath: '/'
-        }
-      }
-    }
-  }
-};
+```bash
+git add .
+git commit -m "chore: 部署配置切换为腾讯云开发 CloudBase 云托管"
+git push origin main
 ```
 
-#### 2. 更新了 package.json
-添加了 engines 字段明确指定 Node.js 版本要求：
+## 二、在 CloudBase 控制台创建云托管服务
 
-```json
-{
-  "engines": {
-    "node": ">=18.0.0",
-    "npm": ">=8.0.0"
-  }
-}
+1. 打开 [腾讯云开发 CloudBase 控制台](https://console.cloud.tencent.com/tcb)，选择或新建环境（按量计费/免费额度以控制台当前政策为准）
+2. 进入 **云托管** → **新建服务**
+   - 服务名称：`evaluation`
+   - 部署方式：**代码仓库**（GitHub），选择本仓库，分支 `main`
+   - 构建方式：**Dockerfile**（路径 `/Dockerfile`）
+   - 监听端口：`3000`
+   - 实例规格：`0.5 核 1G` 起步即可；最小实例数建议 `0`（省费用，有冷启动）或 `1`（无冷启动）
+3. 配置 **环境变量**（见下表），然后发布版本
+
+### 必需环境变量
+
+| 变量名 | 示例值 | 说明 |
+| --- | --- | --- |
+| `MONGODB_URI` | `mongodb+srv://user:pass@cluster.mongodb.net/` | MongoDB 连接串 |
+| `MONGODB_DB` | `campus_evaluation` | 数据库名 |
+| `NEXTAUTH_URL` | `https://<云托管默认域名>` | 生产访问地址 |
+| `NEXTAUTH_SECRET` | 随机长字符串 | 认证密钥 |
+| `JWT_SECRET` | 随机长字符串 | JWT 签名密钥 |
+| `NEXT_PUBLIC_BASE_URL` | `https://<云托管默认域名>` | 用于密码重置邮件链接 |
+| `NODE_ENV` | `production` | 运行环境 |
+
+### 可选环境变量
+
+| 变量名 | 示例值 | 说明 |
+| --- | --- | --- |
+| `ENABLE_LOGIN_AUTH` | `true` | 开启登录鉴权（缺省为关闭） |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | - | 忘记密码邮件服务 |
+
+## 三、验证部署
+
+部署成功后访问云托管提供的公网域名：
+
+- `/login`、`/` 等页面能否正常打开
+- `/api/check-db` 返回数据库连接状态（`/admin/env-check` 可查看环境变量自检）
+
+## 四、注意事项
+
+1. **MongoDB 网络可达**：若使用 MongoDB Atlas，需要在 Atlas 的 Network Access 中放通公网访问（云托管出口 IP 不固定），或改用腾讯云 MongoDB 并通过内网连接。
+2. **Docker 基础镜像拉取**：默认使用 `node:20-slim`。如构建时拉取 Docker Hub 超时，可将 `Dockerfile` 中所有 `node:20-slim` 换成可用的国内镜像源地址。
+3. **页面访问慢或超时**：部分接口查询较重时，可在云托管控制台适当调大实例规格与请求超时时间。
+4. **本地验证生产构建**：
+
+```bash
+npm run build
+npm start
 ```
 
-#### 3. 调整了 Next.js 配置
-修改 `next.config.js` 使用 `standalone` 输出模式，支持 API 路由：
+或直接验证容器运行时的 standalone 产物：
 
-```javascript
-const nextConfig = {
-  output: 'standalone',
-  trailingSlash: false,
-  images: {
-    unoptimized: true
-  }
-};
+```bash
+cp -R .next/static .next/standalone/.next/static
+cp -R public .next/standalone/public
+cd .next/standalone && PORT=3000 node server.js
 ```
 
-### 部署步骤
+## 五、已修复的历史部署问题
 
-1. **确保环境变量配置**
-   - 在 CloudBase 控制台配置必要的环境变量
-   - 参考 `.env.example` 文件
-
-2. **推送代码**
-   ```bash
-   git add .
-   git commit -m "Fix CloudBase deployment configuration"
-   git push
-   ```
-
-3. **触发部署**
-   - 在 CloudBase 控制台手动触发部署
-   - 或者通过 CI/CD 自动部署
-
-### 验证部署
-
-构建成功后，应该能看到：
-- ✅ Node.js 18.15 运行时
-- ✅ Next.js 应用成功构建
-- ✅ API 路由正常工作
-- ✅ 静态资源正确加载
-
-### 故障排除
-
-如果仍然遇到问题：
-
-1. **检查 Node.js 版本**
-   确保 CloudBase 使用的是 Node.js 18+
-
-2. **检查环境变量**
-   确保所有必需的环境变量都已配置
-
-3. **检查构建日志**
-   查看详细的构建日志以识别具体错误
-
-4. **本地测试**
-   ```bash
-   npm run build
-   npm start
-   ```
-
-### 相关文档
-
-- [CloudBase Framework 文档](https://docs.cloudbase.net/framework/)
-- [Next.js 部署文档](https://nextjs.org/docs/deployment)
-- [Node.js 版本兼容性](https://nodejs.org/en/about/releases/)
+- 原 `cloudbaserc.js` 使用 `@cloudbase/framework-plugin-website` 静态托管插件，无法运行 Next.js API 路由，且构建环境 Node 版本过低（报错 `Cannot find module 'node:events'`）—— 已改为云托管 + Dockerfile（Node 20）
+- 原 `next.config.js` 末尾重复 `module.exports` 覆盖了 `output: 'standalone'` 等配置 —— 已合并为单一配置
+- 原 `src/lib/mongodb.ts`、`src/lib/db.ts`、`src/lib/special-score-entries.ts` 在模块加载时即校验 `MONGODB_URI`，导致无环境变量时构建失败 —— 已改为请求时懒加载连接

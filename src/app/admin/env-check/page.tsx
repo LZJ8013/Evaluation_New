@@ -219,26 +219,27 @@ export default function EnvCheckPage() {
               <Card className="mt-6">
                 <CardHeader>
                   <CardTitle className="text-orange-600">配置指南</CardTitle>
-                  <CardDescription>如何在Vercel中设置环境变量</CardDescription>
+                  <CardDescription>如何在腾讯云开发 CloudBase 中设置环境变量</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
                     <div>
-                      <h4 className="font-medium text-gray-900 mb-2">在Vercel Dashboard中:</h4>
+                      <h4 className="font-medium text-gray-900 mb-2">在 CloudBase 云托管控制台中:</h4>
                       <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600">
-                        <li>进入项目设置页面</li>
-                        <li>点击 "Environment Variables" 选项卡</li>
+                        <li>进入云托管服务详情页面</li>
+                        <li>点击 "环境变量" 配置项</li>
                         <li>添加缺失的环境变量</li>
-                        <li>重新部署项目</li>
+                        <li>发布新版本使配置生效</li>
                       </ol>
                     </div>
                     <div>
-                      <h4 className="font-medium text-gray-900 mb-2">使用Vercel CLI:</h4>
+                      <h4 className="font-medium text-gray-900 mb-2">必需的环境变量:</h4>
                       <pre className="bg-gray-100 p-3 rounded text-sm overflow-x-auto">
-{`vercel env add MONGODB_URI
-vercel env add MONGODB_DB
-vercel env add NEXTAUTH_SECRET
-vercel --prod`}
+{`MONGODB_URI=mongodb+srv://...
+MONGODB_DB=campus_evaluation
+NEXTAUTH_URL=https://你的云托管域名
+NEXTAUTH_SECRET=你的密钥
+JWT_SECRET=你的JWT密钥`}
                       </pre>
                     </div>
                   </div>
