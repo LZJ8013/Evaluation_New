@@ -37,23 +37,52 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 检查邮件配置（先于用户查询，避免通过错误差异枚举账号）
+    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+      console.error('邮件配置缺失: SMTP_USER 或 SMTP_PASS 未设置');
+      return NextResponse.json(
+        { error: '邮件服务配置错误，请联系管理员' },
+        { status: 500 }
+      );
+    }
+
+    // 验证邮件传输器配置（同样先于用户查询，避免泄露账号是否存在）
+    const transporter = createTransporter();
+    try {
+      await transporter.verify();
+    } catch (verifyError) {
+      console.error('邮件传输器验证失败:', verifyError);
+      return NextResponse.json(
+        { error: '邮件服务配置错误，请联系管理员' },
+        { status: 500 }
+      );
+    }
+
+    // 重置令牌密钥只从环境变量读取
+    const resetSecret = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET;
+    if (!resetSecret) {
+      console.error('缺少环境变量 JWT_SECRET / NEXTAUTH_SECRET');
+      return NextResponse.json(
+        { error: '服务配置错误，请联系管理员' },
+        { status: 500 }
+      );
+    }
+
     // 连接数据库
     const { db } = await connectToDatabase();
     const usersCollection = db.collection<User>('users');
 
-    // 查找用户
+    // 查找用户（无论是否存在都返回同样的提示，避免账号枚举）
     const user = await usersCollection.findOne({ email });
+    const genericMessage = '如果该邮箱已注册，重置密码邮件已发送';
     if (!user) {
-      return NextResponse.json(
-        { error: '该邮箱地址未注册' },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: genericMessage }, { status: 200 });
     }
 
     // 生成重置密码令牌（有效期1小时）
     const resetToken = jwt.sign(
       { userId: user._id, email: user.email },
-      process.env.JWT_SECRET || 'your-secret-key',
+      resetSecret,
       { expiresIn: '1h' }
     );
 
@@ -86,33 +115,11 @@ export async function POST(request: NextRequest) {
       `,
     };
 
-    // 检查邮件配置
-    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-      console.error('邮件配置缺失: SMTP_USER 或 SMTP_PASS 未设置');
-      return NextResponse.json(
-        { error: '邮件服务配置错误，请联系管理员' },
-        { status: 500 }
-      );
-    }
-
     // 发送邮件
-    const transporter = createTransporter();
-    
-    // 验证邮件传输器配置
-    try {
-      await transporter.verify();
-    } catch (verifyError) {
-      console.error('邮件传输器验证失败:', verifyError);
-      return NextResponse.json(
-        { error: '邮件服务配置错误，请联系管理员' },
-        { status: 500 }
-      );
-    }
-    
     await transporter.sendMail(mailOptions);
 
     return NextResponse.json(
-      { message: '重置密码邮件已发送' },
+      { message: genericMessage },
       { status: 200 }
     );
   } catch (error) {

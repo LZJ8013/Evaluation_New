@@ -4,8 +4,8 @@ import jwt from 'jsonwebtoken';
 
 // 移除Edge Runtime配置，让中间件在Node.js环境中运行
 
-// JWT密钥，实际应用中应从环境变量获取
-const JWT_SECRET = process.env.NEXTAUTH_SECRET || 'merchant-evaluation-jwt-secret';
+// JWT密钥只从环境变量获取，未配置时校验直接失败（不再使用硬编码默认密钥）
+const JWT_SECRET = process.env.NEXTAUTH_SECRET;
 
 /**
  * 检查是否启用登录验证
@@ -22,6 +22,7 @@ function isLoginAuthEnabled(): boolean {
  * @returns 解码后的令牌数据或null
  */
 function verifyToken(token: string): any {
+  if (!JWT_SECRET) return null;
   try {
     return jwt.verify(token, JWT_SECRET);
   } catch (error) {

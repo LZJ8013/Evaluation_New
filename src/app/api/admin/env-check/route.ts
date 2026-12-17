@@ -14,36 +14,57 @@ export async function GET(request: NextRequest) {
         name: 'MONGODB_DB',
         required: true,
         sensitive: false,
-        description: '要使用的MongoDB数据库名称，应该设置为 "campus_evaluation"'
+        description: '要使用的MongoDB数据库名称（当前项目为 "Evaluation_New"）'
       },
       {
         name: 'NEXTAUTH_URL',
         required: true,
         sensitive: false,
-        description: 'NextAuth.js的基础URL，在生产环境中应该是你的域名'
+        description: '站点访问地址，生产环境应设置为实际公网域名'
       },
       {
         name: 'NEXTAUTH_SECRET',
         required: true,
         sensitive: true,
-        description: 'NextAuth.js的密钥，用于加密JWT令牌和会话数据'
+        description: 'JWT 签名密钥，用于登录令牌与鉴权'
+      },
+      {
+        name: 'JWT_SECRET',
+        required: true,
+        sensitive: true,
+        description: '密码重置等功能的 JWT 签名密钥（建议与 NEXTAUTH_SECRET 保持一致）'
+      },
+      {
+        name: 'NEXT_PUBLIC_BASE_URL',
+        required: true,
+        sensitive: false,
+        description: '应用基础地址，用于生成密码重置链接'
       },
       {
         name: 'NODE_ENV',
         required: false,
         sensitive: false,
         description: '应用程序运行环境，通常为 "development" 或 "production"'
+      },
+      {
+        name: 'ENABLE_LOGIN_AUTH',
+        required: false,
+        sensitive: false,
+        description: '是否启用网页登录鉴权（"true" 开启，缺省关闭）'
       }
     ];
 
-    // 检查每个环境变量
-    const envVars = envVarsToCheck.map(envVar => ({
-      name: envVar.name,
-      value: process.env[envVar.name],
-      required: envVar.required,
-      sensitive: envVar.sensitive,
-      description: envVar.description
-    }));
+    // 检查每个环境变量，敏感值在服务端脱敏后再返回，避免密钥泄露
+    const envVars = envVarsToCheck.map(envVar => {
+      const rawValue = process.env[envVar.name];
+      return {
+        name: envVar.name,
+        value: envVar.sensitive && rawValue ? '********' : rawValue,
+        required: envVar.required,
+        sensitive: envVar.sensitive,
+        description: envVar.description
+      };
+    });
 
     // 统计信息
     const totalVars = envVars.length;

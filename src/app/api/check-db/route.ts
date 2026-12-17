@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import mongoose from 'mongoose';
+import { connectToDatabase } from '@/lib/mongodb';
 
 export async function GET() {
   const results: { [key: string]: any } = {};
@@ -21,17 +21,17 @@ export async function GET() {
     return NextResponse.json(results, { status: 400 });
   }
 
-  // Check database connection
+  // Check database connection（复用全局连接池）
   try {
-    if (mongoose.connection.readyState === 0) { // 0 = disconnected
-      await mongoose.connect(process.env.MONGODB_URI as string);
-    }
+    const { db } = await connectToDatabase();
+    await db.command({ ping: 1 });
     results.db_connection = 'successful';
     results.status = 'All checks passed';
     return NextResponse.json(results, { status: 200 });
-  } catch (error: any) {
+  } catch (error) {
+    console.error('数据库连接检查失败:', error);
     results.db_connection = 'failed';
-    results.db_error = error.message;
+    results.db_error = '数据库连接失败，请查看服务端日志';
     results.status = 'Database connection failed';
     return NextResponse.json(results, { status: 500 });
   }

@@ -57,6 +57,7 @@ export async function PATCH(request: NextRequest) {
     // 更新用户密码
     await UserModel.findByIdAndUpdate(id, {
       passwordHash: hashedPassword,
+      salt: '',
       updatedAt: new Date()
     });
 
@@ -67,7 +68,7 @@ export async function PATCH(request: NextRequest) {
   } catch (error) {
     console.error('修改密码错误:', error);
     return NextResponse.json(
-      { error: '修改密码过程中发生错误', details: error instanceof Error ? error.message : String(error) },
+      { error: '修改密码过程中发生错误，请稍后重试' },
       { status: 500 }
     );
   }

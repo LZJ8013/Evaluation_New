@@ -67,9 +67,9 @@ export async function POST(request: NextRequest) {
       );
     }
     
-    // 生成密码盐值和哈希
+    // 生成密码盐值和哈希（统一使用 bcrypt）
     const salt = generateSalt();
-    const passwordHash = hashPassword(data.password, salt);
+    const passwordHash = await hashPassword(data.password);
     
     // 创建新用户
     const newUser: User = {
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('用户注册错误:', error);
     return NextResponse.json(
-      { error: '注册过程中发生错误', details: error instanceof Error ? error.message : String(error) },
+      { error: '注册过程中发生错误，请稍后重试' },
       { status: 500 }
     );
   }
@@ -146,7 +146,7 @@ export async function PUT(request: NextRequest) {
     }
     
     // 验证密码
-    const isPasswordValid = verifyPassword(data.password, user.passwordHash, user.salt);
+    const isPasswordValid = await verifyPassword(data.password, user.passwordHash, user.salt);
     if (!isPasswordValid) {
       return NextResponse.json(
         { error: '用户不存在或密码错误' },
@@ -183,7 +183,7 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     console.error('用户登录错误:', error);
     return NextResponse.json(
-      { error: '登录过程中发生错误', details: error instanceof Error ? error.message : String(error) },
+      { error: '登录过程中发生错误，请稍后重试' },
       { status: 500 }
     );
   }
@@ -242,7 +242,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('获取用户列表错误:', error);
     return NextResponse.json(
-      { error: '获取用户列表过程中发生错误', details: error instanceof Error ? error.message : String(error) },
+      { error: '获取用户列表过程中发生错误，请稍后重试' },
       { status: 500 }
     );
   }

@@ -23,10 +23,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 验证JWT令牌
+    // 验证JWT令牌（密钥只从环境变量读取）
+    const resetSecret = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET;
+    if (!resetSecret) {
+      console.error('缺少环境变量 JWT_SECRET / NEXTAUTH_SECRET');
+      return NextResponse.json(
+        { error: '服务配置错误，请联系管理员' },
+        { status: 500 }
+      );
+    }
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as any;
+      decoded = jwt.verify(token, resetSecret) as any;
     } catch (error) {
       return NextResponse.json(
         { error: '无效或已过期的重置链接' },
@@ -65,6 +73,7 @@ export async function POST(request: NextRequest) {
       { 
         $set: {
           passwordHash: hashedPassword,
+          salt: '',
           updatedAt: new Date(),
         }
       }

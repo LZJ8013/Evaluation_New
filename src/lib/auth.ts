@@ -26,9 +26,18 @@ const createMockClient = () => {
 };
 
 import UserModel, { User, UserRole } from '@/models/user';
+import bcrypt from 'bcryptjs';
 
-// JWT密钥，应该存储在环境变量中
-const JWT_SECRET = process.env.NEXTAUTH_SECRET || 'merchant-evaluation-jwt-secret';
+// JWT密钥只从环境变量读取，未配置时直接失败，避免使用可预测的默认密钥
+function getJwtSecret(): string {
+  const secret = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('缺少环境变量 NEXTAUTH_SECRET');
+  }
+  return secret;
+}
+
+const BCRYPT_ROUNDS = 10;
 
 /**
  * 生成随机盐值
@@ -45,33 +54,48 @@ export function generateSalt(length = 16): string {
 }
 
 /**
- * 使用盐值哈希密码
- */
-/**
- * 使用盐值对密码进行哈希加密
+ * 使用 bcrypt 对密码进行哈希加密
  * @param {string} password - 原始密码
- * @param {string} salt - 盐值
- * @returns {string} 返回加密后的密码哈希值
+ * @returns {Promise<string>} 返回 bcrypt 哈希值
  */
-export function hashPassword(password: string, salt: string): string {
-  const hash = crypto.createHmac('sha512', salt);
-  hash.update(password);
-  return hash.digest('hex');
+export async function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, BCRYPT_ROUNDS);
+}
+
+/**
+ * 旧版 HMAC-SHA512 密码哈希（仅用于兼容历史数据校验与登录后平滑迁移）
+ */
+function legacyHashPassword(password: string, salt: string): string {
+  return crypto.createHmac('sha512', salt).update(password).digest('hex');
 }
 
 /**
  * 验证密码是否匹配
- */
-/**
- * 验证密码是否正确
+ * 支持 bcrypt 哈希（$2 开头）以及历史 HMAC-SHA512 哈希
  * @param {string} password - 待验证的密码
  * @param {string} hash - 存储的密码哈希值
- * @param {string} salt - 盐值
- * @returns {boolean} 密码正确返回true，否则返回false
+ * @param {string} salt - 旧版 HMAC 盐值（bcrypt 哈希无需此参数）
+ * @returns {Promise<boolean>} 密码正确返回true，否则返回false
  */
-export function verifyPassword(password: string, hash: string, salt: string): boolean {
-  const passwordHash = hashPassword(password, salt);
-  return passwordHash === hash;
+export async function verifyPassword(password: string, hash: string, salt = ''): Promise<boolean> {
+  if (!hash) return false;
+
+  if (hash.startsWith('$2')) {
+    return bcrypt.compare(password, hash);
+  }
+
+  if (!salt) return false;
+  const legacyHash = legacyHashPassword(password, salt);
+  const a = Buffer.from(legacyHash);
+  const b = Buffer.from(hash);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * 判断密码哈希是否为旧版 HMAC 格式（用于登录后自动升级为 bcrypt）
+ */
+export function isLegacyPasswordHash(hash: string): boolean {
+  return !!hash && !hash.startsWith('$2');
 }
 
 /**
@@ -98,7 +122,7 @@ export function generateToken(user: User & { _id?: import('mongodb').ObjectId | 
     exp: Math.floor(Date.now() / 1000) + (60 * 60 * 24 * 7) // 7天过期
   };
   
-  return jwt.sign(payload, JWT_SECRET);
+  return jwt.sign(payload, getJwtSecret());
 }
 
 /**
@@ -112,7 +136,7 @@ export function generateToken(user: User & { _id?: import('mongodb').ObjectId | 
  */
 export async function verifyToken(token: string): Promise<User | null> {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as any;
+    const decoded = jwt.verify(token, getJwtSecret()) as any;
     const usersCollection = await getUsersCollection();
     const user = await usersCollection.findOne({ _id: new ObjectId(decoded.sub) });
     return user;

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import UserModel, { UserLoginRequest } from '@/models/user';
-import { verifyPassword, generateToken, getUsersCollection } from '@/lib/auth';
+import { UserLoginRequest } from '@/models/user';
+import { verifyPassword, generateToken, getUsersCollection, hashPassword, isLegacyPasswordHash } from '@/lib/auth';
 
 // 直接定义API路由配置，确保在Node.js环境中运行
 export const runtime = 'nodejs';
@@ -37,20 +37,20 @@ export async function POST(request: NextRequest) {
     // 查找用户
     const user = await usersCollection.findOne({ email: data.email });
     
-    // 检查用户是否存在
+    // 检查用户是否存在（统一提示，避免账号枚举）
     if (!user) {
       return NextResponse.json(
-        { error: '用户不存在' },
+        { error: '邮箱或密码错误' },
         { status: 401 }
       );
     }
     
-    // 验证密码
-    const isPasswordValid = verifyPassword(data.password, user.passwordHash, user.salt);
+    // 验证密码（同时兼容 bcrypt 与历史 HMAC 哈希）
+    const isPasswordValid = await verifyPassword(data.password, user.passwordHash, user.salt);
     
     if (!isPasswordValid) {
       return NextResponse.json(
-        { error: '用户不存在或密码错误' },
+        { error: '邮箱或密码错误' },
         { status: 401 }
       );
     }
@@ -63,10 +63,15 @@ export async function POST(request: NextRequest) {
       );
     }
     
-    // 更新最后登录时间
+    // 旧版 HMAC 哈希登录成功后自动升级为 bcrypt
+    const updateFields: Record<string, any> = { lastLogin: new Date() };
+    if (isLegacyPasswordHash(user.passwordHash)) {
+      updateFields.passwordHash = await hashPassword(data.password);
+      updateFields.salt = '';
+    }
     await usersCollection.updateOne(
       { _id: user._id },
-      { $set: { lastLogin: new Date() } }
+      { $set: updateFields }
     );
     
     // 生成JWT令牌
@@ -83,6 +88,7 @@ export async function POST(request: NextRequest) {
     response.cookies.set('authToken', token, {
       httpOnly: true,
       sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
       path: '/',
       maxAge: 60 * 60 * 24 * 7 // 7 天
     });
@@ -91,7 +97,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('用户登录错误:', error);
     return NextResponse.json(
-      { error: '登录过程中发生错误', details: error instanceof Error ? error.message : String(error) },
+      { error: '登录过程中发生错误，请稍后重试' },
       { status: 500 }
     );
   }

@@ -51,9 +51,9 @@ export async function POST(request: NextRequest) {
       );
     }
     
-    // 生成密码盐值和哈希
+    // 生成密码盐值和哈希（统一使用 bcrypt）
     const salt = generateSalt();
-    const passwordHash = hashPassword(data.password, salt);
+    const passwordHash = await hashPassword(data.password);
     
     // 创建新用户
     const newUser: User & { _id?: import('mongodb').ObjectId } = {
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('用户注册错误:', error);
     return NextResponse.json(
-      { error: '注册过程中发生错误', details: error instanceof Error ? error.message : String(error) },
+      { error: '注册过程中发生错误，请稍后重试' },
       { status: 500 }
     );
   }
