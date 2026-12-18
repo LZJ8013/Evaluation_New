@@ -12,13 +12,13 @@ import {
   upsertMerchantYear,
 } from '@/lib/merchant-years';
 
-// 当前默认评估年度：取评价批次中的最新年度，没有批次时回退当前自然年
+// 当前默认评估年度：优先取进行中/草稿批次的最新年度；没有未结束批次时回退当前自然年
 export async function getDefaultEvaluationYear(): Promise<number> {
   try {
     const { db } = await connectToDatabase();
     const latest = await db
       .collection('evaluation_batches')
-      .find({}, { projection: { year: 1 } })
+      .find({ status: { $in: ['active', 'draft'] } }, { projection: { year: 1 } })
       .sort({ year: -1 })
       .limit(1)
       .next();

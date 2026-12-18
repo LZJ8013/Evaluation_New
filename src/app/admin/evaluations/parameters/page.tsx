@@ -1,1404 +1,275 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback } from 'react';
 import AdminNav from '@/components/admin-nav';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Edit, Trash2, Save, X, Settings, Calculator, Target, History, ArrowLeft, Play, CheckCircle, XCircle } from 'lucide-react';
-import Link from 'next/link';
-import { FormulaItem, GradeThreshold, FormulaVersion } from '@/models/formula';
-import { DeductionRule, DeductionRecord } from '@/models/deduction';
-import { FormulaTooltip } from '@/components/FormulaTooltip';
+import { Settings, Save, Lock, Plus, RefreshCw, AlertTriangle } from 'lucide-react';
 
-// Mock data for formula items
-const mockFormulaItems: FormulaItem[] = [
-  {
-    _id: '1',
-    code: 'SERVICE_QUALITY',
-    name: '基础服务质量',
-    formula: '(service_score * 0.4 + environment_score * 0.3 + efficiency_score * 0.3)',
-    weight: 0.4,
-    category: 'CORE',
-    description: '基础服务质量评价公式',
-    isActive: true,
-    createdAt: new Date('2023-01-01'),
-    updatedAt: new Date('2023-01-01')
-  },
-  {
-    _id: '2',
-    code: 'ENVIRONMENT_HYGIENE',
-    name: '环境卫生',
-    formula: '(cleanliness_score * 0.6 + facility_score * 0.4)',
-    weight: 0.3,
-    category: 'CORE',
-    description: '环境卫生评价公式',
-    isActive: true,
-    createdAt: new Date('2023-01-02'),
-    updatedAt: new Date('2023-01-02')
-  },
-  {
-    _id: '3',
-    code: 'BUSINESS_COMPLIANCE',
-    name: '经营合规',
-    formula: '(license_score * 0.5 + regulation_score * 0.5)',
-    weight: 0.3,
-    category: 'DEDUCTION',
-    description: '经营合规性评价公式',
-    isActive: true,
-    createdAt: new Date('2023-01-03'),
-    updatedAt: new Date('2023-01-03')
-  }
-];
+interface StandardSummary {
+  year: number;
+  version: string;
+  name: string;
+  effectiveFrom: string;
+}
 
-// Mock data for grade thresholds
-const mockGradeThresholds: GradeThreshold[] = [
-  {
-    _id: '1',
-    grade: 'A',
-    minScore: 90,
-    maxScore: 100,
-    description: '优秀',
-    color: '#10B981',
-    isActive: true,
-    createdAt: new Date('2023-01-01'),
-    updatedAt: new Date('2023-01-01')
-  },
-  {
-    _id: '2',
-    grade: 'B',
-    minScore: 80,
-    maxScore: 89,
-    description: '良好',
-    color: '#3B82F6',
-    isActive: true,
-    createdAt: new Date('2023-01-02'),
-    updatedAt: new Date('2023-01-02')
-  },
-  {
-    _id: '3',
-    grade: 'C',
-    minScore: 70,
-    maxScore: 79,
-    description: '一般',
-    color: '#F59E0B',
-    isActive: true,
-    createdAt: new Date('2023-01-03'),
-    updatedAt: new Date('2023-01-03')
-  },
-  {
-    _id: '4',
-    grade: 'D',
-    minScore: 0,
-    maxScore: 69,
-    description: '不合格',
-    color: '#EF4444',
-    isActive: true,
-    createdAt: new Date('2023-01-04'),
-    updatedAt: new Date('2023-01-04')
-  }
-];
-
-// Mock data for formula versions
-const mockFormulaVersions: FormulaVersion[] = [
-  {
-    _id: '1',
-    version: 'v1.0.0',
-    name: '初始版本',
-    description: '系统初始评价公式版本',
-    formulaItems: ['1', '2', '3'],
-    gradeThresholds: ['1', '2', '3', '4'],
-    isActive: false,
-    createdAt: new Date('2023-01-01'),
-    updatedAt: new Date('2023-01-01')
-  },
-  {
-    _id: '2',
-    version: 'v1.1.0',
-    name: '优化版本',
-    description: '优化权重分配和计算逻辑',
-    formulaItems: ['1', '2'],
-    gradeThresholds: ['1', '2', '3'],
-    isActive: true,
-    createdAt: new Date('2023-06-01'),
-    updatedAt: new Date('2023-06-01')
-  },
-  {
-    _id: '3',
-    version: 'v1.2.0',
-    name: '测试版本',
-    description: '新增食品安全专项评价',
-    formulaItems: ['1'],
-    gradeThresholds: ['1', '2'],
-    isActive: false,
-    createdAt: new Date('2023-12-01'),
-    updatedAt: new Date('2023-12-01')
-  }
-];
-
-// Mock data for deduction rules
-const mockDeductionRules: DeductionRule[] = [
-  {
-    _id: '1',
-    name: '无证经营',
-    points: -15,
-    description: '商户未取得有效经营许可证进行经营活动',
-    recoveryCondition: '证照齐全',
-    isActive: true,
-    createdAt: new Date('2023-01-01'),
-    updatedAt: new Date('2023-01-01')
-  },
-  {
-    _id: '2',
-    name: '重复问题',
-    points: -15,
-    description: '同一问题在短期内多次出现',
-    recoveryCondition: '整改完成',
-    isActive: true,
-    createdAt: new Date('2023-01-02'),
-    updatedAt: new Date('2023-01-02')
-  },
-  {
-    _id: '3',
-    name: '优质服务',
-    points: 10,
-    description: '提供优质服务，获得用户好评',
-    recoveryCondition: '',
-    isActive: true,
-    createdAt: new Date('2023-01-03'),
-    updatedAt: new Date('2023-01-03')
-  }
-];
-
-// Mock data for deduction records
-const mockDeductionRecords: DeductionRecord[] = [
-  {
-    _id: '1',
-    batchId: 'batch1',
-    merchantNumber: 'merchant1',
-    merchantName: '商户A',
-    ruleId: '1',
-    ruleName: '无证经营',
-    points: -15,
-    description: '未提供有效营业执照',
-    evidence: '检查照片',
-    status: 'active',
-    recorder: '检查员张三',
-    recordedAt: new Date('2023-12-01'),
-    createdAt: new Date('2023-12-01'),
-    updatedAt: new Date('2023-12-01')
-  },
-  {
-    _id: '2',
-    batchId: 'batch1',
-    merchantNumber: 'merchant2',
-    merchantName: '商户B',
-    ruleId: '3',
-    ruleName: '优质服务',
-    points: 10,
-    description: '服务态度优秀，获得用户好评',
-    evidence: '用户反馈',
-    status: 'active',
-    recorder: '检查员李四',
-    recordedAt: new Date('2023-12-02'),
-    createdAt: new Date('2023-12-02'),
-    updatedAt: new Date('2023-12-02')
-  }
-];
-
-export default function ParametersPage() {
-  // State management
-  const [formulaItems, setFormulaItems] = useState<FormulaItem[]>(mockFormulaItems);
-  const [gradeThresholds, setGradeThresholds] = useState<GradeThreshold[]>(mockGradeThresholds);
-  const [formulaVersions, setFormulaVersions] = useState<FormulaVersion[]>(mockFormulaVersions);
-  const [deductionRules, setDeductionRules] = useState<DeductionRule[]>([]);
-  const [deductionRecords, setDeductionRecords] = useState<DeductionRecord[]>(mockDeductionRecords);
+export default function AnnualRulesPage() {
+  const [summaries, setSummaries] = useState<StandardSummary[]>([]);
+  const [selectedYear, setSelectedYear] = useState<string>('');
+  const [editingYear, setEditingYear] = useState<number | null>(null);
+  const [newYear, setNewYear] = useState('');
+  const [standard, setStandard] = useState<any>(null);
   const [loading, setLoading] = useState(false);
-  
-  // 公式测试相关状态
-  const [showFormulaTest, setShowFormulaTest] = useState(false);
-  const [testContext, setTestContext] = useState({
-    totalCompanyCapital: 1000000,
-    storeCapital: 500000,
-    maxTotalCapital: 30000000,
-    maxStoreCapital: 10000000,
-    currentYear: 2024,
-    registrationYear: 2020,
-    enterpriseType: '有限责任公司',
-    indoorArea: 100,
-    outdoorArea: 50,
-    baselineArea: 80,
-    totalInvestment: 200000,
-    depreciationRate: 0.1,
-    years: 3,
-    area: 100,
-    priceType: '调研报告',
-    weightedAverage: 0.1,
-    chainUnifiedPrice: true,
-    unmarkedPriceCount: 0,
-    averageRevenue3Years: 500000,
-    businessArea: 100,
-    baselineEfficiency: 5000,
-    dianpingScore: 4.5,
-    qingdianpingScore: 4.2,
-    secondaryUnitScore: 4.0,
-    questionnaireScore: 4.3
-  });
-  const [testResults, setTestResults] = useState<any>(null);
-  const [testLoading, setTestLoading] = useState(false);
-  
-  const [editingFormulaItem, setEditingFormulaItem] = useState<FormulaItem | null>(null);
-  const [editingGradeThreshold, setEditingGradeThreshold] = useState<GradeThreshold | null>(null);
-  const [editingDeductionRule, setEditingDeductionRule] = useState<DeductionRule | null>(null);
-  const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState('formula-items');
-  
-  // Form state for deduction rule
-  const [ruleForm, setRuleForm] = useState({
-    name: '',
-    points: 0,
-    description: '',
-    recoveryCondition: '',
-    isActive: true
-  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  // Load data from API
-  const loadDeductionRules = async () => {
+  // 可编辑字段
+  const [name, setName] = useState('');
+  const [version, setVersion] = useState('');
+  const [effectiveFrom, setEffectiveFrom] = useState('');
+  const [sourceDocument, setSourceDocument] = useState('');
+  const [baselinesText, setBaselinesText] = useState('{}');
+  const [thresholdsText, setThresholdsText] = useState('[]');
+  const [deductionRulesText, setDeductionRulesText] = useState('[]');
+  const [enterpriseText, setEnterpriseText] = useState('{}');
+  const [hardwareText, setHardwareText] = useState('{}');
+  const [operationText, setOperationText] = useState('{}');
+
+  const isLocked = standard?.status === 'locked';
+
+  const applyStandardToForm = (data: any) => {
+    setStandard(data);
+    setEditingYear(data?.year ?? null);
+    setName(data?.name || '');
+    setVersion(data?.version || '');
+    setEffectiveFrom(data?.effectiveFrom || '');
+    setSourceDocument(data?.sourceDocument || '');
+    setBaselinesText(JSON.stringify(data?.baselines || {}, null, 2));
+    setThresholdsText(JSON.stringify(data?.gradeThresholds || [], null, 2));
+    setDeductionRulesText(JSON.stringify(data?.deductionRules || [], null, 2));
+    setEnterpriseText(JSON.stringify(data?.enterpriseStrength || {}, null, 2));
+    setHardwareText(JSON.stringify(data?.hardwareFacilities || {}, null, 2));
+    setOperationText(JSON.stringify(data?.operationStatus || {}, null, 2));
+  };
+
+  const loadSummaries = useCallback(async (preferredYear?: number) => {
+    const res = await fetch('/api/evaluations/standards');
+    const json = await res.json();
+    if (json.success) {
+      const list: StandardSummary[] = json.data?.standards || [];
+      setSummaries(list);
+      const target = preferredYear ?? Number(selectedYear) ?? 0;
+      const defaultYear = list.find(s => s.year === target)?.year ?? list[0]?.year;
+      if (defaultYear) setSelectedYear(String(defaultYear));
+    }
+  }, [selectedYear]);
+
+  const loadStandard = useCallback(async (year: string) => {
+    if (!year) return;
+    setLoading(true);
+    setError('');
     try {
-      setLoading(true);
-      const response = await fetch('/api/evaluations/deduction-rules');
-      if (response.ok) {
-        const data = await response.json();
-        setDeductionRules(data.data || []);
+      const res = await fetch(`/api/evaluations/standards?year=${year}`);
+      const json = await res.json();
+      if (json.success) {
+        applyStandardToForm(json.data);
       } else {
-        console.error('Failed to load deduction rules');
+        setError(json.error || '加载年度规则失败');
       }
-    } catch (error) {
-      console.error('Error loading deduction rules:', error);
+    } catch (e) {
+      setError('加载年度规则失败');
     } finally {
       setLoading(false);
     }
-  };
-
-  const loadFormulaItems = async () => {
-    try {
-      const response = await fetch('/api/evaluations/formula-items');
-      if (response.ok) {
-        const data = await response.json();
-        setFormulaItems(data.data || []);
-      } else {
-        console.error('Failed to load formula items');
-      }
-    } catch (error) {
-      console.error('Error loading formula items:', error);
-    }
-  };
-
-  const loadGradeThresholds = async () => {
-    try {
-      const response = await fetch('/api/evaluations/grade-thresholds');
-      if (response.ok) {
-        const data = await response.json();
-        setGradeThresholds(data.data || []);
-      } else {
-        console.error('Failed to load grade thresholds');
-      }
-    } catch (error) {
-      console.error('Error loading grade thresholds:', error);
-    }
-  };
-
-  useEffect(() => {
-    loadDeductionRules();
-    loadFormulaItems();
-    loadGradeThresholds();
   }, []);
 
-  // Event handlers
-  const handleEditFormulaItem = (item: FormulaItem) => {
-    setEditingFormulaItem(item);
-  };
+  useEffect(() => {
+    loadSummaries();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const handleEditGradeThreshold = (threshold: GradeThreshold) => {
-    setEditingGradeThreshold(threshold);
-  };
+  useEffect(() => {
+    if (selectedYear) loadStandard(selectedYear);
+  }, [selectedYear, loadStandard]);
 
-  const handleEditDeductionRule = (rule: DeductionRule) => {
-    setEditingDeductionRule(rule);
-    setRuleForm({
-      name: rule.name,
-      points: rule.points,
-      description: rule.description,
-      recoveryCondition: rule.recoveryCondition,
-      isActive: rule.isActive
-    });
-  };
-  
-  const handleNewDeductionRule = () => {
-    setEditingDeductionRule({} as any);
-    setRuleForm({
-      name: '',
-      points: 0,
-      description: '',
-      recoveryCondition: '',
-      isActive: true
-    });
-  };
-  
-  const resetRuleForm = () => {
-    setEditingDeductionRule(null);
-    setRuleForm({
-      name: '',
-      points: 0,
-      description: '',
-      recoveryCondition: '',
-      isActive: true
-    });
-  };
-
-  const handleDeleteItem = (itemId: string) => {
-    setDeleteItemId(itemId);
-  };
-
-  const confirmDeleteItem = async () => {
-    if (deleteItemId) {
-      try {
-        setLoading(true);
-        
-        // Check which type of item it is
-        const isDeductionRule = deductionRules.some(rule => rule._id === deleteItemId);
-        const isFormulaItem = formulaItems.some(item => item._id === deleteItemId);
-        const isGradeThreshold = gradeThresholds.some(threshold => threshold._id === deleteItemId);
-        
-        if (isDeductionRule) {
-          const response = await fetch(`/api/evaluations/deduction-rules?id=${deleteItemId}`, {
-            method: 'DELETE',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          });
-          
-          if (response.ok) {
-            await loadDeductionRules(); // Reload data
-          } else {
-            console.error('Failed to delete deduction rule');
-            alert('删除减分项规则失败');
-          }
-        } else if (isFormulaItem) {
-          const response = await fetch(`/api/evaluations/formula-items?id=${deleteItemId}`, {
-            method: 'DELETE',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          });
-          
-          if (response.ok) {
-            await loadFormulaItems(); // Reload data
-          } else {
-            console.error('Failed to delete formula item');
-            alert('删除公式项目失败');
-          }
-        } else if (isGradeThreshold) {
-          const response = await fetch(`/api/evaluations/grade-thresholds?id=${deleteItemId}`, {
-            method: 'DELETE',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          });
-          
-          if (response.ok) {
-            await loadGradeThresholds(); // Reload data
-          } else {
-            console.error('Failed to delete grade threshold');
-            alert('删除等级阈值失败');
-          }
-        }
-        
-        setDeleteItemId(null);
-      } catch (error) {
-        console.error('Error deleting item:', error);
-        alert('删除失败');
-      } finally {
-        setLoading(false);
-      }
+  const parseJson = (label: string, text: string) => {
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new Error(`${label} JSON 格式错误`);
     }
   };
 
-  // 公式测试函数
-  const handleFormulaTest = async () => {
-    setTestLoading(true);
+  const handleSave = async (targetYear?: number) => {
+    if (isLocked) {
+      alert('该年度评价规则已锁定，不能修改');
+      return;
+    }
     try {
-      const response = await fetch('/api/evaluations/calculate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          context: testContext
-        }),
+      const yearToSave = targetYear ?? editingYear ?? Number(selectedYear);
+      if (!Number.isInteger(yearToSave)) {
+        alert('请选择或填写有效的考核年度');
+        return;
+      }
+      const payload = {
+        year: yearToSave,
+        name,
+        version,
+        effectiveFrom,
+        sourceDocument,
+        totalBaseScore: 100,
+        gradeOrder: standard?.gradeOrder || ['A', 'B', 'C', 'D'],
+        baselines: parseJson('基准值 baselines', baselinesText),
+        gradeThresholds: parseJson('等级阈值 gradeThresholds', thresholdsText),
+        deductionRules: parseJson('加减分规则 deductionRules', deductionRulesText),
+        enterpriseStrength: parseJson('企业实力 enterpriseStrength', enterpriseText),
+        hardwareFacilities: parseJson('硬件设施 hardwareFacilities', hardwareText),
+        operationStatus: parseJson('运营情况 operationStatus', operationText),
+      };
+      setSaving(true);
+      const res = await fetch('/api/evaluations/standards', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
-
-      if (!response.ok) {
-        throw new Error('计算失败');
-      }
-
-      const result = await response.json();
-      setTestResults(result.data);
-    } catch (error) {
-      console.error('公式测试失败:', error);
-      alert('公式测试失败，请检查参数设置');
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || '保存失败');
+      setSelectedYear(String(yearToSave));
+      await loadSummaries(yearToSave);
+      await loadStandard(String(yearToSave));
+      alert('年度评价规则保存成功');
+    } catch (e) {
+      alert('保存失败：' + (e instanceof Error ? e.message : '未知错误'));
     } finally {
-      setTestLoading(false);
+      setSaving(false);
     }
   };
 
-  // 验证单个公式
-  const validateFormula = async (formula: string) => {
-    try {
-      const response = await fetch(`/api/evaluations/calculate/validate?formula=${encodeURIComponent(formula)}`);
-      const result = await response.json();
-      return result.data;
-    } catch (error) {
-      console.error('公式验证失败:', error);
-      return { isValid: false, error: '验证失败' };
+  const handleCopyToNewYear = () => {
+    const y = Number(newYear);
+    if (!Number.isInteger(y) || y < 2000 || y > 2100) {
+      alert('请输入有效的新年度（如 2026）');
+      return;
     }
-  };
-
-  const handleFormulaItemSubmit = async (data: any) => {
-    try {
-      setLoading(true);
-      if (editingFormulaItem && editingFormulaItem._id) {
-        // Update existing item
-        const response = await fetch(`/api/evaluations/formula-items?id=${editingFormulaItem._id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(data),
-        });
-        
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success) {
-            await loadFormulaItems(); // Reload data
-            setEditingFormulaItem(null);
-          } else {
-            throw new Error(result.error || 'Failed to update formula item');
-          }
-        } else {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to update formula item');
-        }
-      } else {
-        // Create new item
-        const response = await fetch('/api/evaluations/formula-items', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(data),
-        });
-        
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success) {
-            await loadFormulaItems(); // Reload data
-            setEditingFormulaItem(null);
-          } else {
-            throw new Error(result.error || 'Failed to create formula item');
-          }
-        } else {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to create formula item');
-        }
-      }
-    } catch (error) {
-      console.error('Error submitting formula item:', error);
-      alert(`保存失败: ${error instanceof Error ? error.message : '未知错误'}`);
-    } finally {
-      setLoading(false);
+    if (summaries.some(s => s.year === y)) {
+      alert(`${y} 年度已存在，请直接选择编辑`);
+      setSelectedYear(String(y));
+      return;
     }
-  };
-
-  const handleGradeThresholdSubmit = async (data: any) => {
-    try {
-      setLoading(true);
-      if (editingGradeThreshold && editingGradeThreshold._id) {
-        // Update existing threshold
-        const response = await fetch(`/api/evaluations/grade-thresholds?id=${editingGradeThreshold._id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(data),
-        });
-        
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success) {
-            await loadGradeThresholds(); // Reload data
-            setEditingGradeThreshold(null);
-          } else {
-            throw new Error(result.error || 'Failed to update grade threshold');
-          }
-        } else {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to update grade threshold');
-        }
-      } else {
-        // Create new threshold
-        const response = await fetch('/api/evaluations/grade-thresholds', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(data),
-        });
-        
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success) {
-            await loadGradeThresholds(); // Reload data
-            setEditingGradeThreshold(null);
-          } else {
-            throw new Error(result.error || 'Failed to create grade threshold');
-          }
-        } else {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to create grade threshold');
-        }
-      }
-    } catch (error) {
-      console.error('Error submitting grade threshold:', error);
-      alert(`保存失败: ${error instanceof Error ? error.message : '未知错误'}`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDeductionRuleSubmit = async () => {
-    const data = ruleForm;
-    try {
-      setLoading(true);
-      if (editingDeductionRule && editingDeductionRule._id) {
-        // Update existing rule
-        const response = await fetch(`/api/evaluations/deduction-rules?id=${editingDeductionRule._id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(data),
-        });
-        
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success) {
-            await loadDeductionRules(); // Reload data
-            resetRuleForm();
-          } else {
-            throw new Error(result.error || 'Failed to update deduction rule');
-          }
-        } else {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to update deduction rule');
-        }
-      } else {
-        // Create new rule
-        const response = await fetch('/api/evaluations/deduction-rules', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(data),
-        });
-        
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success) {
-            await loadDeductionRules(); // Reload data
-            resetRuleForm();
-          } else {
-            throw new Error(result.error || 'Failed to create deduction rule');
-          }
-        } else {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to create deduction rule');
-        }
-      }
-    } catch (error) {
-      console.error('Error submitting deduction rule:', error);
-      // 显示用户友好的错误信息
-      alert(`保存失败: ${error instanceof Error ? error.message : '未知错误'}`);
-    } finally {
-      setLoading(false);
-    }
+    setStandard({ ...(standard || {}), year: y, status: 'draft' });
+    setEditingYear(y);
+    setName(name.replace(String(selectedYear), String(y)));
+    setVersion(`${y}.1`);
+    alert(`已复制为 ${y} 年度草稿，请按新年份要求调整后点击“保存年度规则”`);
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
       <AdminNav />
-      
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-4">
-            <Link href="/admin/evaluations">
-              <Button variant="outline" size="sm">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                返回
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900">评价参数设置</h1>
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-2xl font-bold flex items-center"><Settings className="mr-2 h-6 w-6" />年度评价规则设置</h1>
+            <p className="text-sm text-gray-600 mt-1">
+              每年可独立设定评价公式参数、分值、等级阈值和加减分规则；评价批次开始（进行中）时自动锁定该年度规则，锁定后不可修改。
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <SelectTrigger className="w-40"><SelectValue placeholder="选择年度" /></SelectTrigger>
+              <SelectContent>
+                {summaries.map(s => (
+                  <SelectItem key={s.year} value={String(s.year)}>{s.year} 年度（{s.version}）</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" onClick={() => { loadSummaries(); if (selectedYear) loadStandard(selectedYear); }}>
+              <RefreshCw className="mr-1 h-4 w-4" />刷新
+            </Button>
           </div>
         </div>
 
-        <div className="flex justify-between items-center mb-6">
-          <div></div>
-          <Button 
-            onClick={() => setShowFormulaTest(true)}
-            className="flex items-center gap-2"
-            variant="outline"
-          >
-            <Play className="w-4 h-4" />
-            公式测试
-          </Button>
-        </div>
+        <Card className="mb-4">
+          <CardContent className="py-3 flex flex-wrap items-center gap-3 text-sm">
+            <span>新增年度：</span>
+            <Input className="w-32" placeholder="如 2026" value={newYear} onChange={e => setNewYear(e.target.value)} />
+            <Button variant="outline" onClick={handleCopyToNewYear}><Plus className="mr-1 h-4 w-4" />复制当前规则到新年度</Button>
+            <span className="text-gray-500">（年度不同规则可完全独立，互不影响）</span>
+          </CardContent>
+        </Card>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full max-w-2xl grid-cols-4">
-            <TabsTrigger value="formula-items" className="flex items-center gap-2">
-              <Calculator className="h-4 w-4" />
-              公式项目
-            </TabsTrigger>
-            <TabsTrigger value="grade-thresholds" className="flex items-center gap-2">
-              <Target className="h-4 w-4" />
-              等级阈值
-            </TabsTrigger>
-            <TabsTrigger value="deduction-bonus" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
-              加减分项
-            </TabsTrigger>
-            <TabsTrigger value="version-management" className="flex items-center gap-2">
-              <History className="h-4 w-4" />
-              版本管理
-            </TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="formula-items" className="mt-6">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle>公式项目管理</CardTitle>
-                  <CardDescription>配置评价计算公式的各个项目</CardDescription>
-                </div>
-                <Button onClick={() => setEditingFormulaItem({} as FormulaItem)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  新增公式项目
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>项目名称</TableHead>
-                      <TableHead>公式</TableHead>
-                      <TableHead>权重</TableHead>
-                      <TableHead>分类</TableHead>
-                      <TableHead>状态</TableHead>
-                      <TableHead className="text-right">操作</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {formulaItems.map((item) => (
-                      <TableRow key={String(item._id)}>
-                        <TableCell className="font-medium">{item.name}</TableCell>
-                        <TableCell className="font-mono text-sm">
-                          <FormulaTooltip formula={item.formula} />
-                        </TableCell>
-                        <TableCell>{item.weight}</TableCell>
-                        <TableCell>{item.category}</TableCell>
-                        <TableCell>
-                          <Badge className={item.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
-                            {item.isActive ? '启用' : '禁用'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button variant="outline" size="sm" onClick={() => handleEditFormulaItem(item)}>
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button variant="outline" size="sm" className="text-red-600" onClick={() => handleDeleteItem(String(item._id))}>
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="grade-thresholds" className="mt-6">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle>等级阈值设置</CardTitle>
-                  <CardDescription>设置不同评价等级的分数阈值</CardDescription>
-                </div>
-                <Button onClick={() => setEditingGradeThreshold({} as GradeThreshold)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  新增等级阈值
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>等级名称</TableHead>
-                      <TableHead>最低分数</TableHead>
-                      <TableHead>最高分数</TableHead>
-                      <TableHead>颜色</TableHead>
-                      <TableHead>描述</TableHead>
-                      <TableHead className="text-right">操作</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {gradeThresholds.map((threshold) => (
-                      <TableRow key={String(threshold._id)}>
-                        <TableCell className="font-medium">{threshold.grade}</TableCell>
-                        <TableCell>{threshold.minScore}</TableCell>
-                        <TableCell>{threshold.maxScore}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <div 
-                              className="w-4 h-4 rounded" 
-                              style={{ backgroundColor: threshold.color }}
-                            />
-                            {threshold.color}
-                          </div>
-                        </TableCell>
-                        <TableCell>{threshold.description}</TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button variant="outline" size="sm" onClick={() => handleEditGradeThreshold(threshold)}>
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button variant="outline" size="sm" className="text-red-600" onClick={() => handleDeleteItem(String(threshold._id))}>
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="deduction-bonus" className="mt-6">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle>加减分项管理</CardTitle>
-                  <CardDescription>配置评价加分和减分规则</CardDescription>
-                </div>
-                <Button onClick={handleNewDeductionRule}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  新增加减分项
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>规则名称</TableHead>
-                      <TableHead>类型</TableHead>
-                      <TableHead>分值</TableHead>
-                      <TableHead>恢复条件</TableHead>
-                      <TableHead>状态</TableHead>
-                      <TableHead className="text-right">操作</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loading ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8">
-                          <div className="flex items-center justify-center gap-2">
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                            正在加载数据...
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ) : deductionRules.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-gray-500">
-                          暂无加减分项规则，点击上方按钮添加
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      deductionRules.map((rule) => (
-                        <TableRow key={String(rule._id)}>
-                          <TableCell className="font-medium">{rule.name}</TableCell>
-                          <TableCell>
-                            <Badge className={rule.points < 0 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}>
-                    {rule.points < 0 ? '减分' : '加分'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className={rule.points < 0 ? 'text-red-600' : 'text-green-600'}>
-                            {rule.points > 0 ? '+' : ''}{rule.points}
-                          </TableCell>
-                          <TableCell>{rule.recoveryCondition}</TableCell>
-                          <TableCell>
-                            <Badge className={rule.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
-                              {rule.isActive ? '启用' : '禁用'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              <Button variant="outline" size="sm" onClick={() => handleEditDeductionRule(rule)} disabled={loading}>
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button variant="outline" size="sm" className="text-red-600" onClick={() => handleDeleteItem(String(rule._id))} disabled={loading}>
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="version-management" className="mt-6">
+        {error && <div className="mb-4 p-3 rounded bg-red-50 text-red-700">{error}</div>}
+
+        {isLocked && (
+          <div className="mb-4 p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 flex items-center">
+            <Lock className="mr-2 h-4 w-4" />
+            该年度评价规则已锁定（批次：{standard?.lockedByBatchName || standard?.lockedByBatchId || '-'}，
+            锁定时间：{standard?.lockedAt ? new Date(standard.lockedAt).toLocaleString() : '-'}），不可再修改。
+          </div>
+        )}
+
+        {loading ? (
+          <div className="text-center py-10 text-gray-500">加载中...</div>
+        ) : standard && (
+          <div className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>版本管理</CardTitle>
-                <CardDescription>管理评价参数的不同版本</CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                  基本信息
+                  <Badge className={isLocked ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}>
+                    {isLocked ? '已锁定' : '草稿可编辑'}
+                  </Badge>
+                </CardTitle>
+                <CardDescription>正在编辑年度：{editingYear ?? standard.year}（保存后该年度生效），基础分满分：{standard.totalBaseScore || 100}</CardDescription>
               </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>版本号</TableHead>
-                      <TableHead>版本名称</TableHead>
-                      <TableHead>创建时间</TableHead>
-                      <TableHead>状态</TableHead>
-                      <TableHead>描述</TableHead>
-                      <TableHead className="text-right">操作</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {formulaVersions.map((version) => (
-                      <TableRow key={String(version._id)}>
-                        <TableCell className="font-medium">{version.version}</TableCell>
-                        <TableCell>{version.name}</TableCell>
-                        <TableCell>{version.createdAt.toLocaleDateString()}</TableCell>
-                        <TableCell>
-                          <Badge className={version.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
-                            {version.isActive ? '当前版本' : '历史版本'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{version.description}</TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            {!version.isActive && (
-                              <Button variant="outline" size="sm">
-                                激活
-                              </Button>
-                            )}
-                            <Button variant="outline" size="sm">
-                              查看
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><Label>标准名称</Label><Input value={name} disabled={isLocked} onChange={e => setName(e.target.value)} /></div>
+                <div><Label>版本号</Label><Input value={version} disabled={isLocked} onChange={e => setVersion(e.target.value)} /></div>
+                <div><Label>生效日期</Label><Input value={effectiveFrom} disabled={isLocked} onChange={e => setEffectiveFrom(e.target.value)} /></div>
+                <div><Label>依据文件</Label><Input value={sourceDocument} disabled={isLocked} onChange={e => setSourceDocument(e.target.value)} /></div>
               </CardContent>
             </Card>
-          </TabsContent>
-        </Tabs>
 
-        {/* 编辑公式项目对话框 */}
-        <Dialog open={editingFormulaItem !== null} onOpenChange={(open) => !open && setEditingFormulaItem(null)}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>{editingFormulaItem?._id ? '编辑公式项目' : '新增公式项目'}</DialogTitle>
-              <DialogDescription>
-                配置评价计算公式的各个项目
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div>
-                <Label htmlFor="formula-name">项目名称</Label>
-                <Input
-                  id="formula-name"
-                  value={editingFormulaItem?.name || ''}
-                  onChange={(e) => setEditingFormulaItem(prev => prev ? { ...prev, name: e.target.value } : { name: e.target.value } as any)}
-                  placeholder="如：服务态度"
-                />
-              </div>
-              <div>
-                <Label htmlFor="formula-category">分类</Label>
-                <Input
-                  id="formula-category"
-                  value={editingFormulaItem?.category || ''}
-                  onChange={(e) => setEditingFormulaItem(prev => prev ? { ...prev, category: e.target.value } : { category: e.target.value } as any)}
-                  placeholder="如：服务质量"
-                />
-              </div>
-              <div>
-                <Label htmlFor="formula-weight">权重</Label>
-                <Input
-                  id="formula-weight"
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  max="1"
-                  value={editingFormulaItem?.weight || ''}
-                  onChange={(e) => setEditingFormulaItem(prev => prev ? { ...prev, weight: Number(e.target.value) } : { weight: Number(e.target.value) } as any)}
-                  placeholder="如：0.3"
-                />
-              </div>
-              <div>
-                <Label htmlFor="formula-formula">计算公式</Label>
-                <Input
-                  id="formula-formula"
-                  value={editingFormulaItem?.formula || ''}
-                  onChange={(e) => setEditingFormulaItem(prev => prev ? { ...prev, formula: e.target.value } : { formula: e.target.value } as any)}
-                  placeholder="如：score * weight"
-                />
-              </div>
-              <div>
-                <Label htmlFor="formula-description">描述</Label>
-                <Textarea
-                  id="formula-description"
-                  value={editingFormulaItem?.description || ''}
-                  onChange={(e) => setEditingFormulaItem(prev => prev ? { ...prev, description: e.target.value } : { description: e.target.value } as any)}
-                  placeholder="详细描述该项目的评价内容"
-                />
-              </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <Card>
+                <CardHeader><CardTitle className="text-base">等级阈值 gradeThresholds</CardTitle><CardDescription>如 A≥90、B≥75、C≥60、D≥0</CardDescription></CardHeader>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={thresholdsText} disabled={isLocked} onChange={e => setThresholdsText(e.target.value)} /></CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle className="text-base">加减分/降级规则 deductionRules</CardTitle><CardDescription>官方年度加减分项、降级级数与恢复周期</CardDescription></CardHeader>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={deductionRulesText} disabled={isLocked} onChange={e => setDeductionRulesText(e.target.value)} /></CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle className="text-base">基准值 baselines</CardTitle><CardDescription>注册资金、面积、投入、坪效、品牌等基准值</CardDescription></CardHeader>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={baselinesText} disabled={isLocked} onChange={e => setBaselinesText(e.target.value)} /></CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle className="text-base">企业实力 enterpriseStrength</CardTitle><CardDescription>各细分项满分、权重、类型分值等</CardDescription></CardHeader>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={enterpriseText} disabled={isLocked} onChange={e => setEnterpriseText(e.target.value)} /></CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle className="text-base">硬件设施 hardwareFacilities</CardTitle><CardDescription>面积折算、投入折旧、外部设施分值</CardDescription></CardHeader>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={hardwareText} disabled={isLocked} onChange={e => setHardwareText(e.target.value)} /></CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle className="text-base">运营情况 operationStatus</CardTitle><CardDescription>品类、价格、时效、坪效、满意度、投诉、监管分值</CardDescription></CardHeader>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={operationText} disabled={isLocked} onChange={e => setOperationText(e.target.value)} /></CardContent>
+              </Card>
             </div>
-            <div className="flex justify-end space-x-2">
-              <Button variant="outline" onClick={() => setEditingFormulaItem(null)} disabled={loading}>
-                <X className="w-4 h-4 mr-2" />
-                取消
-              </Button>
-              <Button onClick={() => handleFormulaItemSubmit(editingFormulaItem)} disabled={loading}>
-                <Save className="w-4 h-4 mr-2" />
-                {loading ? '保存中...' : '保存'}
+
+            <div className="flex items-center justify-between">
+              <div className="text-xs text-gray-500 flex items-center"><AlertTriangle className="mr-1 h-3 w-3" />保存前请确认 JSON 格式正确；批次开始评价后将自动锁定。</div>
+              <Button onClick={() => handleSave()} disabled={saving || isLocked}>
+                <Save className="mr-1 h-4 w-4" />{saving ? '保存中...' : '保存年度规则'}
               </Button>
             </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* 编辑等级阈值对话框 */}
-        <Dialog open={editingGradeThreshold !== null} onOpenChange={(open) => !open && setEditingGradeThreshold(null)}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>{editingGradeThreshold?._id ? '编辑等级阈值' : '新增等级阈值'}</DialogTitle>
-              <DialogDescription>
-                设置不同评价等级的分数阈值
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div>
-                <Label htmlFor="grade-name">等级名称</Label>
-                <Input
-                  id="grade-name"
-                  value={editingGradeThreshold?.grade || ''}
-                  onChange={(e) => setEditingGradeThreshold(prev => prev ? { ...prev, grade: e.target.value } : { grade: e.target.value } as any)}
-                  placeholder="如：A+"
-                />
-              </div>
-              <div>
-                <Label htmlFor="grade-min">最低分数</Label>
-                <Input
-                  id="grade-min"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={editingGradeThreshold?.minScore || ''}
-                  onChange={(e) => setEditingGradeThreshold(prev => prev ? { ...prev, minScore: Number(e.target.value) } : { minScore: Number(e.target.value) } as any)}
-                  placeholder="如：95"
-                />
-              </div>
-              <div>
-                <Label htmlFor="grade-max">最高分数</Label>
-                <Input
-                  id="grade-max"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={editingGradeThreshold?.maxScore || ''}
-                  onChange={(e) => setEditingGradeThreshold(prev => prev ? { ...prev, maxScore: Number(e.target.value) } : { maxScore: Number(e.target.value) } as any)}
-                  placeholder="如：100"
-                />
-              </div>
-              <div>
-                <Label htmlFor="grade-color">颜色</Label>
-                <Input
-                  id="grade-color"
-                  type="color"
-                  value={editingGradeThreshold?.color || '#52c41a'}
-                  onChange={(e) => setEditingGradeThreshold(prev => prev ? { ...prev, color: e.target.value } : { color: e.target.value } as any)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="grade-description">描述</Label>
-                <Input
-                  id="grade-description"
-                  value={editingGradeThreshold?.description || ''}
-                  onChange={(e) => setEditingGradeThreshold(prev => prev ? { ...prev, description: e.target.value } : { description: e.target.value } as any)}
-                  placeholder="如：优秀"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end space-x-2">
-              <Button variant="outline" onClick={() => setEditingGradeThreshold(null)} disabled={loading}>
-                <X className="w-4 h-4 mr-2" />
-                取消
-              </Button>
-              <Button onClick={() => handleGradeThresholdSubmit(editingGradeThreshold)} disabled={loading}>
-                <Save className="w-4 h-4 mr-2" />
-                {loading ? '保存中...' : '保存'}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* 编辑加减分项对话框 */}
-        <Dialog open={editingDeductionRule !== null} onOpenChange={(open) => !open && resetRuleForm()}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>{editingDeductionRule?._id ? '编辑加减分项' : '新增加减分项'}</DialogTitle>
-              <DialogDescription>
-                配置评价加分和减分规则
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div>
-                <Label htmlFor="rule-name">规则名称</Label>
-                <Input
-                  id="rule-name"
-                  value={ruleForm.name}
-                  onChange={(e) => setRuleForm({ ...ruleForm, name: e.target.value })}
-                  placeholder="如：无证经营"
-                />
-              </div>
-              <div>
-                <Label htmlFor="rule-description">规则描述</Label>
-                <Textarea
-                  id="rule-description"
-                  value={ruleForm.description}
-                  onChange={(e) => setRuleForm({ ...ruleForm, description: e.target.value })}
-                  placeholder="详细描述加减分规则"
-                />
-              </div>
-              <div>
-                <Label htmlFor="rule-points">分值（负数为减分，正数为加分）</Label>
-                <Input
-                  id="rule-points"
-                  type="number"
-                  value={ruleForm.points}
-                  onChange={(e) => setRuleForm({ ...ruleForm, points: Number(e.target.value) })}
-                  placeholder="如：-15 或 +10"
-                />
-              </div>
-              <div>
-                <Label htmlFor="recovery-condition">恢复条件</Label>
-                <Input
-                  id="recovery-condition"
-                  value={ruleForm.recoveryCondition}
-                  onChange={(e) => setRuleForm({ ...ruleForm, recoveryCondition: e.target.value })}
-                  placeholder="如：证照齐全"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end space-x-2">
-              <Button variant="outline" onClick={resetRuleForm} disabled={loading}>
-                <X className="w-4 h-4 mr-2" />
-                取消
-              </Button>
-              <Button onClick={handleDeductionRuleSubmit} disabled={loading}>
-                <Save className="w-4 h-4 mr-2" />
-                {loading ? '保存中...' : '保存'}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* 公式测试对话框 */}
-        <Dialog open={showFormulaTest} onOpenChange={setShowFormulaTest}>
-          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>公式测试</DialogTitle>
-              <DialogDescription>
-                输入测试数据，验证公式计算结果
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-6">
-              {/* 测试参数输入 */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-4">
-                  <h4 className="font-medium">企业基本信息</h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <Label>总公司实缴资金</Label>
-                      <Input
-                        type="number"
-                        value={testContext.totalCompanyCapital}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, totalCompanyCapital: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>本店实缴资金</Label>
-                      <Input
-                        type="number"
-                        value={testContext.storeCapital}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, storeCapital: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>注册年份</Label>
-                      <Input
-                        type="number"
-                        value={testContext.registrationYear}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, registrationYear: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>企业类型</Label>
-                      <Input
-                        value={testContext.enterpriseType}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, enterpriseType: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <h4 className="font-medium">硬件设施</h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <Label>室内面积</Label>
-                      <Input
-                        type="number"
-                        value={testContext.indoorArea}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, indoorArea: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>室外面积</Label>
-                      <Input
-                        type="number"
-                        value={testContext.outdoorArea}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, outdoorArea: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>装修设备投入</Label>
-                      <Input
-                        type="number"
-                        value={testContext.totalInvestment}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, totalInvestment: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>经营年数</Label>
-                      <Input
-                        type="number"
-                        value={testContext.years}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, years: Number(e.target.value) }))}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-4">
-                  <h4 className="font-medium">运营情况</h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <Label>近三年均营业额</Label>
-                      <Input
-                        type="number"
-                        value={testContext.averageRevenue3Years}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, averageRevenue3Years: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>经营面积</Label>
-                      <Input
-                        type="number"
-                        value={testContext.businessArea}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, businessArea: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>价格类型</Label>
-                      <Input
-                        value={testContext.priceType}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, priceType: e.target.value }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>未明码标价次数</Label>
-                      <Input
-                        type="number"
-                        value={testContext.unmarkedPriceCount}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, unmarkedPriceCount: Number(e.target.value) }))}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <h4 className="font-medium">满意度评分</h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <Label>大众点评分数</Label>
-                      <Input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        max="5"
-                        value={testContext.dianpingScore}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, dianpingScore: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>清点评分数</Label>
-                      <Input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        max="5"
-                        value={testContext.qingdianpingScore}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, qingdianpingScore: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>二级单位评分</Label>
-                      <Input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        max="5"
-                        value={testContext.secondaryUnitScore}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, secondaryUnitScore: Number(e.target.value) }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>问卷评分</Label>
-                      <Input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        max="5"
-                        value={testContext.questionnaireScore}
-                        onChange={(e) => setTestContext(prev => ({ ...prev, questionnaireScore: Number(e.target.value) }))}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 测试按钮 */}
-              <div className="flex justify-center">
-                <Button 
-                  onClick={handleFormulaTest} 
-                  disabled={testLoading}
-                  className="flex items-center gap-2"
-                >
-                  <Play className="w-4 h-4" />
-                  {testLoading ? '计算中...' : '开始测试'}
-                </Button>
-              </div>
-
-              {/* 测试结果 */}
-              {testResults && (
-                <div className="space-y-4">
-                  <h4 className="font-medium">测试结果</h4>
-                  <div className="grid gap-4">
-                    <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                      <div>
-                        <div className="text-lg font-semibold">总分: {testResults.totalScore}</div>
-                        <div className="text-sm text-gray-600">等级: {testResults.grade} - {testResults.gradeDescription}</div>
-                      </div>
-                      <div 
-                        className="w-6 h-6 rounded-full"
-                        style={{ backgroundColor: testResults.gradeColor }}
-                      ></div>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <h5 className="font-medium">各项得分详情</h5>
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>项目名称</TableHead>
-                            <TableHead>权重</TableHead>
-                            <TableHead>得分</TableHead>
-                            <TableHead>加权得分</TableHead>
-                            <TableHead>公式</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {testResults.itemDetails?.map((item: any, index: number) => (
-                            <TableRow key={index}>
-                              <TableCell>{item.name}</TableCell>
-                              <TableCell>{(item.weight * 100).toFixed(1)}%</TableCell>
-                              <TableCell>{item.score}</TableCell>
-                              <TableCell>{item.weightedScore}</TableCell>
-                              <TableCell className="max-w-xs">
-                                <FormulaTooltip formula={item.formula} className="truncate" />
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="flex justify-end space-x-2 mt-6">
-              <Button variant="outline" onClick={() => setShowFormulaTest(false)}>
-                关闭
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* 删除确认对话框 */}
-        <Dialog open={deleteItemId !== null} onOpenChange={(open) => !open && setDeleteItemId(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>确认删除</DialogTitle>
-              <DialogDescription>
-                确定要删除这个项目吗？此操作无法撤销。
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => setDeleteItemId(null)}>取消</Button>
-              <Button type="button" variant="destructive" onClick={confirmDeleteItem}>确认删除</Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import {
   reviewEvaluationEntry
 } from '@/lib/evaluation-entries';
 import { UpdateEvaluationEntryInput, ReviewEvaluationEntryInput } from '@/models/evaluation-entry';
+import { assertBatchEditable } from '@/lib/evaluation-archiving';
 
 // GET /api/evaluations/entries/[id] - 获取单个评价录入
 export async function GET(
@@ -53,6 +54,12 @@ export async function PUT(
     const { id } = await params;
     const body = await request.json();
     const { action } = body;
+
+    const existingEntry = await getEvaluationEntryById(id);
+    if (!existingEntry) {
+      return NextResponse.json({ success: false, error: '评价录入不存在' }, { status: 404 });
+    }
+    await assertBatchEditable(existingEntry.batchId);
     
     if (action === 'submit') {
       // 提交评价录入
@@ -156,13 +163,11 @@ export async function PUT(
       data: entry
     });
   } catch (error) {
+    const message = error instanceof Error ? error.message : '更新评价录入失败';
     console.error('更新评价录入失败:', error);
     return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : '更新评价录入失败'
-      },
-      { status: 500 }
+      { success: false, error: message },
+      { status: /归档/.test(message) ? 400 : 500 }
     );
   }
 }
@@ -174,6 +179,14 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const existingEntry = await getEvaluationEntryById(id);
+    if (!existingEntry) {
+      return NextResponse.json(
+        { success: false, error: '评价录入不存在' },
+        { status: 404 }
+      );
+    }
+    await assertBatchEditable(existingEntry.batchId);
     
     const success = await deleteEvaluationEntry(id);
     

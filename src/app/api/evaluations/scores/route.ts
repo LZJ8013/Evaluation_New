@@ -6,6 +6,7 @@ import { getScoringStandard } from '@/lib/scoring/repository';
 import { calculateMerchantScore } from '@/lib/scoring/calculate';
 import { getMerchantYearlyScores, saveMerchantYearlyScore } from '@/lib/evaluation-scores';
 import { getMerchantsCollection } from '@/lib/merchants';
+import { assertBatchEditable } from '@/lib/evaluation-archiving';
 
 /**
  * GET /api/evaluations/scores
@@ -76,6 +77,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: '未找到对应的评价录入记录' }, { status: 404 });
     }
 
+    // 批次结束归档后禁止重新算分修改
+    await assertBatchEditable(entry.batchId, body.batchId);
+
     // 2. 确定考核年度（请求指定 > 录入记录 > 批次解析）
     const year =
       (body.year ? Number(body.year) : null) ||
@@ -120,13 +124,7 @@ export async function POST(request: NextRequest) {
       result,
     });
 
-    // 7. 锁定该年度商户快照，防止评分完成后误改历史商户信息
-    await db.collection('merchant_years').updateOne(
-      { merchantNumber: entry.merchantNumber, year },
-      { $set: { snapshotLocked: true, updatedAt: new Date() } }
-    );
-
-    // 8. 同步更新评价录入
+    // 7. 同步更新评价录入（商户快照在批次结束归档时统一冻结）
     const entries = await getEvaluationEntriesCollection();
     await entries.updateOne(
       { _id: entry._id },
@@ -165,10 +163,11 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
+    const message = error instanceof Error ? error.message : '评价算分保存失败';
     console.error('评价算分保存失败:', error);
     return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : '评价算分保存失败' },
-      { status: 500 }
+      { success: false, error: message },
+      { status: /归档/.test(message) ? 400 : 500 }
     );
   }
 }

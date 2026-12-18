@@ -26,7 +26,8 @@ export interface MerchantYear {
   phone: string;
   notes?: string;
   annualStatus: AnnualMerchantStatus; // 该年度状态（active=当年在册，closed=当年停业/不参与，pending=待确认）
-  snapshotLocked?: boolean; // 该年度评分完成后锁定，避免误改历史
+  snapshotLocked?: boolean; // 该年度批次归档后锁定，避免误改历史
+  archived?: boolean; // 是否已纳入批次统一归档
   source?: string; // 数据来源：migration / import / manual
   createdAt: Date;
   updatedAt: Date;

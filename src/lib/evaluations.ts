@@ -11,6 +11,8 @@ import {
   CreateEvaluationBatchInput,
   UpdateEvaluationBatchInput
 } from '@/models/evaluation';
+import { lockScoringStandard } from './scoring/repository';
+import { assertBatchEditable } from './evaluation-archiving';
 
 // 获取评价批次集合
 export async function getEvaluationBatchesCollection(): Promise<Collection<EvaluationBatch>> {
@@ -42,10 +44,16 @@ export async function createEvaluationBatch(input: CreateEvaluationBatchInput): 
     throw new Error(`评价批次 ${input.batchId} 已存在`);
   }
   
+  const status = input.status || 'draft';
+  // 开始评价（active）时锁定该年度评分规则；未配置规则则不允许开始
+  if (status === 'active') {
+    await lockScoringStandard(input.year, { batchId: input.batchId, batchName: input.name });
+  }
+
   const now = new Date();
   const batch: EvaluationBatch = {
     ...input,
-    status: 'draft',
+    status,
     createdAt: now,
     updatedAt: now
   };
@@ -104,6 +112,15 @@ export async function deleteEvaluationBatch(id: string): Promise<void> {
   const mainEvaluations = await getMainEvaluationsCollection();
   const upgradeDowngrade = await getUpgradeDowngradeCollection();
   
+  if (batch.status === 'completed' || batch.archivedAt) {
+    throw new Error('该批次已结束归档，不可删除');
+  }
+  const { db } = await connectToDatabase();
+  const archiveCount = await db.collection('evaluation_archives').countDocuments({ batchId: batch.batchId });
+  if (archiveCount > 0) {
+    throw new Error('该批次已有归档记录，不可删除');
+  }
+
   const hasMainEvaluations = await mainEvaluations.countDocuments({ batchId: batch.batchId });
   const hasUpgradeDowngrade = await upgradeDowngrade.countDocuments({ batchId: batch.batchId });
   
@@ -118,6 +135,7 @@ export async function deleteEvaluationBatch(id: string): Promise<void> {
 
 // 创建主评价数据
 export async function createMainEvaluation(input: CreateMainEvaluationInput): Promise<MainEvaluation> {
+  await assertBatchEditable(input.batchId);
   const collection = await getMainEvaluationsCollection();
   
   // 检查是否已存在该批次下该商户的评价
@@ -165,6 +183,8 @@ export async function getMainEvaluationByBatchAndMerchant(
 
 // 更新主评价数据
 export async function updateMainEvaluation(id: string, input: UpdateMainEvaluationInput): Promise<void> {
+  const existing = await getMainEvaluationById(id);
+  if (existing) await assertBatchEditable(existing.batchId);
   const collection = await getMainEvaluationsCollection();
   
   const updateData = {
@@ -184,6 +204,8 @@ export async function updateMainEvaluation(id: string, input: UpdateMainEvaluati
 
 // 删除主评价数据
 export async function deleteMainEvaluation(id: string): Promise<void> {
+  const existing = await getMainEvaluationById(id);
+  if (existing) await assertBatchEditable(existing.batchId);
   const collection = await getMainEvaluationsCollection();
   
   const result = await collection.deleteOne({ _id: new ObjectId(id) });

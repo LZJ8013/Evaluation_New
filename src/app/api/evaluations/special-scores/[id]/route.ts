@@ -5,6 +5,7 @@ import {
   deleteSpecialScoreEntry 
 } from '@/lib/special-score-entries'
 import { UpdateSpecialScoreEntryInput } from '@/models/special-score-entry'
+import { assertBatchEditable } from '@/lib/evaluation-archiving'
 
 // GET - 根据ID获取专项分数录入
 export async function GET(
@@ -44,6 +45,11 @@ export async function PUT(
   try {
     const { id } = await params
     const body = await request.json()
+    const existing = await getSpecialScoreEntryById(id)
+    if (!existing) {
+      return NextResponse.json({ success: false, error: '专项分数录入不存在' }, { status: 404 })
+    }
+    await assertBatchEditable(existing.batchId)
     
     // 转换日期字段
     const input: UpdateSpecialScoreEntryInput = {
@@ -83,6 +89,11 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params
+    const existing = await getSpecialScoreEntryById(id)
+    if (!existing) {
+      return NextResponse.json({ success: false, error: '专项分数录入不存在' }, { status: 404 })
+    }
+    await assertBatchEditable(existing.batchId)
     
     const success = await deleteSpecialScoreEntry(id)
     

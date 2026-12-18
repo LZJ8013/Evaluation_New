@@ -43,6 +43,10 @@ export interface ScoringBaselines {
 export interface ScoringStandard {
   year: number;
   version: string;
+  status?: 'draft' | 'locked'; // 年度规则状态：草稿可编辑；批次开始评价时锁定
+  lockedAt?: string;
+  lockedByBatchId?: string;
+  lockedByBatchName?: string;
   name: string;
   effectiveFrom: string;
   sourceDocument?: string;

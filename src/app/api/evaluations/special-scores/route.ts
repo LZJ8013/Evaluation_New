@@ -5,6 +5,7 @@ import {
   getSpecialScoreEntryStats
 } from '@/lib/special-score-entries'
 import { CreateSpecialScoreEntryInput, SpecialScoreEntryQuery } from '@/models/special-score-entry'
+import { assertBatchEditable } from '@/lib/evaluation-archiving'
 
 // GET - 获取专项分数录入列表
 export async function GET(request: NextRequest) {
@@ -61,6 +62,8 @@ export async function POST(request: NextRequest) {
       }
     }
     
+    await assertBatchEditable(body.batchId)
+
     // 转换日期字段
     const input: CreateSpecialScoreEntryInput = {
       ...body,

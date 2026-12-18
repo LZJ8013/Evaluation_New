@@ -28,7 +28,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, evaluator, description, startDate, endDate, status, targetMerchants } = body;
+    const { name, evaluator, description, startDate, endDate, status, targetMerchants, year: yearParam, semester: semesterParam } = body;
 
     // 验证必填字段
     if (!name || !evaluator || !startDate || !endDate) {
@@ -48,9 +48,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 生成批次ID（使用当前年份和时间戳）
+    // 生成批次ID（默认当前年份，可在请求中指定评价年度）
     const now = new Date();
-    const year = now.getFullYear();
+    const year = yearParam ? Number(yearParam) : now.getFullYear();
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      return NextResponse.json({ error: '评价年度无效' }, { status: 400 });
+    }
+    if (status && !['active', 'completed', 'draft'].includes(status)) {
+      return NextResponse.json({ error: '状态必须是 active、completed 或 draft' }, { status: 400 });
+    }
+    if (status === 'completed') {
+      return NextResponse.json({ error: '新批次不能直接创建为已完成状态' }, { status: 400 });
+    }
     const timestamp = now.getTime().toString().slice(-6);
     const batchId = `BATCH_${year}_${timestamp}`;
 
@@ -58,7 +67,7 @@ export async function POST(request: NextRequest) {
       batchId,
       name,
       year,
-      semester: 'spring', // 默认值，可以根据需要调整
+      semester: semesterParam === 'autumn' ? 'autumn' : 'spring',
       startDate: start,
       endDate: end,
       description: description || '',

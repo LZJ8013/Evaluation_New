@@ -11,6 +11,10 @@ export interface EvaluationBatch {
   startDate: Date; // 评价开始时间
   endDate?: Date; // 评价结束时间
   description?: string; // 批次描述
+  evaluator?: string; // 评价员
+  targetMerchants?: string[]; // 目标商户
+  archivedAt?: Date; // 批次结束统一归档时间
+  archiveCount?: number; // 已归档商户数量
   createdAt: Date;
   updatedAt: Date;
 }

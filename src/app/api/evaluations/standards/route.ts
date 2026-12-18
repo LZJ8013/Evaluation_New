@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getScoringStandard, listStandardYears } from '@/lib/scoring/repository';
+import { getScoringStandard, listStandardYears, saveScoringStandard } from '@/lib/scoring/repository';
+import type { ScoringStandard } from '@/lib/scoring/types';
 import { resolveEvaluationYear } from '@/lib/evaluation-year';
 
 /**
@@ -51,6 +52,36 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       { success: false, error: error instanceof Error ? error.message : '获取评分标准失败' },
       { status: 500 }
+    );
+  }
+}
+
+/**
+ * PUT /api/evaluations/standards
+ * 保存/更新草稿状态的年度评分规则；该年度已随批次开始评价锁定后拒绝修改。
+ */
+export async function PUT(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const year = Number(body.year);
+    if (!Number.isFinite(year)) {
+      return NextResponse.json({ success: false, error: '缺少考核年度 year' }, { status: 400 });
+    }
+    const {
+      _id, createdAt, updatedAt, status, lockedAt, lockedByBatchId, lockedByBatchName,
+      ...editable
+    } = body as Record<string, any>;
+    const standard = { ...editable, year } as ScoringStandard;
+    await saveScoringStandard(standard);
+    const saved = await getScoringStandard(year);
+    return NextResponse.json({ success: true, message: '评价规则保存成功', data: saved });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '保存评分标准失败';
+    const isValidation = /锁定|缺少|无效|必须/.test(message);
+    console.error('保存评分标准失败:', error);
+    return NextResponse.json(
+      { success: false, error: message },
+      { status: isValidation ? 400 : 500 }
     );
   }
 }

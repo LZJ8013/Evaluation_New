@@ -159,7 +159,7 @@ export default function AdminNav() {
           >
             <Link href="/admin/evaluations/parameters" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />
-              <span>评价参数设置</span>
+              <span>年度评价规则</span>
             </Link>
             <Link href="/admin/evaluations" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />
@@ -176,6 +176,10 @@ export default function AdminNav() {
             <Link href="/admin/evaluations/scoring-records" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />
               <span>评分记录管理</span>
+            </Link>
+            <Link href="/admin/evaluations/archives" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <Star size={16} />
+              <span>评价归档备查</span>
             </Link>
             <Link href="/admin/analytics" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <BarChart2 size={16} />

@@ -5,6 +5,8 @@ import {
   deleteEvaluationBatch
 } from '@/lib/evaluations';
 import { UpdateEvaluationBatchInput } from '@/models/evaluation';
+import { lockScoringStandard } from '@/lib/scoring/repository';
+import { archiveEvaluationBatch } from '@/lib/evaluation-archiving';
 
 export const runtime = 'nodejs';
 export const preferredRegion = 'auto';
@@ -46,8 +48,20 @@ export async function PUT(
     const body = await request.json();
     const { name, status, startDate, endDate, description } = body;
 
+    const existing = await getEvaluationBatchById(id);
+    if (!existing) {
+      return NextResponse.json({ error: '评价批次不存在' }, { status: 404 });
+    }
+    if (existing.status === 'completed' || existing.archivedAt) {
+      return NextResponse.json(
+        { error: '该批次已结束归档，不可再修改' },
+        { status: 400 }
+      );
+    }
+
     const updateData: UpdateEvaluationBatchInput = {};
-    
+    let archiveCount: number | undefined;
+
     if (name !== undefined) updateData.name = name;
     if (status !== undefined) {
       if (!['active', 'completed', 'draft'].includes(status)) {
@@ -55,6 +69,30 @@ export async function PUT(
           { error: '状态必须是 active、completed 或 draft' },
           { status: 400 }
         );
+      }
+
+      if (status === 'active' && existing.status !== 'active') {
+        // 开始评价：锁定该年度评价规则，锁定后不可再修改公式/分值配置
+        const updatedName = name || existing.name;
+        await lockScoringStandard(existing.year, {
+          batchId: existing.batchId,
+          batchName: updatedName,
+        });
+      }
+
+      if (status === 'completed') {
+        if (existing.status === 'draft') {
+          return NextResponse.json(
+            { error: '批次尚未开始评价（当前为草稿），请先开始评价并锁定年度规则后再结束归档' },
+            { status: 400 }
+          );
+        }
+        // 结束评价：统一归档商户快照、评价数据、评分结果与年度标准快照
+        const archiveResult = await archiveEvaluationBatch({
+          ...existing,
+          ...(name !== undefined ? { name } : {}),
+        });
+        archiveCount = archiveResult.archivedCount;
       }
       updateData.status = status;
     }
@@ -64,7 +102,13 @@ export async function PUT(
 
     await updateEvaluationBatch(id, updateData);
     
-    return NextResponse.json({ success: true, message: '更新成功' });
+    return NextResponse.json({
+      success: true,
+      message: archiveCount !== undefined
+        ? `更新成功，已结束评价并归档 ${archiveCount} 家商户`
+        : '更新成功',
+      archiveCount,
+    });
   } catch (error) {
     console.error('更新评价批次失败:', error);
     return NextResponse.json(

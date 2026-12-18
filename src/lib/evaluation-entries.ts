@@ -11,6 +11,7 @@ import {
 import { getMerchantsCollection } from './merchants';
 import { resolveEvaluationYear } from './evaluation-year';
 import { getMerchantYear, buildMerchantSnapshot } from './merchant-years';
+import { assertBatchEditable } from './evaluation-archiving';
 
 // 获取评价录入集合
 export async function getEvaluationEntriesCollection(): Promise<Collection<EvaluationEntry>> {
@@ -30,6 +31,8 @@ function generateEntryId(): string {
 
 // 创建评价录入
 export async function createEvaluationEntry(data: CreateEvaluationEntryInput): Promise<EvaluationEntry> {
+  // 批次结束归档后禁止新增评价数据
+  await assertBatchEditable(data.batchId);
   const collection = await getEvaluationEntriesCollection();
   const merchantsCollection = await getMerchantsCollection();
   
