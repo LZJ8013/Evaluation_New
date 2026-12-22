@@ -60,7 +60,9 @@
      "grade": "D",
      "category": "美容美体店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050002",
@@ -154,7 +156,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050003",
@@ -249,7 +253,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050004",
@@ -344,7 +350,9 @@
      "grade": "B",
      "category": "艺术培训类"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050005",
@@ -438,7 +446,9 @@
      "grade": "B",
      "category": "服装专卖店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050006",
@@ -533,7 +543,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050007",
@@ -625,7 +637,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050008",
@@ -719,7 +733,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050009",
@@ -814,7 +830,9 @@
      "grade": "B",
      "category": "文创、纪念品专卖"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050010",
@@ -883,7 +901,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050011",
@@ -952,7 +972,9 @@
      "grade": "0分",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050012",
@@ -1047,7 +1069,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050013",
@@ -1072,7 +1096,7 @@
    "closedYear": null,
    "closedSemester": null,
    "closedReason": null,
-   "notes": "2026秋评分表未出现，但最新商户信息表（2026-12-02）仍列为营业，暂按营业保留待确认",
+   "notes": "2026秋评分表未出现（未评分），最新商户信息表（2026-12-02）仍列为营业，按营业保留；已标注异常，待核查2026秋未评分原因",
    "license": null,
    "latestRow": 118,
    "latestPoint": "蓝旗营2号楼打印店",
@@ -1130,7 +1154,11 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [
+    "2026秋评分表未出现（未评分），但最新商户信息表仍列为营业，暂按营业保留，待核查"
+   ],
+   "hasAnomaly": true
   },
   {
    "merchantNumber": "M25050014",
@@ -1199,7 +1227,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050015",
@@ -1294,7 +1324,9 @@
      "grade": "B",
      "category": "美容、养生店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050016",
@@ -1388,7 +1420,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050017",
@@ -1482,7 +1516,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050018",
@@ -1550,7 +1586,9 @@
      "grade": "B",
      "category": "医疗门诊"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050019",
@@ -1644,7 +1682,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050020",
@@ -1740,7 +1780,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050021",
@@ -1835,7 +1877,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050022",
@@ -1931,7 +1975,9 @@
      "grade": "B",
      "category": "美发店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050023",
@@ -2026,7 +2072,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050024",
@@ -2122,7 +2170,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050025",
@@ -2218,7 +2268,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050026",
@@ -2284,7 +2336,9 @@
      "grade": "0分",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050027",
@@ -2380,7 +2434,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050028",
@@ -2475,7 +2531,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050029",
@@ -2532,7 +2590,9 @@
      "grade": "C",
      "category": "文印店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050030",
@@ -2626,7 +2686,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050031",
@@ -2692,7 +2754,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050032",
@@ -2788,7 +2852,9 @@
      "grade": "B",
      "category": "文印店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050033",
@@ -2882,7 +2948,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050034",
@@ -2977,7 +3045,9 @@
      "grade": "B",
      "category": "摄影店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050035",
@@ -3071,7 +3141,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050036",
@@ -3093,7 +3165,7 @@
    "closedYear": 2025,
    "closedSemester": "autumn",
    "closedReason": "停业/撤出",
-   "notes": "",
+   "notes": "原C楼103-1中国移动，2025秋后撤出；C楼103改为四方打印属换项目新增商户，不与原移动合并",
    "license": null,
    "latestRow": null,
    "latestPoint": null,
@@ -3139,7 +3211,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050037",
@@ -3221,7 +3295,9 @@
      "grade": "B",
      "category": "健身房"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050038",
@@ -3279,7 +3355,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050039",
@@ -3374,7 +3452,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050040",
@@ -3469,7 +3549,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050041",
@@ -3564,7 +3646,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050042",
@@ -3658,7 +3742,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050043",
@@ -3754,7 +3840,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050044",
@@ -3850,7 +3938,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050045",
@@ -3945,7 +4035,9 @@
      "grade": "A",
      "category": "药店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050046",
@@ -4016,7 +4108,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050047",
@@ -4111,7 +4205,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050048",
@@ -4207,7 +4303,9 @@
      "grade": "B",
      "category": "便利店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050049",
@@ -4302,7 +4400,9 @@
      "grade": "B",
      "category": "鲜花专卖店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050050",
@@ -4394,7 +4494,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050052",
@@ -4489,7 +4591,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050053",
@@ -4584,7 +4688,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050054",
@@ -4680,7 +4786,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050055",
@@ -4724,7 +4832,9 @@
      "endSemester": null
     }
    ],
-   "snapshots": []
+   "snapshots": [],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050056",
@@ -4793,7 +4903,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050057",
@@ -4837,7 +4949,9 @@
      "endSemester": "spring"
     }
    ],
-   "snapshots": []
+   "snapshots": [],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050058",
@@ -4931,7 +5045,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050059",
@@ -5025,7 +5141,9 @@
      "grade": "A",
      "category": "物流类"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050060",
@@ -5130,7 +5248,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050061",
@@ -5211,7 +5331,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050062",
@@ -5307,7 +5429,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050063",
@@ -5388,7 +5512,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050064",
@@ -5484,7 +5610,9 @@
      "grade": "C",
      "category": "洗衣店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050065",
@@ -5590,7 +5718,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050066",
@@ -5696,7 +5826,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050067",
@@ -5777,7 +5909,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050068",
@@ -5818,7 +5952,9 @@
      "endSemester": "spring"
     }
    ],
-   "snapshots": []
+   "snapshots": [],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050069",
@@ -5899,7 +6035,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050070",
@@ -5980,7 +6118,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050071",
@@ -6046,7 +6186,9 @@
      "grade": "0分",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050072",
@@ -6112,7 +6254,9 @@
      "grade": "0分",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050073",
@@ -6207,7 +6351,9 @@
      "grade": "A",
      "category": "文体专卖店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050074",
@@ -6302,7 +6448,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050075",
@@ -6398,7 +6546,9 @@
      "grade": "B",
      "category": "便民维修类"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050076",
@@ -6493,7 +6643,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050077",
@@ -6587,7 +6739,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050078",
@@ -6668,7 +6822,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050079",
@@ -6749,7 +6905,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050080",
@@ -6830,7 +6988,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050081",
@@ -6935,7 +7095,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050082",
@@ -7016,7 +7178,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050083",
@@ -7097,7 +7261,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050084",
@@ -7191,7 +7357,9 @@
      "grade": "A",
      "category": "数码设备专卖"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050085",
@@ -7286,7 +7454,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050086",
@@ -7355,7 +7525,9 @@
      "grade": "0分",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050087",
@@ -7450,7 +7622,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050088",
@@ -7557,7 +7731,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050089",
@@ -7651,7 +7827,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050091",
@@ -7732,7 +7910,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050092",
@@ -7755,7 +7935,7 @@
    "closedYear": 2026,
    "closedSemester": "spring",
    "closedReason": "停业/撤出",
-   "notes": "紫10修车与2026秋新出现的紫20修车摊未取得同一经营者证明，按不同点位/商户处理，原紫10已停业",
+   "notes": "经确认紫10修车与紫20修车为两个独立商户/点位，不合并；原紫10已停业",
    "license": null,
    "latestRow": null,
    "latestPoint": null,
@@ -7824,7 +8004,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050093",
@@ -7919,7 +8101,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050094",
@@ -8013,7 +8197,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050095",
@@ -8108,7 +8294,9 @@
      "grade": "A",
      "category": "通讯类"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050096",
@@ -8165,7 +8353,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050097",
@@ -8262,7 +8452,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050098",
@@ -8358,7 +8550,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050099",
@@ -8452,7 +8646,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050100",
@@ -8548,7 +8744,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050101",
@@ -8654,7 +8852,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050102",
@@ -8749,7 +8949,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050103",
@@ -8817,7 +9019,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050104",
@@ -8911,7 +9115,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050105",
@@ -9006,7 +9212,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050106",
@@ -9100,7 +9308,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050107",
@@ -9194,7 +9404,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050108",
@@ -9288,7 +9500,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050109",
@@ -9384,7 +9598,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050110",
@@ -9479,7 +9695,9 @@
      "grade": "A",
      "category": "超市"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050111",
@@ -9574,7 +9792,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050112",
@@ -9669,7 +9889,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050113",
@@ -9763,7 +9985,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050114",
@@ -9858,7 +10082,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050115",
@@ -9953,7 +10179,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050116",
@@ -10049,7 +10277,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050117",
@@ -10144,7 +10374,9 @@
      "grade": "A",
      "category": "金融类"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050118",
@@ -10239,7 +10471,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050119",
@@ -10334,7 +10568,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050120",
@@ -10428,7 +10664,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050121",
@@ -10522,7 +10760,9 @@
      "grade": "A",
      "category": "快餐、中餐类"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050122",
@@ -10618,7 +10858,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050123",
@@ -10714,7 +10956,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050124",
@@ -10769,7 +11013,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050125",
@@ -10822,7 +11068,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050126",
@@ -10916,7 +11164,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050127",
@@ -11012,7 +11262,9 @@
      "grade": "B",
      "category": "咖啡厅含简餐制售"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050128",
@@ -11107,7 +11359,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050129",
@@ -11175,7 +11429,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050130",
@@ -11230,7 +11486,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050131",
@@ -11325,7 +11583,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050132",
@@ -11421,7 +11681,9 @@
      "grade": "A",
      "category": "饮品店不含简餐制售"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050133",
@@ -11489,7 +11751,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050134",
@@ -11585,7 +11849,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050135",
@@ -11653,7 +11919,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050136",
@@ -11749,7 +12017,9 @@
      "grade": "A",
      "category": "文化类书店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050137",
@@ -11793,7 +12063,9 @@
      "endSemester": "spring"
     }
    ],
-   "snapshots": []
+   "snapshots": [],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050138",
@@ -11888,7 +12160,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050139",
@@ -11945,7 +12219,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050140",
@@ -12011,7 +12287,9 @@
      "grade": "0分",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050141",
@@ -12106,7 +12384,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050142",
@@ -12201,7 +12481,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050143",
@@ -12295,7 +12577,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050144",
@@ -12389,7 +12673,9 @@
      "grade": "B",
      "category": "眼镜专卖店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050145",
@@ -12483,7 +12769,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050146",
@@ -12540,7 +12828,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050147",
@@ -12636,7 +12926,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050148",
@@ -12679,7 +12971,9 @@
      "endSemester": null
     }
    ],
-   "snapshots": []
+   "snapshots": [],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050149",
@@ -12774,7 +13068,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050150",
@@ -12869,7 +13165,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050151",
@@ -12913,7 +13211,9 @@
      "endSemester": "spring"
     }
    ],
-   "snapshots": []
+   "snapshots": [],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050152",
@@ -12970,7 +13270,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050153",
@@ -13039,7 +13341,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050154",
@@ -13107,7 +13411,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050155",
@@ -13189,7 +13495,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050156",
@@ -13284,7 +13592,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050001",
@@ -13305,7 +13615,7 @@
    "closedYear": null,
    "closedSemester": null,
    "closedReason": null,
-   "notes": "C楼103室四方打印店与C楼103-1原中国移动营业厅为不同企业/房号，按新商户/新点位处理",
+   "notes": "经确认：原C楼103-1中国移动撤出，C楼103改为四方打印，属换项目新增商户，不与原移动合并",
    "license": null,
    "latestRow": 52,
    "latestPoint": "C楼103打印店",
@@ -13339,7 +13649,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050002",
@@ -13392,7 +13704,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050003",
@@ -13445,7 +13759,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050004",
@@ -13500,7 +13816,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050005",
@@ -13569,7 +13887,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050006",
@@ -13635,7 +13955,9 @@
      "grade": "0分",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050007",
@@ -13701,7 +14023,9 @@
      "grade": "0分",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050008",
@@ -13757,7 +14081,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050009",
@@ -13823,7 +14149,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050010",
@@ -13891,7 +14219,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050011",
@@ -13960,7 +14290,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050012",
@@ -14016,7 +14348,9 @@
      "grade": "A",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050013",
@@ -14084,7 +14418,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050014",
@@ -14108,7 +14444,7 @@
    "closedYear": null,
    "closedSemester": null,
    "closedReason": null,
-   "notes": "南区35号翰皇洗衣房与蓝旗营智慧皮具同品牌但无照/企业信息不同，按独立商户处理",
+   "notes": "经确认与蓝旗营智慧皮具洗衣店为不同位置，属独立商户，不合并",
    "license": "无照",
    "latestRow": 47,
    "latestPoint": "南区35号洗衣房",
@@ -14166,7 +14502,9 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050015",
@@ -14234,7 +14572,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050016",
@@ -14289,7 +14629,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050017",
@@ -14344,7 +14686,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050018",
@@ -14413,7 +14757,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050019",
@@ -14469,7 +14815,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050020",
@@ -14537,7 +14885,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050021",
@@ -14632,7 +14982,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050022",
@@ -14651,7 +15003,7 @@
    "closedYear": null,
    "closedSemester": null,
    "closedReason": null,
-   "notes": "2026秋评分表出现，最新商户信息表未列，暂按营业待确认",
+   "notes": "2026秋评分表出现，最新商户信息表未列（信息表可能未及时更新）；暂按营业保留，点位/地址等信息待补充，已标注异常",
    "license": null,
    "latestRow": null,
    "latestPoint": null,
@@ -14685,7 +15037,11 @@
      "grade": "D",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [
+    "2026秋评分表出现但最新商户信息表未列（信息表可能不够新），点位/地址信息待补充"
+   ],
+   "hasAnomaly": true
   },
   {
    "merchantNumber": "M26050023",
@@ -14738,7 +15094,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050024",
@@ -14760,7 +15118,7 @@
    "closedYear": null,
    "closedSemester": null,
    "closedReason": null,
-   "notes": "",
+   "notes": "经确认与紫10修车为两个独立商户/点位，不合并；2026秋新增营业",
    "license": null,
    "latestRow": 38,
    "latestPoint": "紫荆公寓20号楼修车",
@@ -14794,7 +15152,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050025",
@@ -14850,7 +15210,9 @@
      "grade": "C",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050026",
@@ -14906,7 +15268,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050027",
@@ -15001,7 +15365,9 @@
      "grade": "B",
      "category": "水果、烟酒店"
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050028",
@@ -15070,7 +15436,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050029",
@@ -15138,7 +15506,9 @@
      "grade": "0分",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M26050030",
@@ -15207,7 +15577,9 @@
      "grade": "B",
      "category": ""
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "merchantNumber": "M25050051",
@@ -15262,7 +15634,9 @@
      "grade": null,
      "category": null
     }
-   ]
+   ],
+   "anomalies": [],
+   "hasAnomaly": false
   }
  ],
  "locations": [
@@ -15297,7 +15671,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0002",
@@ -15330,7 +15706,9 @@
    "majorCategory": "购物",
    "minorCategory": "超市",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0003",
@@ -15363,7 +15741,9 @@
    "majorCategory": "服务",
    "minorCategory": "数码维修",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0004",
@@ -15392,7 +15772,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0005",
@@ -15425,7 +15807,9 @@
    "majorCategory": "服务",
    "minorCategory": "金融",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0006",
@@ -15458,7 +15842,9 @@
    "majorCategory": "服务",
    "minorCategory": "通讯",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0007",
@@ -15491,7 +15877,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0008",
@@ -15524,7 +15912,9 @@
    "majorCategory": "购物",
    "minorCategory": "服装",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0009",
@@ -15552,7 +15942,9 @@
    "majorCategory": "购物",
    "minorCategory": "商贸",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0010",
@@ -15585,7 +15977,9 @@
    "majorCategory": "购物",
    "minorCategory": "花店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0011",
@@ -15618,7 +16012,9 @@
    "majorCategory": "服务",
    "minorCategory": "药店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0012",
@@ -15651,7 +16047,9 @@
    "majorCategory": "购物",
    "minorCategory": "超市",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0013",
@@ -15684,7 +16082,9 @@
    "majorCategory": "服务",
    "minorCategory": "理发",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0014",
@@ -15717,7 +16117,9 @@
    "majorCategory": "服务",
    "minorCategory": "眼镜",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0015",
@@ -15750,7 +16152,9 @@
    "majorCategory": "服务",
    "minorCategory": "摄影",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0016",
@@ -15783,7 +16187,9 @@
    "majorCategory": "服务",
    "minorCategory": "理发",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0017",
@@ -15813,7 +16219,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0018",
@@ -15843,7 +16251,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0019",
@@ -15873,7 +16283,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0020",
@@ -15902,8 +16314,10 @@
    ],
    "majorCategory": null,
    "minorCategory": null,
-   "notes": "",
-   "isNew": false
+   "notes": "经确认与紫20修车为两个独立点位，不合并",
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0021",
@@ -15936,7 +16350,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0022",
@@ -15969,7 +16385,9 @@
    "majorCategory": "购物",
    "minorCategory": "超市",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0023",
@@ -16002,7 +16420,9 @@
    "majorCategory": "服务",
    "minorCategory": "金融",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0024",
@@ -16035,7 +16455,9 @@
    "majorCategory": "服务",
    "minorCategory": "电器维修",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0025",
@@ -16064,7 +16486,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "；原西区便民洗衣房，商户北京新新思达2026春迁至西南社区净衣坊",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0026",
@@ -16097,7 +16521,9 @@
    "majorCategory": "服务",
    "minorCategory": "金融",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0027",
@@ -16126,7 +16552,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0028",
@@ -16159,7 +16587,9 @@
    "majorCategory": "服务",
    "minorCategory": "美容",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0029",
@@ -16190,8 +16620,12 @@
    ],
    "majorCategory": "服务",
    "minorCategory": "打印",
-   "notes": "",
-   "isNew": false
+   "notes": "2026秋未评分但最新表仍营业，暂按营业保留，已标异常待核查",
+   "isNew": false,
+   "anomalies": [
+    "2026秋未评分但最新商户表仍列为营业，暂按营业保留，待核查"
+   ],
+   "hasAnomaly": true
   },
   {
    "locationId": "P0030",
@@ -16220,7 +16654,9 @@
    "majorCategory": "购物",
    "minorCategory": "便利店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0031",
@@ -16253,7 +16689,9 @@
    "majorCategory": "购物",
    "minorCategory": "文体",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0032",
@@ -16286,7 +16724,9 @@
    "majorCategory": "购物",
    "minorCategory": "便利店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0033",
@@ -16319,7 +16759,9 @@
    "majorCategory": "购物",
    "minorCategory": "便利店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0034",
@@ -16352,7 +16794,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0035",
@@ -16381,7 +16825,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0036",
@@ -16414,7 +16860,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0037",
@@ -16447,7 +16895,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "西式快餐",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0038",
@@ -16480,7 +16930,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡/简餐",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0039",
@@ -16513,7 +16965,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0040",
@@ -16546,7 +17000,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0041",
@@ -16576,7 +17032,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0042",
@@ -16609,7 +17067,9 @@
    "majorCategory": "购物",
    "minorCategory": "水果店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0043",
@@ -16639,7 +17099,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0044",
@@ -16672,7 +17134,9 @@
    "majorCategory": "服务",
    "minorCategory": "金融",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0045",
@@ -16705,7 +17169,9 @@
    "majorCategory": "服务",
    "minorCategory": "数码维修",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0046",
@@ -16738,7 +17204,9 @@
    "majorCategory": "服务",
    "minorCategory": "商贸",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0047",
@@ -16771,7 +17239,9 @@
    "majorCategory": "服务",
    "minorCategory": "理发",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0048",
@@ -16804,7 +17274,9 @@
    "majorCategory": "服务",
    "minorCategory": "金融",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0049",
@@ -16837,7 +17309,9 @@
    "majorCategory": "购物",
    "minorCategory": "纪念品",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0050",
@@ -16865,7 +17339,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0051",
@@ -16898,7 +17374,9 @@
    "majorCategory": "服务",
    "minorCategory": "数码维修",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0052",
@@ -16931,7 +17409,9 @@
    "majorCategory": "购物",
    "minorCategory": "服装",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0053",
@@ -16964,7 +17444,9 @@
    "majorCategory": "文化",
    "minorCategory": "培训",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0054",
@@ -16997,7 +17479,9 @@
    "majorCategory": "文化",
    "minorCategory": "培训",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0055",
@@ -17027,7 +17511,9 @@
    "majorCategory": "服务",
    "minorCategory": "健身",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0056",
@@ -17060,7 +17546,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0057",
@@ -17094,7 +17582,9 @@
    "majorCategory": "购物",
    "minorCategory": "水果",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0058",
@@ -17127,7 +17617,9 @@
    "majorCategory": "服务",
    "minorCategory": "眼镜",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0059",
@@ -17155,7 +17647,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0060",
@@ -17183,7 +17677,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0061",
@@ -17212,7 +17708,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡/简餐",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0062",
@@ -17245,7 +17743,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "西式快餐",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0063",
@@ -17273,7 +17773,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0064",
@@ -17306,7 +17808,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0065",
@@ -17339,7 +17843,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0066",
@@ -17372,7 +17878,9 @@
    "majorCategory": "文化",
    "minorCategory": "图书销售",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0067",
@@ -17402,7 +17910,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0068",
@@ -17432,7 +17942,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0069",
@@ -17465,7 +17977,9 @@
    "majorCategory": "购物",
    "minorCategory": "文体",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0070",
@@ -17494,7 +18008,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0071",
@@ -17527,7 +18043,9 @@
    "majorCategory": "服务",
    "minorCategory": "眼镜",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0072",
@@ -17560,7 +18078,9 @@
    "majorCategory": "服务",
    "minorCategory": "修鞋",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0073",
@@ -17588,7 +18108,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0074",
@@ -17621,7 +18143,9 @@
    "majorCategory": "服务",
    "minorCategory": "洗衣",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0075",
@@ -17654,7 +18178,9 @@
    "majorCategory": "购物",
    "minorCategory": "超市",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0076",
@@ -17687,7 +18213,9 @@
    "majorCategory": "服务",
    "minorCategory": "理发",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0077",
@@ -17720,7 +18248,9 @@
    "majorCategory": "服务",
    "minorCategory": "理发",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0078",
@@ -17753,7 +18283,9 @@
    "majorCategory": "购物",
    "minorCategory": "文体",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0079",
@@ -17782,7 +18314,9 @@
    "majorCategory": "购物",
    "minorCategory": "超市",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0080",
@@ -17815,7 +18349,9 @@
    "majorCategory": "购物",
    "minorCategory": "服装",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0081",
@@ -17848,7 +18384,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0082",
@@ -17881,7 +18419,9 @@
    "majorCategory": "服务",
    "minorCategory": "眼镜",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0083",
@@ -17914,7 +18454,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "中餐",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0084",
@@ -17947,7 +18489,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡/简餐",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0085",
@@ -17979,7 +18523,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0086",
@@ -18012,7 +18558,9 @@
    "majorCategory": "购物",
    "minorCategory": "便利店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0087",
@@ -18045,7 +18593,9 @@
    "majorCategory": "服务",
    "minorCategory": "洗衣",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0088",
@@ -18078,7 +18628,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0089",
@@ -18111,7 +18663,9 @@
    "majorCategory": "服务",
    "minorCategory": "钟表维修",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0090",
@@ -18144,7 +18698,9 @@
    "majorCategory": "服务",
    "minorCategory": "洗衣",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0091",
@@ -18177,7 +18733,9 @@
    "majorCategory": "购物",
    "minorCategory": "花店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0092",
@@ -18210,7 +18768,9 @@
    "majorCategory": "购物",
    "minorCategory": "超市",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0093",
@@ -18243,7 +18803,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0094",
@@ -18271,8 +18833,10 @@
    ],
    "majorCategory": null,
    "minorCategory": null,
-   "notes": "",
-   "isNew": false
+   "notes": "原C楼103-1移动已撤出，C楼103改为四方打印属换项目新增商户，不合并",
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0095",
@@ -18305,7 +18869,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0096",
@@ -18333,7 +18899,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0097",
@@ -18366,7 +18934,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0098",
@@ -18396,7 +18966,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0099",
@@ -18429,7 +19001,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0100",
@@ -18462,7 +19036,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0101",
@@ -18491,7 +19067,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0102",
@@ -18521,7 +19099,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0103",
@@ -18551,7 +19131,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0104",
@@ -18579,7 +19161,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0105",
@@ -18612,7 +19196,9 @@
    "majorCategory": "服务",
    "minorCategory": "洗衣",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0106",
@@ -18645,7 +19231,9 @@
    "majorCategory": "服务",
    "minorCategory": "药店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0107",
@@ -18678,7 +19266,9 @@
    "majorCategory": "文化",
    "minorCategory": "图书销售",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0108",
@@ -18711,7 +19301,9 @@
    "majorCategory": "购物",
    "minorCategory": "纪念品",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0109",
@@ -18744,7 +19336,9 @@
    "majorCategory": "购物",
    "minorCategory": "纪念品",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0110",
@@ -18772,7 +19366,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "；与P0049重复记录，已合并至P0049（艺博纪念品商店）",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0111",
@@ -18801,7 +19397,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0112",
@@ -18834,7 +19432,9 @@
    "majorCategory": "服务",
    "minorCategory": "金融",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0113",
@@ -18865,7 +19465,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0114",
@@ -18898,7 +19500,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "西式快餐",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0115",
@@ -18931,7 +19535,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "中式快餐",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0116",
@@ -18964,7 +19570,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡/简餐",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0117",
@@ -18997,7 +19605,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0118",
@@ -19030,7 +19640,9 @@
    "majorCategory": "购物",
    "minorCategory": "数码专卖",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0119",
@@ -19063,7 +19675,9 @@
    "majorCategory": "服务",
    "minorCategory": "理发",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0120",
@@ -19096,7 +19710,9 @@
    "majorCategory": "服务",
    "minorCategory": "数码维修",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0121",
@@ -19125,7 +19741,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0122",
@@ -19155,7 +19773,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0123",
@@ -19188,7 +19808,9 @@
    "majorCategory": "购物",
    "minorCategory": "超市",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0124",
@@ -19221,7 +19843,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0125",
@@ -19254,7 +19878,9 @@
    "majorCategory": "服务",
    "minorCategory": "配钥匙",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0126",
@@ -19287,7 +19913,9 @@
    "majorCategory": "购物",
    "minorCategory": "便利店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0127",
@@ -19320,7 +19948,9 @@
    "majorCategory": "购物",
    "minorCategory": "文体",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0128",
@@ -19353,7 +19983,9 @@
    "majorCategory": "购物",
    "minorCategory": "文体",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0129",
@@ -19386,7 +20018,9 @@
    "majorCategory": "服务",
    "minorCategory": "金融",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0130",
@@ -19419,7 +20053,9 @@
    "majorCategory": "购物",
    "minorCategory": "礼品",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0131",
@@ -19452,7 +20088,9 @@
    "majorCategory": "文化",
    "minorCategory": "图书销售",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0132",
@@ -19485,7 +20123,9 @@
    "majorCategory": "服务",
    "minorCategory": "物流",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0133",
@@ -19518,7 +20158,9 @@
    "majorCategory": "购物",
    "minorCategory": "文体",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0134",
@@ -19551,7 +20193,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0135",
@@ -19582,7 +20226,9 @@
    "majorCategory": "服务",
    "minorCategory": "摄影",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0136",
@@ -19612,7 +20258,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0137",
@@ -19645,7 +20293,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡/简餐",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0138",
@@ -19678,7 +20328,9 @@
    "majorCategory": "服务",
    "minorCategory": "摄影",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0139",
@@ -19708,7 +20360,9 @@
    "majorCategory": null,
    "minorCategory": null,
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0140",
@@ -19741,7 +20395,9 @@
    "majorCategory": "服务",
    "minorCategory": "理发",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0141",
@@ -19774,7 +20430,9 @@
    "majorCategory": "服务",
    "minorCategory": "洗衣",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0142",
@@ -19807,7 +20465,9 @@
    "majorCategory": "服务",
    "minorCategory": "摄影",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0143",
@@ -19840,7 +20500,9 @@
    "majorCategory": "购物",
    "minorCategory": "纪念品",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0144",
@@ -19873,7 +20535,9 @@
    "majorCategory": "服务",
    "minorCategory": "理发",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0145",
@@ -19906,7 +20570,9 @@
    "majorCategory": "购物",
    "minorCategory": "便利店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0146",
@@ -19935,7 +20601,9 @@
    "majorCategory": "服务",
    "minorCategory": "美容",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0147",
@@ -19964,7 +20632,9 @@
    "majorCategory": "购物",
    "minorCategory": "便利店",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0148",
@@ -19997,7 +20667,9 @@
    "majorCategory": "服务",
    "minorCategory": "物流",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0149",
@@ -20030,7 +20702,9 @@
    "majorCategory": "服务",
    "minorCategory": "物流",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0150",
@@ -20060,7 +20734,9 @@
    "majorCategory": "购物",
    "minorCategory": "烟酒",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0151",
@@ -20093,7 +20769,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0152",
@@ -20121,7 +20799,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0153",
@@ -20149,7 +20829,9 @@
    "majorCategory": "文化",
    "minorCategory": "图书销售",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0154",
@@ -20182,7 +20864,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0155",
@@ -20210,7 +20894,9 @@
    "majorCategory": "服务",
    "minorCategory": "洗衣",
    "notes": "",
-   "isNew": false
+   "isNew": false,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0156",
@@ -20237,8 +20923,10 @@
    ],
    "majorCategory": "服务",
    "minorCategory": "打印",
-   "notes": "",
-   "isNew": true
+   "notes": "原C楼103-1移动撤出后C楼103改为四方打印，换项目新增商户，不合并",
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0157",
@@ -20264,7 +20952,9 @@
    "majorCategory": "服务",
    "minorCategory": "通讯",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0158",
@@ -20290,7 +20980,9 @@
    "majorCategory": "服务",
    "minorCategory": "通讯",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0159",
@@ -20319,7 +21011,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡/简餐",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0160",
@@ -20346,7 +21040,9 @@
    "majorCategory": "服务",
    "minorCategory": "通讯",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0161",
@@ -20373,7 +21069,9 @@
    "majorCategory": "服务",
    "minorCategory": "通讯",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0162",
@@ -20402,7 +21100,9 @@
    "majorCategory": "文化",
    "minorCategory": "图书销售",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0163",
@@ -20431,7 +21131,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡/简餐",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0164",
@@ -20459,7 +21161,9 @@
    "majorCategory": "金融",
    "minorCategory": "银行",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0165",
@@ -20488,7 +21192,9 @@
    "majorCategory": "服务",
    "minorCategory": "修车",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0166",
@@ -20518,7 +21224,9 @@
    "majorCategory": "服务",
    "minorCategory": "洗衣",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0167",
@@ -20547,7 +21255,9 @@
    "majorCategory": "服务",
    "minorCategory": "修车",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0168",
@@ -20575,7 +21285,9 @@
    "majorCategory": "服务",
    "minorCategory": "修车",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0169",
@@ -20604,7 +21316,9 @@
    "majorCategory": "服务",
    "minorCategory": "打印",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0170",
@@ -20631,8 +21345,10 @@
    ],
    "majorCategory": "餐饮",
    "minorCategory": "蛋糕",
-   "notes": "",
-   "isNew": true
+   "notes": "与蓝旗营智慧皮具洗衣店不同位置，属独立商户",
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0171",
@@ -20663,7 +21379,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡/饮品",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0172",
@@ -20690,8 +21408,12 @@
    ],
    "majorCategory": "文化",
    "minorCategory": "培训",
-   "notes": "",
-   "isNew": true
+   "notes": "2026秋评分出现但最新商户表未列，信息表可能不够新，地址信息待补充，已标异常",
+   "isNew": true,
+   "anomalies": [
+    "2026秋评分出现但最新商户表未列（信息表可能不够新），点位/地址信息待补充"
+   ],
+   "hasAnomaly": true
   },
   {
    "locationId": "P0173",
@@ -20719,7 +21441,9 @@
    "majorCategory": "服务",
    "minorCategory": "修车",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0174",
@@ -20747,7 +21471,9 @@
    "majorCategory": "服务",
    "minorCategory": "修车",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0175",
@@ -20775,7 +21501,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "咖啡/简餐",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0176",
@@ -20806,7 +21534,9 @@
    "majorCategory": "购物",
    "minorCategory": "烟酒/茶",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0177",
@@ -20835,7 +21565,9 @@
    "majorCategory": "服务",
    "minorCategory": "养生",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0178",
@@ -20862,7 +21594,9 @@
    "majorCategory": "餐饮",
    "minorCategory": "中餐",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   },
   {
    "locationId": "P0179",
@@ -20891,7 +21625,9 @@
    "majorCategory": "服务",
    "minorCategory": "洗衣",
    "notes": "",
-   "isNew": true
+   "isNew": true,
+   "anomalies": [],
+   "hasAnomaly": false
   }
  ],
  "snapshots": [

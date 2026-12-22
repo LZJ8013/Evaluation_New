@@ -35,6 +35,8 @@ export interface Merchant {
   closedSemester?: 'spring' | 'autumn'; // 停业学期
   closedReason?: string;   // 关闭原因
   presencePeriods?: string[]; // 在营学期列表（如 2025-spring、2026-autumn）
+  anomalies?: string[]; // 数据异常标注（如未评分、信息表未更新等）
+  hasAnomaly?: boolean; // 是否存在异常标注
   locationKey?: string;    // 铺位标识（同位置换商户追踪）
   locationId?: string;     // 关联点位库 locations.locationId
   canonicalName?: string;  // 规范名称（用于统一不同批次的不规范叫法）

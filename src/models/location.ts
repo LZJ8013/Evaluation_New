@@ -30,6 +30,8 @@ export interface LocationPoint {
   presencePeriods?: string[]; // 有商户在点的学期列表（如 2025-spring）
   majorCategory?: string; // 一级分类
   minorCategory?: string; // 二级分类
+  anomalies?: string[]; // 数据异常标注（如未评分、信息表未更新等）
+  hasAnomaly?: boolean; // 是否存在异常标注
   notes?: string;
   createdAt: Date;
   updatedAt: Date;

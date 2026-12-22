@@ -84,6 +84,8 @@ for (const l of plan.locations) {
     majorCategory: l.majorCategory || '',
     minorCategory: l.minorCategory || '',
     notes: l.notes || '',
+    anomalies: l.anomalies || [],
+    hasAnomaly: Boolean(l.hasAnomaly || (l.anomalies && l.anomalies.length)),
     updatedAt: now,
   };
   const existing = await locationsCol.findOne({ locationId: l.locationId });
@@ -119,6 +121,8 @@ for (const m of plan.merchants) {
     closedReason: m.closedReason || '',
     presencePeriods: m.periods || [],
     notes: m.notes || '',
+    anomalies: m.anomalies || [],
+    hasAnomaly: Boolean(m.hasAnomaly || (m.anomalies && m.anomalies.length)),
     updatedAt: now,
   };
   if (m.license) common.license = m.license;

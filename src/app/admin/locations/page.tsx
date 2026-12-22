@@ -38,6 +38,8 @@ interface LocationRecord {
   closedSemester?: string;
   presencePeriods?: string[];
   notes?: string;
+  anomalies?: string[];
+  hasAnomaly?: boolean;
   currentMerchants?: OccupancyRecord[];
   occupancyHistory?: OccupancyRecord[];
   occupancyCount?: number;
@@ -58,6 +60,7 @@ export default function AdminLocationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [anomalyOnly, setAnomalyOnly] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -80,6 +83,7 @@ export default function AdminLocationsPage() {
     const kw = keyword.trim().toLowerCase();
     return locations.filter(loc => {
       if (statusFilter !== 'all' && loc.status !== statusFilter) return false;
+      if (anomalyOnly && !loc.hasAnomaly && !(loc.anomalies || []).length) return false;
       if (!kw) return true;
       return (
         loc.name.toLowerCase().includes(kw) ||
@@ -92,7 +96,7 @@ export default function AdminLocationsPage() {
         )
       );
     });
-  }, [locations, keyword, statusFilter]);
+  }, [locations, keyword, statusFilter, anomalyOnly]);
 
   const stats = useMemo(() => {
     const active = locations.filter(l => l.status === 'active').length;
@@ -102,7 +106,8 @@ export default function AdminLocationsPage() {
       const distinctMerchants = new Set(history.map(h => h.merchantNumber));
       return distinctMerchants.size > 1;
     }).length;
-    return { total: locations.length, active, inactive, changed };
+    const anomaly = locations.filter(l => l.hasAnomaly || (l.anomalies || []).length > 0).length;
+    return { total: locations.length, active, inactive, changed, anomaly };
   }, [locations]);
 
   return (
@@ -119,7 +124,7 @@ export default function AdminLocationsPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           <Card>
             <CardContent className="pt-6">
               <div className="text-2xl font-bold">{stats.total}</div>
@@ -142,6 +147,12 @@ export default function AdminLocationsPage() {
             <CardContent className="pt-6">
               <div className="text-2xl font-bold text-purple-600">{stats.changed}</div>
               <div className="text-sm text-gray-500">曾更换商户的点位</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-2xl font-bold text-red-600">{stats.anomaly}</div>
+              <div className="text-sm text-gray-500">异常待核查点位</div>
             </CardContent>
           </Card>
         </div>
@@ -169,6 +180,17 @@ export default function AdminLocationsPage() {
                 </SelectContent>
               </Select>
             </div>
+            <button
+              type="button"
+              onClick={() => setAnomalyOnly(v => !v)}
+              className={`text-sm px-3 py-2 rounded-md border transition-colors ${
+                anomalyOnly
+                  ? 'bg-red-600 text-white border-red-600'
+                  : 'bg-white text-red-600 border-red-200 hover:bg-red-50'
+              }`}
+            >
+              仅看异常（{stats.anomaly}）
+            </button>
             <div className="text-sm text-gray-500">共 {filtered.length} 个点位</div>
           </CardContent>
         </Card>
@@ -208,6 +230,9 @@ export default function AdminLocationsPage() {
                           {distinctCount > 1 && (
                             <Badge className="bg-purple-100 text-purple-800">曾换商户</Badge>
                           )}
+                          {(loc.hasAnomaly || (loc.anomalies || []).length > 0) && (
+                            <Badge className="bg-red-100 text-red-700">异常待核查</Badge>
+                          )}
                         </CardTitle>
                         <div className="text-sm text-gray-500 mt-1 flex flex-wrap gap-x-4 gap-y-1">
                           <span className="flex items-center gap-1">
@@ -238,6 +263,17 @@ export default function AdminLocationsPage() {
                     </div>
                   </CardHeader>
                   <CardContent className="pt-0">
+                    {(loc.anomalies || []).length > 0 && (
+                      <div className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                        <div className="font-medium mb-1">异常标注</div>
+                        {(loc.anomalies || []).map((a, i) => (
+                          <div key={i}>· {a}</div>
+                        ))}
+                      </div>
+                    )}
+                    {loc.notes && (
+                      <div className="mb-3 text-xs text-gray-500">备注：{loc.notes}</div>
+                    )}
                     {history.length === 0 ? (
                       <div className="text-xs text-gray-400">暂无入驻记录</div>
                     ) : (
