@@ -9,7 +9,7 @@ import {
   EvaluationEntryStats
 } from '@/models/evaluation-entry';
 import { getMerchantsCollection } from './merchants';
-import { resolveEvaluationYear } from './evaluation-year';
+import { resolveEvaluationPeriod } from './evaluation-year';
 import { getMerchantYear, buildMerchantSnapshot } from './merchant-years';
 import { assertBatchEditable } from './evaluation-archiving';
 
@@ -45,16 +45,17 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
     throw new Error('商户不存在');
   }
 
-  // 从批次解析考核年度，保证录入数据归属到对应年度的评分标准
-  const year = await resolveEvaluationYear(data.batchId);
-  if (!year) {
+  // 从批次解析考核年度+学期，保证录入数据归属到对应学期名册和评分标准
+  const period = await resolveEvaluationPeriod(data.batchId);
+  if (!period) {
     throw new Error(`无法从批次 ${data.batchId} 解析考核年度，请检查批次是否存在`);
   }
+  const { year, semester } = period;
 
-  // 校验商户在该年度名册中，并取当年快照（历史年度信息不会随主体修改而变化）
-  const merchantYear = await getMerchantYear(data.merchantNumber, year);
+  // 校验商户在该年度+学期名册中，并取该学期快照（历史信息不会随主体修改而变化）
+  const merchantYear = await getMerchantYear(data.merchantNumber, year, semester);
   if (!merchantYear) {
-    throw new Error(`商户 ${data.merchantNumber} 不在 ${year} 年度名册中，请先导入或创建该年度商户信息`);
+    throw new Error(`商户 ${data.merchantNumber} 不在 ${year} 年${semester === 'autumn' ? '秋' : '春'}季名册中，请先导入或创建该学期商户信息`);
   }
   const merchantSnapshot = buildMerchantSnapshot(merchantYear);
   
@@ -72,6 +73,7 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
     entryId,
     batchId: data.batchId,
     year,
+    semester,
     merchantNumber: data.merchantNumber,
     merchantSnapshot,
     merchantShortName: data.merchantShortName || (merchantYear.shortName || merchantYear.name || ''),

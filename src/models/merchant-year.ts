@@ -1,15 +1,17 @@
 import { ObjectId } from 'mongodb';
 
 export type AnnualMerchantStatus = 'active' | 'closed' | 'pending';
+export type MerchantSemester = 'spring' | 'autumn';
 
 /**
- * 商户年度名册/快照（merchantNumber + year 唯一）
- * 保存该商户当年参与评估时的信息与状态，历史年度记录不随主体信息修改而变化。
+ * 商户学期名册/快照（merchantNumber + year + semester 唯一）
+ * 保存该商户该学期参与评估时的信息与状态，历史记录不随主体信息修改而变化。
  */
 export interface MerchantYear {
   _id?: ObjectId;
   merchantNumber: string; // 关联商户主体（稳定编号）
   year: number; // 考核年度
+  semester?: MerchantSemester; // 学期：spring 春 / autumn 秋（旧数据默认 spring）
   name: string;
   shortName?: string;
   primaryCategory: string;
@@ -35,6 +37,7 @@ export interface MerchantYear {
 
 export interface UpsertMerchantYearInput {
   year: number;
+  semester?: MerchantSemester;
   name: string;
   shortName?: string;
   primaryCategory: string;
@@ -56,6 +59,7 @@ export interface UpsertMerchantYearInput {
 
 export interface MerchantYearQuery {
   year?: number;
+  semester?: MerchantSemester;
   merchantNumber?: string;
   locationKey?: string;
   annualStatus?: AnnualMerchantStatus;

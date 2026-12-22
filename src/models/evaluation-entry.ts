@@ -5,7 +5,8 @@ export interface EvaluationEntry {
   _id?: ObjectId
   entryId: string // 录入编号
   batchId: string // 批次ID
-  year: number // 考核年度（对应年度评分标准 scoring_standards.year）
+  year: number // 考核年度
+  semester?: 'spring' | 'autumn' // 学期：spring 春 / autumn 秋（对应年度评分标准 scoring_standards.year）
   merchantNumber: string // 商户编号（关联商户信息，不重复录入商户名称等基础信息）
   merchantSnapshot?: Record<string, any> // 评价时冻结的商户年度信息快照
   

@@ -9,6 +9,7 @@ import {
   getMerchantYears,
   getMerchantYearsCollection,
   mergeMerchantYearView,
+  normalizeMerchantSemester,
   upsertMerchantYear,
 } from '@/lib/merchant-years';
 
@@ -48,10 +49,10 @@ export async function getMerchantsCollection() {
  * @returns {Promise<Merchant[]>} 返回所有商户的数组，按创建时间倒序排列
  * @throws {Error} 当数据库操作失败时抛出错误
  */
-export async function getAllMerchants(year?: number): Promise<Merchant[]> {
+export async function getAllMerchants(year?: number, semester?: string): Promise<Merchant[]> {
   try {
     if (year !== undefined) {
-      const yearly = await getMerchantsByYear(year);
+      const yearly = await getMerchantsByYear(year, semester);
       return yearly as unknown as Merchant[];
     }
     const { db } = await connectToDatabase();
@@ -67,9 +68,10 @@ export async function getAllMerchants(year?: number): Promise<Merchant[]> {
   }
 }
 
-/** 按年度名册获取商户（该年度在册/停业商户，历史快照不会混入其他年度） */
-export async function getMerchantsByYear(year: number): Promise<Record<string, any>[]> {
-  const snapshots = await getMerchantYears({ year });
+/** 按年度+学期名册获取商户（该学期在册/停业商户，历史快照不会混入其他学期） */
+export async function getMerchantsByYear(year: number, semesterInput?: string): Promise<Record<string, any>[]> {
+  const semester = normalizeMerchantSemester(semesterInput);
+  const snapshots = await getMerchantYears({ year, semester });
   if (snapshots.length === 0) return [];
 
   const { db } = await connectToDatabase();
@@ -90,7 +92,10 @@ export async function getMerchantsByYear(year: number): Promise<Record<string, a
 /** 获取某商户的年度历史快照 */
 export async function getMerchantYearHistoryViews(merchantNumber: string): Promise<Record<string, any>[]> {
   const snapshots = await getMerchantYears({ merchantNumber });
-  return snapshots.sort((a, b) => a.year - b.year);
+  return snapshots.sort((a, b) => {
+    if (a.year !== b.year) return a.year - b.year;
+    return (a.semester || 'spring') === 'spring' ? -1 : 1;
+  });
 }
 
 // 根据ID获取商户
@@ -149,13 +154,14 @@ async function generateMerchantNumber() {
  */
 export async function createMerchant(
   data: CreateMerchantInput,
-  options: { year?: number; source?: string } = {}
+  options: { year?: number; semester?: string; source?: string } = {}
 ) {
   const collection = await getMerchantsCollection();
   
   // 生成商户编号
   const merchantNumber = data.merchantNumber || await generateMerchantNumber();
   const year = options.year ?? await getDefaultEvaluationYear();
+  const semester = normalizeMerchantSemester(options.semester);
   
   // 创建商户主体记录（只增不删）
   const now = new Date();
@@ -180,6 +186,7 @@ export async function createMerchant(
     merchantNumber,
     buildMerchantYearFieldsFromMerchant(newMerchant, {
       year,
+      semester,
       source: options.source ?? 'manual',
       annualStatus: data.status === 'inactive' ? 'closed' : 'active',
     })
@@ -198,7 +205,7 @@ export async function createMerchant(
 export async function updateMerchant(
   id: string,
   data: UpdateMerchantInput,
-  options: { year?: number } = {}
+  options: { year?: number; semester?: string } = {}
 ) {
   const collection = await getMerchantsCollection();
   const existing = await getMerchantById(id);
@@ -251,12 +258,14 @@ export async function updateMerchant(
   const updated = await getMerchantById(id);
   if (!updated) throw new Error('商户不存在或未更新');
 
-  // 同步更新指定年度（默认为当前评估年度）的商户快照；已锁定的历史年度不会被覆盖
+  // 同步更新指定年度+学期（默认为当前评估年度春季）的商户快照；已锁定的历史学期不会被覆盖
   const year = options.year ?? await getDefaultEvaluationYear();
-  const yearSnapshot = await getMerchantYear(updated.merchantNumber, year);
+  const semester = normalizeMerchantSemester(options.semester);
+  const yearSnapshot = await getMerchantYear(updated.merchantNumber, year, semester);
   if (yearSnapshot) {
     const fields = buildMerchantYearFieldsFromMerchant(updated, {
       year,
+      semester,
       source: 'manual-update',
       annualStatus:
         updated.status === 'inactive'
@@ -277,7 +286,7 @@ export async function updateMerchant(
  * @param {string} id - 商户的ObjectId字符串
  * @param {{ year?: number; reason?: string }} options - 关闭年度与原因
  */
-export async function deleteMerchant(id: string, options: { year?: number; reason?: string } = {}) {
+export async function deleteMerchant(id: string, options: { year?: number; semester?: string; reason?: string } = {}) {
   const collection = await getMerchantsCollection();
   const existing = await getMerchantById(id);
   if (!existing) {
@@ -303,8 +312,9 @@ export async function deleteMerchant(id: string, options: { year?: number; reaso
     throw new Error('商户不存在');
   }
 
-  // 结束该年度在册状态（已锁定的历史年度快照保持不变）
-  const yearSnapshot = await getMerchantYear(existing.merchantNumber, closedYear);
+  // 结束该学期在册状态（已锁定的历史学期快照保持不变）
+  const semester = normalizeMerchantSemester(options.semester);
+  const yearSnapshot = await getMerchantYear(existing.merchantNumber, closedYear, semester);
   if (yearSnapshot && !yearSnapshot.snapshotLocked) {
     const yearsCol = await getMerchantYearsCollection();
     await yearsCol.updateOne(

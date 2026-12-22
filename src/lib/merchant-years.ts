@@ -1,7 +1,12 @@
 import { Collection } from 'mongodb';
 import { connectToDatabase } from './mongodb';
-import { MerchantYear, UpsertMerchantYearInput, MerchantYearQuery } from '@/models/merchant-year';
+import { MerchantYear, UpsertMerchantYearInput, MerchantYearQuery, MerchantSemester } from '@/models/merchant-year';
 import type { Merchant } from '@/models/merchant';
+
+export function normalizeMerchantSemester(value?: unknown): MerchantSemester {
+  const raw = String(value ?? '').trim().toLowerCase();
+  return raw === 'autumn' || raw === 'fall' || raw === '秋' || raw === '秋季' ? 'autumn' : 'spring';
+}
 
 export async function getMerchantYearsCollection(): Promise<Collection<MerchantYear>> {
   const { db } = await connectToDatabase();
@@ -23,6 +28,7 @@ export function buildMerchantYearFieldsFromMerchant(
   const locationKey = buildLocationKey(merchant.location, (merchant as any).locationKey);
   return {
     year: extra.year!,
+    semester: normalizeMerchantSemester(extra.semester),
     name: extra.name ?? merchant.name ?? '',
     shortName: extra.shortName ?? merchant.shortName,
     primaryCategory: extra.primaryCategory ?? merchant.primaryCategory ?? '',
@@ -53,7 +59,8 @@ export async function upsertMerchantYear(
   options: { force?: boolean } = {}
 ): Promise<MerchantYear | null> {
   const collection = await getMerchantYearsCollection();
-  const existing = await collection.findOne({ merchantNumber, year: input.year });
+  const semester = normalizeMerchantSemester(input.semester);
+  const existing = await collection.findOne({ merchantNumber, year: input.year, semester });
   if (existing?.snapshotLocked && !options.force) {
     return existing;
   }
@@ -62,6 +69,7 @@ export async function upsertMerchantYear(
   const snapshotData: Omit<MerchantYear, '_id' | 'createdAt'> = {
     merchantNumber,
     year: input.year,
+    semester,
     name: input.name,
     shortName: input.shortName,
     primaryCategory: input.primaryCategory,
@@ -84,7 +92,7 @@ export async function upsertMerchantYear(
   };
 
   const result = await collection.findOneAndUpdate(
-    { merchantNumber, year: input.year },
+    { merchantNumber, year: input.year, semester },
     {
       $set: snapshotData,
       $setOnInsert: { createdAt: now },
@@ -96,16 +104,22 @@ export async function upsertMerchantYear(
 
 export async function getMerchantYear(
   merchantNumber: string,
-  year: number
+  year: number,
+  semesterInput?: unknown
 ): Promise<MerchantYear | null> {
   const collection = await getMerchantYearsCollection();
-  return collection.findOne({ merchantNumber, year });
+  const semester = normalizeMerchantSemester(semesterInput);
+  const exact = await collection.findOne({ merchantNumber, year, semester });
+  if (exact) return exact;
+  // 兼容旧数据（无 semester 字段）
+  return collection.findOne({ merchantNumber, year, semester: { $exists: false } } as any);
 }
 
 export async function getMerchantYears(query: MerchantYearQuery): Promise<MerchantYear[]> {
   const collection = await getMerchantYearsCollection();
   const filter: Record<string, any> = {};
   if (query.year !== undefined) filter.year = query.year;
+  if (query.semester !== undefined) filter.semester = normalizeMerchantSemester(query.semester);
   if (query.merchantNumber) filter.merchantNumber = query.merchantNumber;
   if (query.locationKey) filter.locationKey = query.locationKey;
   if (query.annualStatus) filter.annualStatus = query.annualStatus;
@@ -114,7 +128,7 @@ export async function getMerchantYears(query: MerchantYearQuery): Promise<Mercha
 
 export async function getMerchantYearHistory(merchantNumber: string): Promise<MerchantYear[]> {
   const collection = await getMerchantYearsCollection();
-  return collection.find({ merchantNumber }).sort({ year: 1 }).toArray();
+  return collection.find({ merchantNumber }).sort({ year: 1, semester: 1 }).toArray();
 }
 
 /** 将年度快照合并为页面使用的商户视图（保持原有 Merchant 字段名不变） */
@@ -140,8 +154,9 @@ export function mergeMerchantYearView(
     department: snapshot.department,
     phone: snapshot.phone,
     notes: snapshot.notes,
-    // 年度视图字段
+    // 学期视图字段
     year: snapshot.year,
+    semester: snapshot.semester || 'spring',
     annualStatus: snapshot.annualStatus,
     snapshotLocked: snapshot.snapshotLocked,
     lifecycleStatus: master?.lifecycleStatus,
@@ -163,6 +178,7 @@ export function buildMerchantSnapshot(snapshot: Partial<MerchantYear> & Record<s
   return {
     merchantNumber: snapshot.merchantNumber,
     year: snapshot.year,
+    semester: snapshot.semester || 'spring',
     name: snapshot.name,
     shortName: snapshot.shortName,
     primaryCategory: snapshot.primaryCategory,

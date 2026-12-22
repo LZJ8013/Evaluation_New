@@ -55,6 +55,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const { searchParams } = new URL(request.url);
     const yearParam = formData.get('year') || searchParams.get('year');
     const targetYear = yearParam ? Number(yearParam) : await getDefaultEvaluationYear();
+    const semesterParam = formData.get('semester') || searchParams.get('semester');
+    const targetSemester = String(semesterParam || 'spring').toLowerCase() === 'autumn' ? 'autumn' : 'spring';
 
     if (!file) {
       return NextResponse.json(
@@ -185,6 +187,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
               // 写入/更新目标年度快照（不触碰其他年度）
               await upsertMerchantYear(merchantData.merchantNumber, {
                 year: targetYear,
+                semester: targetSemester as any,
                 name: merchantData.name,
                 location: merchantData.location,
                 locationKey,
@@ -200,7 +203,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                 phone: merchantData.phone,
                 notes: merchantData.notes,
                 annualStatus: 'active',
-                source: `import-csv-${targetYear}`,
+                source: `import-csv-${targetYear}-${targetSemester}`,
               });
 
               if (existing) {

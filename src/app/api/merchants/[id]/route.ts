@@ -41,7 +41,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: '无效的商户ID' }, { status: 400 });
     }
     const body = await request.json();
-    const { year, ...data } = body as UpdateMerchantInput & { year?: number };
+    const { year, semester, ...data } = body as UpdateMerchantInput & { year?: number; semester?: string };
     
     const merchant = await getMerchantById(id);
     if (!merchant) {
@@ -53,6 +53,7 @@ export async function PUT(request: NextRequest) {
     
     const updatedMerchant = await updateMerchant(id, data, {
       year: year !== undefined ? Number(year) : undefined,
+      semester,
     });
     return NextResponse.json(updatedMerchant);
   } catch (error) {
@@ -81,8 +82,10 @@ export async function DELETE(request: NextRequest) {
     }
 
     const yearParam = request.nextUrl.searchParams.get('year');
+    const semester = request.nextUrl.searchParams.get('semester') || undefined;
     const result = await deleteMerchant(id, {
       year: yearParam ? parseInt(yearParam, 10) : undefined,
+      semester,
       reason: request.nextUrl.searchParams.get('reason') || undefined,
     });
     return NextResponse.json(

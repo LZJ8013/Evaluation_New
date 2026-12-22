@@ -99,7 +99,9 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
   scoresList.forEach(s => s.merchantNumber && merchantNumbers.add(s.merchantNumber));
 
   // 2. 加载该年度快照与当年评分标准快照
-  const snapshots = await merchantYearsCol.find({ year: batch.year }).toArray();
+  const snapshots = await merchantYearsCol
+    .find({ year: batch.year, $or: [{ semester: batchSemester }, { semester: { $exists: false } }] })
+    .toArray();
   const snapshotMap = new Map<string, any>(snapshots.map(s => [s.merchantNumber, s]));
   const masters = await merchantsCol
     .find({ merchantNumber: { $in: Array.from(merchantNumbers) } })
@@ -190,7 +192,11 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
   // 3. 冻结本批次涉及的商户年度快照，防止归档后历史被修改
   if (merchantNumbers.size > 0) {
     await merchantYearsCol.updateMany(
-      { year: batch.year, merchantNumber: { $in: Array.from(merchantNumbers) } },
+      {
+        year: batch.year,
+        merchantNumber: { $in: Array.from(merchantNumbers) },
+        $or: [{ semester: batchSemester }, { semester: { $exists: false } }],
+      },
       { $set: { snapshotLocked: true, archived: true, updatedAt: now } }
     );
   }

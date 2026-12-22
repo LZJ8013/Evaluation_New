@@ -30,11 +30,12 @@ export async function GET(request: NextRequest) {
     const code = searchParams.get('code');
     const yearParam = searchParams.get('year');
     const year = yearParam ? parseInt(yearParam, 10) : undefined;
+    const semester = searchParams.get('semester') || undefined;
     
     if (code) {
-      // 指定年度：从年度名册取当年快照，避免混入其他年度信息
+      // 指定年度+学期：从学期名册取快照，避免混入其他年度/学期信息
       if (year !== undefined && Number.isFinite(year)) {
-        const snapshot = await getMerchantYear(code, year);
+        const snapshot = await getMerchantYear(code, year, semester);
         if (!snapshot) {
           return NextResponse.json({ success: true, data: [] });
         }
@@ -61,9 +62,9 @@ export async function GET(request: NextRequest) {
       }
     }
     
-    // 获取商户列表：?year=2025 时返回该年度名册（历史年度隔离），否则返回全部主体
+    // 获取商户列表：?year=2025&semester=spring 返回该学期名册（历史快照），不传则返回实时主体列表（数据大屏/现状维护）
     const merchants = year !== undefined && Number.isFinite(year)
-      ? await getMerchantsByYear(year)
+      ? await getMerchantsByYear(year, semester)
       : await getAllMerchants();
 
     return NextResponse.json({
@@ -83,7 +84,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { year, ...merchantData } = body as CreateMerchantInput & { year?: number };
+    const { year, semester, ...merchantData } = body as CreateMerchantInput & { year?: number; semester?: string };
     const data = merchantData as CreateMerchantInput;
     
     // 验证必填字段
@@ -102,6 +103,7 @@ export async function POST(request: NextRequest) {
       foodInvolvement: data.foodInvolvement
     }, {
       year: year !== undefined ? Number(year) : undefined,
+      semester,
       source: 'manual'
     });
     return NextResponse.json(newMerchant, { status: 201 });

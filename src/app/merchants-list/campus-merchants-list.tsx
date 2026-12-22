@@ -23,6 +23,8 @@ export default function MerchantsListPage() {
   const [activeTab, setActiveTab] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState('name');
+  // current=实时现状；year-semester=历史学期快照（只读查看）
+  const [selectedPeriod, setSelectedPeriod] = useState('current');
 
   useEffect(() => {
     /**
@@ -32,8 +34,12 @@ export default function MerchantsListPage() {
     async function fetchMerchants() {
       try {
         setLoading(true);
-        // 获取商户列表
-        const response = await fetch('/api/merchants');
+        // 获取商户列表：current 实时现状；指定学期时读取历史快照
+        const url =
+          selectedPeriod === 'current'
+            ? '/api/merchants'
+            : `/api/merchants?year=${selectedPeriod.split('-')[0]}&semester=${selectedPeriod.split('-')[1]}`;
+        const response = await fetch(url);
         
         if (!response.ok) {
           const errorText = await response.text();
@@ -54,7 +60,7 @@ export default function MerchantsListPage() {
     }
     
     fetchMerchants();
-  }, []);
+  }, [selectedPeriod]);
 
   // 使用useMemo优化过滤逻辑，减少重复计算
   const filteredMerchants = useMemo(() => {
@@ -175,7 +181,24 @@ export default function MerchantsListPage() {
             清除
           </Button>
         )}
+        <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+          <SelectTrigger className="w-44">
+            <SelectValue placeholder="选择视图" />
+          </SelectTrigger>
+          <SelectContent className="bg-white border border-gray-200 shadow-lg">
+            <SelectItem value="current">实时现状（最新）</SelectItem>
+            <SelectItem value="2025-spring">2025 春季快照</SelectItem>
+            <SelectItem value="2025-autumn">2025 秋季快照</SelectItem>
+            <SelectItem value="2026-spring">2026 春季快照</SelectItem>
+            <SelectItem value="2026-autumn">2026 秋季快照</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
+      {selectedPeriod !== 'current' && (
+        <div className="mb-4 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2">
+          正在查看 {selectedPeriod.split('-')[0]} 年{selectedPeriod.split('-')[1] === 'autumn' ? '秋' : '春'}季历史商户快照（只读），实时现状请切回“实时现状”。
+        </div>
+      )}
       
       <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="mb-6">
         <TabsList className="mb-4">

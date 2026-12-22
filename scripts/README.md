@@ -29,5 +29,6 @@
 | `verify-2025-scoring.ts` | 2025 年度评分公式验证（`npx -y tsx scripts/verify-2025-scoring.ts`，38 项断言） |
 | `init-annual-lock.mjs` | 为已处于进行中/已完成的批次锁定对应年度评分规则，并创建 `evaluation_archives` 归档索引（幂等） |
 | `migrate-period-rules.mjs` | 将规则/分值迁移到“年度+学期”周期，补齐 2025 秋、2026 春/秋规则草稿并重建索引（幂等） |
+| `migrate-merchant-period.mjs` | 商户学期名册迁移：`merchant_years` 增加 `semester`、存量归入春季、重建 `(merchantNumber,year,semester)` 唯一索引 |
 
 > 除 `migrate-year-2025.mjs` 外，以上脚本均为历史一次性脚本，仅用于旧数据修复；新环境的数据已迁移完成，日常业务无需执行。
