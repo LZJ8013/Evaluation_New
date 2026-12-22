@@ -16,9 +16,10 @@ export interface MerchantOccupancy {
   endYear?: number; // 退出年度（空表示仍在点）
   endSemester?: MerchantSemester; // 退出学期
   status: 'active' | 'ended'; // 入驻状态
+  periods?: string[]; // 在点学期列表（如 2025-spring、2025-autumn）
   merchantName: string; // 入驻时商户名称
   companyName?: string; // 入驻时单位名称
-  source?: string; // 数据来源：migration / manual / import
+  source?: string; // 数据来源：migration / manual / import / lifecycle-sync
   notes?: string;
   createdAt: Date;
   updatedAt: Date;

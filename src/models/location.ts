@@ -22,8 +22,14 @@ export interface LocationPoint {
   pointType?: LocationPointType; // 点位类型
   status: LocationStatus; // 点位当前状态
   openedYear?: number; // 启用年度
+  openedSemester?: 'spring' | 'autumn'; // 启用学期
   closedYear?: number; // 撤销年度
+  closedSemester?: 'spring' | 'autumn'; // 撤销学期
   currentMerchantNumbers?: string[]; // 当前在点商户编号（由入驻关系维护）
+  historicalMerchantNumbers?: string[]; // 历史上曾在此点位经营过的全部商户编号
+  presencePeriods?: string[]; // 有商户在点的学期列表（如 2025-spring）
+  majorCategory?: string; // 一级分类
+  minorCategory?: string; // 二级分类
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -41,7 +47,11 @@ export interface CreateLocationInput {
   pointType?: LocationPointType;
   status?: LocationStatus;
   openedYear?: number;
+  openedSemester?: 'spring' | 'autumn';
   closedYear?: number;
+  closedSemester?: 'spring' | 'autumn';
+  majorCategory?: string;
+  minorCategory?: string;
   notes?: string;
 }
 
@@ -56,7 +66,11 @@ export interface UpdateLocationInput {
   pointType?: LocationPointType;
   status?: LocationStatus;
   openedYear?: number;
+  openedSemester?: 'spring' | 'autumn';
   closedYear?: number;
+  closedSemester?: 'spring' | 'autumn';
+  majorCategory?: string;
+  minorCategory?: string;
   notes?: string;
 }
 

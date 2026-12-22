@@ -17,6 +17,7 @@ interface OccupancyRecord {
   endYear?: number;
   endSemester?: string;
   status: 'active' | 'ended';
+  periods?: string[];
   merchantName: string;
   displayName?: string;
   companyName?: string;
@@ -32,7 +33,11 @@ interface LocationRecord {
   department?: string;
   status: 'active' | 'inactive';
   openedYear?: number;
+  openedSemester?: string;
   closedYear?: number;
+  closedSemester?: string;
+  presencePeriods?: string[];
+  notes?: string;
   currentMerchants?: OccupancyRecord[];
   occupancyHistory?: OccupancyRecord[];
   occupancyCount?: number;
@@ -80,7 +85,11 @@ export default function AdminLocationsPage() {
         loc.name.toLowerCase().includes(kw) ||
         loc.address.toLowerCase().includes(kw) ||
         loc.locationId.toLowerCase().includes(kw) ||
-        (loc.currentMerchants || []).some(m => m.merchantName.toLowerCase().includes(kw))
+        (loc.occupancyHistory || []).some(m =>
+          `${m.displayName || m.merchantName} ${m.merchantName} ${m.companyName || ''} ${m.merchantNumber}`
+            .toLowerCase()
+            .includes(kw)
+        )
       );
     });
   }, [locations, keyword, statusFilter]);
@@ -207,8 +216,11 @@ export default function AdminLocationsPage() {
                           </span>
                           {loc.area !== undefined && <span>面积 {loc.area} ㎡</span>}
                           {loc.department && <span>归口：{loc.department}</span>}
-                          {loc.openedYear && <span>启用：{loc.openedYear}</span>}
-                          {loc.closedYear && <span>停用：{loc.closedYear}</span>}
+                          {loc.openedYear && <span>启用：{periodText(loc.openedYear, loc.openedSemester)}</span>}
+                          {loc.closedYear && <span>停用：{periodText(loc.closedYear, loc.closedSemester)}</span>}
+                          {(loc.presencePeriods || []).length > 0 && (
+                            <span>在点学期：{loc.presencePeriods!.join('、')}</span>
+                          )}
                         </div>
                       </div>
                       <div className="text-right text-sm">
@@ -250,6 +262,9 @@ export default function AdminLocationsPage() {
                                 {periodText(h.startYear, h.startSemester)}
                                 {h.endYear ? ` → ${periodText(h.endYear, h.endSemester)}` : ' 至今'}
                               </span>
+                              {h.companyName && (
+                                <span className="ml-1 text-gray-500">· {h.companyName}</span>
+                              )}
                             </div>
                           ))}
                         </div>

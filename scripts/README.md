@@ -31,5 +31,6 @@
 | `migrate-period-rules.mjs` | 将规则/分值迁移到“年度+学期”周期，补齐 2025 秋、2026 春/秋规则草稿并重建索引（幂等） |
 | `migrate-merchant-period.mjs` | 商户学期名册迁移：`merchant_years` 增加 `semester`、存量归入春季、重建 `(merchantNumber,year,semester)` 唯一索引 |
 | `migrate-locations-occupancies.mjs` | 点位库与入驻关系迁移：新建 `locations`（点位/房屋库）和 `merchant_occupancies`（商户-点位入驻关系），商户/快照关联 `locationId`，统一已知商户别名并规范化主名称（幂等） |
+| `sync-lifecycle-history.mjs` | 生命周期与历史状态同步：读取 `lifecycle-history-data.json`（由四个学期评分汇总表、0分商户明细、最新商户信息表和各学期商户信息采集表核对生成），补齐 2025春/2025秋/2026春/2026秋 商户快照，更新点位启用/停用学期、当前/历史商户，商户规范名称/企业名称/别名、active/closed/merged 生命周期与首末学期，以及商户-点位入驻关系的起止学期和出现学期（幂等） |
 
 > 除 `migrate-year-2025.mjs` 外，以上脚本均为历史一次性脚本，仅用于旧数据修复；新环境的数据已迁移完成，日常业务无需执行。

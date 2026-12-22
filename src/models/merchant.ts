@@ -28,10 +28,13 @@ export interface Merchant {
   evaluationDate?: Date;   // 评估日期
   status: 'active' | 'inactive' | 'pending'; // 商户状态
   // 商户生命周期（主体只增不删，历史年度信息见 merchant_years）
-  lifecycleStatus?: 'active' | 'closed' | 'archived'; // 生命周期状态
+  lifecycleStatus?: 'active' | 'closed' | 'archived' | 'merged'; // 生命周期状态
   openedYear?: number;     // 开始经营/纳入评估年度
+  openedSemester?: 'spring' | 'autumn'; // 开始学期
   closedYear?: number;     // 停业/退出年度
+  closedSemester?: 'spring' | 'autumn'; // 停业学期
   closedReason?: string;   // 关闭原因
+  presencePeriods?: string[]; // 在营学期列表（如 2025-spring、2026-autumn）
   locationKey?: string;    // 铺位标识（同位置换商户追踪）
   locationId?: string;     // 关联点位库 locations.locationId
   canonicalName?: string;  // 规范名称（用于统一不同批次的不规范叫法）
@@ -63,9 +66,13 @@ export interface CreateMerchantInput {
   phone: string;
   status: 'active' | 'inactive' | 'pending';
   notes?: string;
-  lifecycleStatus?: 'active' | 'closed' | 'archived';
+  lifecycleStatus?: 'active' | 'closed' | 'archived' | 'merged';
   openedYear?: number;
+  openedSemester?: 'spring' | 'autumn';
   closedYear?: number;
+  closedSemester?: 'spring' | 'autumn';
+  closedReason?: string;
+  presencePeriods?: string[];
   locationKey?: string;
   locationId?: string;
   canonicalName?: string;
@@ -94,10 +101,13 @@ export interface UpdateMerchantInput {
   rating?: number;
   evaluationDate?: Date;
   status?: 'active' | 'inactive' | 'pending';
-  lifecycleStatus?: 'active' | 'closed' | 'archived';
+  lifecycleStatus?: 'active' | 'closed' | 'archived' | 'merged';
   openedYear?: number;
+  openedSemester?: 'spring' | 'autumn';
   closedYear?: number;
+  closedSemester?: 'spring' | 'autumn';
   closedReason?: string;
+  presencePeriods?: string[];
   locationKey?: string;
   locationId?: string;
   canonicalName?: string;
