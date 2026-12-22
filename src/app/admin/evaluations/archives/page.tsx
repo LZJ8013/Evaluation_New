@@ -30,7 +30,7 @@ export default function EvaluationArchivesPage() {
       const archivesJson = await archivesRes.json();
       if (archivesJson.success) setArchives(archivesJson.data || []);
       const batchesJson = await batchesRes.json();
-      setBatches(Array.isArray(batchesJson) ? batchesJson : []);
+      setBatches(Array.isArray(batchesJson) ? batchesJson : batchesJson?.data || []);
     } finally {
       setLoading(false);
     }

@@ -76,6 +76,7 @@ export default function EvaluationEntryPage() {
   const [merchantSearchValue, setMerchantSearchValue] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null)
+  const [batches, setBatches] = useState<any[]>([])
   
   // 表单状态 - 与CSV文件字段完全匹配
   const [form, setForm] = useState({
@@ -137,84 +138,105 @@ export default function EvaluationEntryPage() {
     }
   }
 
+  // 转换商户数据格式以匹配 Merchant 接口
+  const formatMerchants = (list: any[]): Merchant[] => (list || []).map((merchant: any) => ({
+    _id: merchant._id,
+    merchantNumber: merchant.merchantNumber,
+    name: merchant.name || merchant.companyName,
+    companyName: merchant.companyName || merchant.name,
+    primaryCategory: merchant.primaryCategory,
+    secondaryCategory: merchant.secondaryCategory || '',
+    foodInvolvement: merchant.foodInvolvement || false,
+    businessType: merchant.businessScope,
+    businessScope: merchant.businessScope || '',
+    location: merchant.location,
+    businessHours: merchant.businessHours || '',
+    area: merchant.area,
+    license: merchant.license,
+    department: merchant.department,
+    phone: merchant.phone,
+    rating: merchant.rating,
+    evaluationDate: merchant.evaluationDate,
+    status: merchant.status || 'active',
+    notes: merchant.notes,
+    createdAt: merchant.createdAt || new Date(),
+    updatedAt: merchant.updatedAt || new Date()
+  }))
+
+  // 按批次所属年度+学期加载商户名册
+  const loadMerchantsForBatch = async (batch: any) => {
+    const semester = String(batch.semester || '').toLowerCase() === 'autumn' ? 'autumn' : 'spring'
+    const response = await fetch(`/api/merchants?year=${batch.year}&semester=${semester}`)
+    if (!response.ok) throw new Error('获取商户数据失败')
+    const merchantsData = await response.json()
+    const formattedMerchants = formatMerchants(merchantsData.data || [])
+    setMerchants(formattedMerchants)
+    return formattedMerchants
+  }
+
+  // 切换评价批次
+  const handleBatchChange = async (batchId: string) => {
+    setSelectedBatchId(batchId)
+    setSelectedMerchant(null)
+    const batch = batches.find((b: any) => String(b._id) === batchId)
+    if (!batch) return
+    try {
+      await loadMerchantsForBatch(batch)
+    } catch (error) {
+      console.error('切换批次加载商户失败:', error)
+    }
+  }
+
   // 获取商户数据
   useEffect(() => {
-    const fetchMerchants = async () => {
+    const init = async () => {
       try {
         const urlParams = new URLSearchParams(window.location.search)
         const merchantNumber = urlParams.get('merchant')
-        const batchId = urlParams.get('batch')
+        const batchParam = urlParams.get('batch')
         const mode = urlParams.get('mode')
 
-        // 从批次详情进入时，按该批次所属年度+学期加载商户名册
-        let merchantsUrl = '/api/merchants'
-        if (batchId) {
-          setSelectedBatchId(batchId)
-          try {
-            const batchRes = await fetch(`/api/evaluations/batches/${encodeURIComponent(batchId)}`)
-            const batchJson = await batchRes.json()
-            if (batchJson.success && batchJson.data?.year) {
-              const batchSemester = String(batchJson.data.semester || '').toLowerCase() === 'autumn' ? 'autumn' : 'spring'
-              merchantsUrl = `/api/merchants?year=${batchJson.data.year}&semester=${batchSemester}`
-            }
-          } catch (err) {
-            console.error('解析批次信息失败:', err)
-          }
+        // 加载全部批次，默认选中 URL 指定批次或最新批次
+        let batchList: any[] = []
+        try {
+          const batchRes = await fetch('/api/evaluations/batches')
+          const batchJson = await batchRes.json()
+          batchList = Array.isArray(batchJson) ? batchJson : batchJson.data || []
+        } catch (err) {
+          console.error('获取评价批次失败:', err)
         }
+        setBatches(batchList)
+        const targetBatch =
+          batchList.find((b: any) => String(b._id) === batchParam || b.batchId === batchParam) ||
+          batchList[0]
+        if (!targetBatch) {
+          console.error('获取商户数据失败：暂无评价批次')
+          return
+        }
+        setSelectedBatchId(String(targetBatch._id))
 
-        const response = await fetch(merchantsUrl)
-        if (response.ok) {
-          const merchantsData = await response.json()
-          // 转换数据格式以匹配Merchant接口
-          const formattedMerchants: Merchant[] = (merchantsData.data || []).map((merchant: any) => ({
-            _id: merchant._id,
-            merchantNumber: merchant.merchantNumber,
-            name: merchant.name || merchant.companyName,
-            companyName: merchant.companyName || merchant.name,
-            primaryCategory: merchant.primaryCategory,
-            businessType: merchant.businessScope,
-            location: merchant.location,
-            businessHours: merchant.businessHours || '',
-            area: merchant.area,
-            license: merchant.license,
-            department: merchant.department,
-            phone: merchant.phone,
-            rating: merchant.rating,
-            evaluationDate: merchant.evaluationDate,
-            status: merchant.status || 'active',
-            notes: merchant.notes,
-            createdAt: merchant.createdAt || new Date(),
-            updatedAt: merchant.updatedAt || new Date()
-          }))
-          setMerchants(formattedMerchants)
-          
-          // 检查URL参数，如果有指定商户则自动选择并打开对话框
-          if (merchantNumber && batchId) {
-            // 尝试通过_id或merchantNumber匹配商户
-            const targetMerchant = formattedMerchants.find(m => 
-              m._id?.toString() === merchantNumber || m.merchantNumber === merchantNumber
-            )
-            if (targetMerchant) {
-              handleMerchantSelect(targetMerchant)
-              setSelectedBatchId(batchId)
-              
-              // 如果是编辑模式，尝试加载现有的评价数据
-              if (mode === 'edit') {
-                loadExistingEvaluationData(merchantNumber, batchId)
-              }
-              
-              setIsDialogOpen(true)
+        const formattedMerchants = await loadMerchantsForBatch(targetBatch)
+
+        // 检查URL参数，如果有指定商户则自动选择并打开对话框
+        if (merchantNumber) {
+          const targetMerchant = formattedMerchants.find(m =>
+            m._id?.toString() === merchantNumber || m.merchantNumber === merchantNumber
+          )
+          if (targetMerchant) {
+            handleMerchantSelect(targetMerchant)
+            setSelectedBatchId(String(targetBatch._id))
+            if (mode === 'edit') {
+              loadExistingEvaluationData(merchantNumber, String(targetBatch._id))
             }
+            setIsDialogOpen(true)
           }
-        } else {
-          console.error('获取商户数据失败')
         }
       } catch (error) {
         console.error('获取商户数据错误:', error)
       }
     }
-    
-    fetchMerchants()
+
+    init()
     fetchEvaluationEntries()
   }, [])
 
@@ -536,7 +558,22 @@ export default function EvaluationEntryPage() {
               校园商贸服务项目评价信息采集与录入
             </p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Label className="whitespace-nowrap">评价批次</Label>
+              <Select value={selectedBatchId || ''} onValueChange={handleBatchChange}>
+                <SelectTrigger className="w-[220px] bg-white">
+                  <SelectValue placeholder="选择评价批次" />
+                </SelectTrigger>
+                <SelectContent className="bg-white border border-gray-200 shadow-lg">
+                  {batches.map((batch: any) => (
+                    <SelectItem key={String(batch._id)} value={String(batch._id)}>
+                      {batch.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <Button 
             variant="outline" 
             onClick={() => window.location.href = '/admin/evaluations/import'}
@@ -1212,6 +1249,7 @@ export default function EvaluationEntryPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>商户编号</TableHead>
+                <TableHead>评价批次</TableHead>
                 <TableHead>商户名称</TableHead>
                 <TableHead>企业性质</TableHead>
                 <TableHead>注册资金(万元)</TableHead>
@@ -1227,9 +1265,11 @@ export default function EvaluationEntryPage() {
               {evaluationEntries.map((entry, index) => {
                 // 根据商户编号获取商户信息
                 const merchant = merchants.find(m => m.merchantNumber === entry.merchantNumber);
+                const entryBatch = batches.find((b: any) => String(b._id) === entry.batchId || b.batchId === entry.batchId);
                 return (
                 <TableRow key={entry._id}>
                   <TableCell className="font-medium">{entry.merchantNumber}</TableCell>
+                  <TableCell>{entryBatch?.name || entry.batchId || '-'}</TableCell>
                   <TableCell>{merchant?.name || entry.merchantShortName || '未知商户'}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{entry.businessType}</Badge>
