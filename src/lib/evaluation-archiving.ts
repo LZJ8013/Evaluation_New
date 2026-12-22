@@ -89,19 +89,20 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
     .find({
       year: batch.year,
       $or: [
-        { batchId: { $in: batchIdAliases } },
         { semester: batchSemester },
-        { batchId: { $exists: false } },
-        { batchId: null },
+        { batchId: { $in: batchIdAliases } },
+        ...(batchSemester === 'spring' ? [{ semester: { $exists: false } }] : []),
       ],
     })
     .toArray();
   scoresList.forEach(s => s.merchantNumber && merchantNumbers.add(s.merchantNumber));
 
-  // 2. 加载该年度快照与当年评分标准快照
-  const snapshots = await merchantYearsCol
-    .find({ year: batch.year, $or: [{ semester: batchSemester }, { semester: { $exists: false } }] })
-    .toArray();
+  // 2. 加载该学期快照与当期评分标准快照
+  const snapshotQuery: Record<string, any> =
+    batchSemester === 'autumn'
+      ? { year: batch.year, semester: 'autumn' }
+      : { year: batch.year, $or: [{ semester: 'spring' }, { semester: { $exists: false } }] };
+  const snapshots = await merchantYearsCol.find(snapshotQuery).toArray();
   const snapshotMap = new Map<string, any>(snapshots.map(s => [s.merchantNumber, s]));
   const masters = await merchantsCol
     .find({ merchantNumber: { $in: Array.from(merchantNumbers) } })
@@ -112,7 +113,7 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
     year: batch.year,
     semester: batchSemester,
   });
-  if (!standardDoc) {
+  if (!standardDoc && batchSemester === 'spring') {
     standardDoc = await db.collection(SCORING_STANDARDS_COLLECTION).findOne({
       year: batch.year,
       semester: { $exists: false },
@@ -146,7 +147,9 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
     const score =
       scoresList.find(s => s.merchantNumber === merchantNumber) ||
       (await scoresCol.findOne({ merchantNumber, year: batch.year, semester: batchSemester })) ||
-      (await scoresCol.findOne({ merchantNumber, year: batch.year })) ||
+      (batchSemester === 'spring'
+        ? await scoresCol.findOne({ merchantNumber, year: batch.year, semester: { $exists: false } } as any)
+        : null) ||
       null;
     const mainEvalSnapshots = mainEvals.filter(m => m.merchantNumber === merchantNumber);
     const upgradeSnapshots = upgradeRecs.filter(u => u.merchantNumber === merchantNumber);
@@ -189,16 +192,19 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
     archivedCount++;
   }
 
-  // 3. 冻结本批次涉及的商户年度快照，防止归档后历史被修改
+  // 3. 冻结本批次涉及的商户学期快照，防止归档后历史被修改
   if (merchantNumbers.size > 0) {
-    await merchantYearsCol.updateMany(
-      {
-        year: batch.year,
-        merchantNumber: { $in: Array.from(merchantNumbers) },
-        $or: [{ semester: batchSemester }, { semester: { $exists: false } }],
-      },
-      { $set: { snapshotLocked: true, archived: true, updatedAt: now } }
-    );
+    const freezeQuery: Record<string, any> =
+      batchSemester === 'autumn'
+        ? { year: batch.year, semester: 'autumn', merchantNumber: { $in: Array.from(merchantNumbers) } }
+        : {
+            year: batch.year,
+            merchantNumber: { $in: Array.from(merchantNumbers) },
+            $or: [{ semester: 'spring' }, { semester: { $exists: false } }],
+          };
+    await merchantYearsCol.updateMany(freezeQuery, {
+      $set: { snapshotLocked: true, archived: true, updatedAt: now }
+    });
   }
 
   // 4. 标记批次归档信息
@@ -222,11 +228,9 @@ function entriesFilter(batch: EvaluationBatch & { _id?: any }) {
 }
 
 function specialFilter(batch: EvaluationBatch & { _id?: any }, aliases: string[]) {
+  // 专项分记录以批次关联为准，避免同年度其他学期的记录混入归档
   return {
-    $or: [
-      { batchId: { $in: aliases } },
-      { year: batch.year },
-    ],
+    batchId: { $in: aliases },
   };
 }
 

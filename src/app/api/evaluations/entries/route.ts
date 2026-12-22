@@ -26,6 +26,7 @@ export async function GET(request: NextRequest) {
     const query: EvaluationEntryQuery = {
       batchId: searchParams.get('batchId') || undefined,
       year: searchParams.get('year') ? parseInt(searchParams.get('year')!) : undefined,
+      semester: (searchParams.get('semester') as 'spring' | 'autumn' | null) || undefined,
       merchantNumber: searchParams.get('merchantNumber') || undefined,
       status: searchParams.get('status') as any || undefined,
       entryPerson: searchParams.get('entryPerson') || undefined,

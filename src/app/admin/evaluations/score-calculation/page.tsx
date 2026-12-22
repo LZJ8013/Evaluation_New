@@ -35,12 +35,26 @@ function ScoreCalculationContent() {
       setLoading(true)
       setErrorMessage('')
 
+      // 批次信息：用于按年度+学期定位录入与评分规则（兼容批次 _id 与批次编号两种关联）
+      let batchInfo: any = null
+      if (batchId) {
+        try {
+          const batchRes = await fetch(`/api/evaluations/batches/${encodeURIComponent(batchId)}`)
+          const batchJson = await batchRes.json()
+          if (batchJson.success) batchInfo = batchJson.data
+        } catch (err) {
+          console.error('获取批次信息失败:', err)
+        }
+      }
+
+      const entriesQuery = batchInfo
+        ? `merchantNumber=${encodeURIComponent(merchantNumber)}&year=${batchInfo.year}&semester=${batchInfo.semester || 'spring'}`
+        : `merchantNumber=${encodeURIComponent(merchantNumber)}${batchId ? `&batchId=${encodeURIComponent(batchId)}` : ''}`
+
       const [merchantRes, entriesByBatchRes, entriesByMerchantRes] = await Promise.all([
-        fetch(`/api/merchants?code=${merchantNumber}`),
-        batchId
-          ? fetch(`/api/evaluations/entries?merchantNumber=${merchantNumber}&batchId=${encodeURIComponent(batchId)}`)
-          : Promise.resolve(null),
-        fetch(`/api/evaluations/entries?merchantNumber=${merchantNumber}`),
+        fetch(`/api/merchants?code=${encodeURIComponent(merchantNumber)}`),
+        fetch(`/api/evaluations/entries?${entriesQuery}`),
+        fetch(`/api/evaluations/entries?merchantNumber=${encodeURIComponent(merchantNumber)}`),
       ])
 
       const merchantData = await merchantRes.json()
@@ -54,30 +68,37 @@ function ScoreCalculationContent() {
         return Array.isArray(json.data.entries) ? json.data.entries : []
       }
 
-      let entries = entriesByBatchRes ? pickEntries(await entriesByBatchRes.json()) : []
+      let entries = pickEntries(await entriesByBatchRes.json())
       if (entries.length === 0) {
-        entries = pickEntries(await entriesByMerchantRes.json())
+        const allEntries = pickEntries(await entriesByMerchantRes.json())
+        entries = batchInfo
+          ? allEntries.filter(
+              (e: any) =>
+                Number(e.year) === Number(batchInfo.year) &&
+                (e.semester || 'spring') === (batchInfo.semester || 'spring')
+            )
+          : allEntries
       }
       if (entries.length === 0) {
         setEvaluationEntry(null)
         return
       }
 
-      const entry = batchId
-        ? entries.find((e: any) => e.batchId === batchId || e.id === batchId) || entries[0]
-        : entries[0]
+      const entry = entries[0]
       setEvaluationEntry(entry)
 
-      // 读取年度评分标准 + 专项分
+      // 读取对应年度+学期的评分标准 + 专项分
+      const standardYear = entry.year || batchInfo?.year
+      const standardSemester = entry.semester || batchInfo?.semester || 'spring'
       const [standardRes, specialRes] = await Promise.all([
-        entry.year
-          ? fetch(`/api/evaluations/standards?year=${entry.year}`)
+        standardYear
+          ? fetch(`/api/evaluations/standards?year=${standardYear}&semester=${standardSemester}`)
           : batchId
             ? fetch(`/api/evaluations/standards?batchId=${encodeURIComponent(batchId)}`)
             : fetch(`/api/evaluations/standards?year=2025`),
         batchId
-          ? fetch(`/api/evaluations/special-scores?merchantNumber=${merchantNumber}&batchId=${encodeURIComponent(batchId)}`)
-          : fetch(`/api/evaluations/special-scores?merchantNumber=${merchantNumber}`),
+          ? fetch(`/api/evaluations/special-scores?merchantNumber=${encodeURIComponent(merchantNumber)}&batchId=${encodeURIComponent(batchId)}`)
+          : fetch(`/api/evaluations/special-scores?merchantNumber=${encodeURIComponent(merchantNumber)}`),
       ])
 
       const standardData = await standardRes.json()

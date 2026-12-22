@@ -18,6 +18,7 @@ import { Merchant } from '@/models/merchant'
 // 评价录入表单接口 - 根据CSV文件重新设计
 interface EvaluationEntry {
   _id?: string
+  batchId?: string
   merchantNumber: string // 商户编号（关联商户信息，不重复录入商户名称等基础信息）
   // 基本信息
   merchantShortName: string // 商户简称
@@ -140,7 +141,28 @@ export default function EvaluationEntryPage() {
   useEffect(() => {
     const fetchMerchants = async () => {
       try {
-        const response = await fetch('/api/merchants')
+        const urlParams = new URLSearchParams(window.location.search)
+        const merchantNumber = urlParams.get('merchant')
+        const batchId = urlParams.get('batch')
+        const mode = urlParams.get('mode')
+
+        // 从批次详情进入时，按该批次所属年度+学期加载商户名册
+        let merchantsUrl = '/api/merchants'
+        if (batchId) {
+          setSelectedBatchId(batchId)
+          try {
+            const batchRes = await fetch(`/api/evaluations/batches/${encodeURIComponent(batchId)}`)
+            const batchJson = await batchRes.json()
+            if (batchJson.success && batchJson.data?.year) {
+              const batchSemester = String(batchJson.data.semester || '').toLowerCase() === 'autumn' ? 'autumn' : 'spring'
+              merchantsUrl = `/api/merchants?year=${batchJson.data.year}&semester=${batchSemester}`
+            }
+          } catch (err) {
+            console.error('解析批次信息失败:', err)
+          }
+        }
+
+        const response = await fetch(merchantsUrl)
         if (response.ok) {
           const merchantsData = await response.json()
           // 转换数据格式以匹配Merchant接口
@@ -167,11 +189,6 @@ export default function EvaluationEntryPage() {
           setMerchants(formattedMerchants)
           
           // 检查URL参数，如果有指定商户则自动选择并打开对话框
-          const urlParams = new URLSearchParams(window.location.search)
-          const merchantNumber = urlParams.get('merchant')
-          const batchId = urlParams.get('batch')
-          const mode = urlParams.get('mode')
-          
           if (merchantNumber && batchId) {
             // 尝试通过_id或merchantNumber匹配商户
             const targetMerchant = formattedMerchants.find(m => 
@@ -257,13 +274,31 @@ export default function EvaluationEntryPage() {
   // 加载现有评价数据用于编辑
   const loadExistingEvaluationData = async (merchantNumber: string, batchId: string) => {
     try {
-      const response = await fetch(`/api/evaluations/entries?merchantNumber=${merchantNumber}&batchId=${batchId}`)
-      if (response.ok) {
+      const fetchEntries = async (url: string) => {
+        const response = await fetch(url)
+        if (!response.ok) return []
         const result = await response.json()
-        if (result.success && result.data && result.data.entries && result.data.entries.length > 0) {
-          const entry = result.data.entries[0] // 取第一个匹配的记录
-          handleViewEntry(entry) // 复用现有的查看逻辑来填充表单
+        return result.success && result.data?.entries ? result.data.entries : []
+      }
+
+      // 先按批次精确查询，兼容批次 _id / 批次编号两种关联方式
+      let entries = await fetchEntries(
+        `/api/evaluations/entries?merchantNumber=${encodeURIComponent(merchantNumber)}&batchId=${encodeURIComponent(batchId)}`
+      )
+
+      // 未命中时按批次所属年度+学期兜底查询
+      if (entries.length === 0) {
+        const batchRes = await fetch(`/api/evaluations/batches/${encodeURIComponent(batchId)}`)
+        const batchJson = await batchRes.json()
+        if (batchJson.success && batchJson.data?.year) {
+          entries = await fetchEntries(
+            `/api/evaluations/entries?merchantNumber=${encodeURIComponent(merchantNumber)}&year=${batchJson.data.year}&semester=${batchJson.data.semester || 'spring'}`
+          )
         }
+      }
+
+      if (entries.length > 0) {
+        handleViewEntry(entries[0]) // 复用现有的查看逻辑来填充表单
       }
     } catch (error) {
       console.error('加载现有评价数据失败:', error)
@@ -354,13 +389,19 @@ export default function EvaluationEntryPage() {
     }
 
     try {
-      // 获取可用的批次列表，使用第一个作为默认批次
-      const batchResponse = await fetch('/api/evaluations/batches')
-      const batchData = await batchResponse.json()
-      
-      let defaultBatchId = 'default-batch-2024'
-      if (batchData && batchData.length > 0) {
-        defaultBatchId = batchData[0]._id || batchData[0].id
+      // 编辑已有录入时保持原批次；从批次详情进入时使用所选批次；否则取列表中第一个批次
+      let defaultBatchId = editingEntry?.batchId || selectedBatchId || ''
+      if (!defaultBatchId) {
+        const batchResponse = await fetch('/api/evaluations/batches')
+        const batchData = await batchResponse.json()
+        const batchList = Array.isArray(batchData) ? batchData : batchData?.data || []
+        if (batchList.length > 0) {
+          defaultBatchId = batchList[0]._id || batchList[0].id
+        }
+      }
+      if (!defaultBatchId) {
+        alert('请先创建评价批次后再录入评价数据')
+        return
       }
 
       // 获取当前用户信息作为录入人员

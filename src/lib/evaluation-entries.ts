@@ -327,6 +327,11 @@ export async function getEvaluationEntries(query: EvaluationEntryQuery = {}): Pr
   if (query.year !== undefined) {
     filter.year = query.year;
   }
+
+  if (query.semester) {
+    const raw = String(query.semester).trim().toLowerCase();
+    filter.semester = raw === 'autumn' || raw === 'fall' ? 'autumn' : 'spring';
+  }
   
   if (query.merchantNumber) {
     filter.merchantNumber = query.merchantNumber;

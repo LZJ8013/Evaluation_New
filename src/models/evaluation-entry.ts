@@ -266,6 +266,7 @@ export interface ReviewEvaluationEntryInput {
 export interface EvaluationEntryQuery {
   batchId?: string;
   year?: number;
+  semester?: 'spring' | 'autumn';
   merchantNumber?: string;
   status?: EvaluationEntry['status'];
   entryPerson?: string;

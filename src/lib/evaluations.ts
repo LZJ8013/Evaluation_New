@@ -2,6 +2,8 @@ import { Collection, MongoClient, Db, ObjectId } from 'mongodb';
 import { connectToDatabase } from './mongodb';
 import {
   EvaluationBatch,
+  EvaluationBatchStats,
+  EvaluationBatchWithStats,
   MainEvaluation,
   UpgradeDowngradeRecord,
   CreateMainEvaluationInput,
@@ -34,25 +36,50 @@ export async function getUpgradeDowngradeCollection(): Promise<Collection<Upgrad
 
 // ===== 评价批次管理 =====
 
+/** 规范化批次学期（兼容历史 fall / 中文写法） */
+export function normalizeBatchSemester(value?: unknown): 'spring' | 'autumn' {
+  const raw = String(value ?? '').trim().toLowerCase();
+  if (raw === 'autumn' || raw === 'fall' || raw === '秋' || raw === '秋季') return 'autumn';
+  return 'spring';
+}
+
+/** 学期中文标签 */
+export function batchSemesterLabel(value?: unknown): string {
+  return normalizeBatchSemester(value) === 'autumn' ? '秋季' : '春季';
+}
+
 // 创建评价批次
 export async function createEvaluationBatch(input: CreateEvaluationBatchInput): Promise<EvaluationBatch> {
   const collection = await getEvaluationBatchesCollection();
-  
+  const semester = normalizeBatchSemester(input.semester);
+  const normalizedInput: CreateEvaluationBatchInput = { ...input, semester };
+
+  // 同一考核年度 + 学期只允许存在一个评价批次
+  const periodExisting = await getEvaluationBatchByPeriod(normalizedInput.year, semester);
+  if (periodExisting) {
+    throw new Error(
+      `${normalizedInput.year} 年${batchSemesterLabel(semester)}学期评价批次已存在（${periodExisting.name}，批次编号 ${periodExisting.batchId}）`
+    );
+  }
+
   // 检查批次ID是否已存在
-  const existing = await collection.findOne({ batchId: input.batchId });
+  const existing = await collection.findOne({ batchId: normalizedInput.batchId });
   if (existing) {
-    throw new Error(`评价批次 ${input.batchId} 已存在`);
+    throw new Error(`评价批次 ${normalizedInput.batchId} 已存在`);
   }
   
-  const status = input.status || 'draft';
-  // 开始评价（active）时锁定该年度评分规则；未配置规则则不允许开始
+  const status = normalizedInput.status || 'draft';
+  // 开始评价（active）时锁定该年度+学期评分规则；未配置规则则不允许开始
   if (status === 'active') {
-    await lockScoringStandard(input.year, input.semester, { batchId: input.batchId, batchName: input.name });
+    await lockScoringStandard(normalizedInput.year, semester, {
+      batchId: normalizedInput.batchId,
+      batchName: normalizedInput.name
+    });
   }
 
   const now = new Date();
   const batch: EvaluationBatch = {
-    ...input,
+    ...normalizedInput,
     status,
     createdAt: now,
     updatedAt: now
@@ -62,16 +89,32 @@ export async function createEvaluationBatch(input: CreateEvaluationBatchInput): 
   return { ...batch, _id: result.insertedId };
 }
 
-// 获取所有评价批次
+// 获取所有评价批次（按最新年度优先，同年度秋季在前）
 export async function getEvaluationBatches(): Promise<EvaluationBatch[]> {
   const collection = await getEvaluationBatchesCollection();
-  return await collection.find({}).sort({ year: -1, semester: -1 }).toArray();
+  // 字符串排序中 autumn < spring，因此 semester 升序即可让秋季排在春季之前
+  return await collection.find({}).sort({ year: -1, semester: 1 }).toArray();
 }
 
-// 根据ID获取评价批次
+// 获取带统计摘要的所有评价批次
+export async function getEvaluationBatchesWithStats(): Promise<EvaluationBatchWithStats[]> {
+  const batches = await getEvaluationBatches();
+  return Promise.all(
+    batches.map(async (batch) => ({
+      ...batch,
+      stats: await getEvaluationBatchStats(batch),
+    }))
+  );
+}
+
+// 根据ID获取评价批次（兼容批次 _id 与批次编号 batchId）
 export async function getEvaluationBatchById(id: string): Promise<EvaluationBatch | null> {
   const collection = await getEvaluationBatchesCollection();
-  return await collection.findOne({ _id: new ObjectId(id) });
+  if (ObjectId.isValid(id)) {
+    const byObjectId = await collection.findOne({ _id: new ObjectId(id) });
+    if (byObjectId) return byObjectId;
+  }
+  return await collection.findOne({ batchId: id });
 }
 
 // 根据批次ID获取评价批次
@@ -80,18 +123,56 @@ export async function getEvaluationBatchByBatchId(batchId: string): Promise<Eval
   return await collection.findOne({ batchId });
 }
 
+// 根据考核年度 + 学期获取评价批次（同一周期唯一）
+export async function getEvaluationBatchByPeriod(
+  year: number,
+  semesterInput: 'spring' | 'autumn',
+  excludeId?: string
+): Promise<EvaluationBatch | null> {
+  const collection = await getEvaluationBatchesCollection();
+  const semester = normalizeBatchSemester(semesterInput);
+  const filter: Record<string, any> = { year, semester };
+  if (excludeId && ObjectId.isValid(excludeId)) {
+    filter._id = { $ne: new ObjectId(excludeId) };
+  }
+  const exact = await collection.findOne(filter);
+  if (exact) return exact;
+  // 兼容早期没有 semester 字段的春季批次
+  if (semester === 'spring') {
+    return await collection.findOne({
+      year,
+      semester: { $exists: false },
+      ...(filter._id ? { _id: filter._id } : {}),
+    } as any);
+  }
+  return null;
+}
+
 // 更新评价批次
 export async function updateEvaluationBatch(id: string, input: UpdateEvaluationBatchInput): Promise<void> {
   const collection = await getEvaluationBatchesCollection();
-  
-  const updateData = {
-    ...input,
-    updatedAt: new Date()
-  };
+  const existing = await getEvaluationBatchById(id);
+  if (!existing) {
+    throw new Error('评价批次不存在');
+  }
+
+  const { endDate, ...rest } = input;
+  const setData: Record<string, any> = { updatedAt: new Date() };
+  for (const [key, value] of Object.entries(rest)) {
+    if (value !== undefined) setData[key] = value;
+  }
+
+  const update: Record<string, any> = { $set: setData };
+  if (endDate === null) {
+    // 显式清空结束日期
+    update.$unset = { endDate: '' };
+  } else if (endDate !== undefined) {
+    setData.endDate = endDate;
+  }
   
   const result = await collection.updateOne(
-    { _id: new ObjectId(id) },
-    { $set: updateData }
+    { _id: existing._id },
+    update
   );
   
   if (result.matchedCount === 0) {
@@ -115,20 +196,154 @@ export async function deleteEvaluationBatch(id: string): Promise<void> {
   if (batch.status === 'completed' || batch.archivedAt) {
     throw new Error('该批次已结束归档，不可删除');
   }
+
   const { db } = await connectToDatabase();
-  const archiveCount = await db.collection('evaluation_archives').countDocuments({ batchId: batch.batchId });
+  const aliases = [batch.batchId, String(batch._id)].filter(Boolean) as string[];
+
+  const archiveCount = await db.collection('evaluation_archives').countDocuments({
+    $or: [{ batchId: { $in: aliases } }, { batchObjectId: { $in: aliases } }],
+  });
   if (archiveCount > 0) {
     throw new Error('该批次已有归档记录，不可删除');
   }
 
-  const hasMainEvaluations = await mainEvaluations.countDocuments({ batchId: batch.batchId });
-  const hasUpgradeDowngrade = await upgradeDowngrade.countDocuments({ batchId: batch.batchId });
-  
-  if (hasMainEvaluations > 0 || hasUpgradeDowngrade > 0) {
+  const [entryCount, scoreCount, specialCount, mainCount, upgradeCount] = await Promise.all([
+    db.collection('evaluation_entries').countDocuments({ batchId: { $in: aliases } }),
+    db.collection('evaluation_scores').countDocuments({
+      $or: [
+        { batchId: { $in: aliases } },
+        { year: batch.year, semester: normalizeBatchSemester(batch.semester) },
+      ],
+    }),
+    db.collection('evaluation_specialScore').countDocuments({ batchId: { $in: aliases } }),
+    mainEvaluations.countDocuments({ batchId: { $in: aliases } }),
+    upgradeDowngrade.countDocuments({ batchId: { $in: aliases } }),
+  ]);
+
+  if (entryCount > 0 || scoreCount > 0 || specialCount > 0 || mainCount > 0 || upgradeCount > 0) {
     throw new Error('该批次下还有评价数据，无法删除');
   }
   
-  await collection.deleteOne({ _id: new ObjectId(id) });
+  await collection.deleteOne({ _id: batch._id });
+}
+
+// 获取批次统计摘要（按该学期商户名册 + 评价录入 + 评分结果聚合）
+export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<EvaluationBatchStats> {
+  const { db } = await connectToDatabase();
+  const semester = normalizeBatchSemester(batch.semester);
+  const batchObjectId = batch._id ? String(batch._id) : undefined;
+  const aliases = [batch.batchId, batchObjectId].filter(Boolean) as string[];
+
+  const merchantYearsCol = db.collection('merchant_years');
+  const entriesCol = db.collection('evaluation_entries');
+  const scoresCol = db.collection('evaluation_scores');
+  const standardsCol = db.collection('scoring_standards');
+  const archivesCol = db.collection('evaluation_archives');
+
+  // 该学期商户名册总数（兼容早期无 semester 字段的春季快照）
+  let totalMerchants = await merchantYearsCol.countDocuments({ year: batch.year, semester });
+  if (totalMerchants === 0 && semester === 'spring') {
+    totalMerchants = await merchantYearsCol.countDocuments({
+      year: batch.year,
+      semester: { $exists: false },
+    } as any);
+  }
+
+  // 评价录入：兼容批次编号、批次 _id 以及仅带年度+学期的数据
+  const entries = await entriesCol
+    .find(
+      {
+        $or: [
+          { batchId: { $in: aliases } },
+          { year: batch.year, semester },
+        ],
+      },
+      { projection: { merchantNumber: 1, status: 1, totalScore: 1, grade: 1 } }
+    )
+    .toArray();
+
+  const evaluatedSet = new Set<string>();
+  const completedSet = new Set<string>();
+  for (const entry of entries) {
+    if (!entry.merchantNumber) continue;
+    evaluatedSet.add(entry.merchantNumber);
+    if (entry.status === 'completed' || typeof entry.totalScore === 'number') {
+      completedSet.add(entry.merchantNumber);
+    }
+  }
+
+  // 评分结果：优先精确匹配年度+学期，兼容无 semester 的旧数据
+  let scores = await scoresCol.find({ year: batch.year, semester }).toArray();
+  if (scores.length === 0 && semester === 'spring') {
+    scores = await scoresCol.find({ year: batch.year, semester: { $exists: false } } as any).toArray();
+  }
+  const scoreByMerchant = new Map<string, any>();
+  scores.forEach((score) => {
+    if (score.merchantNumber) scoreByMerchant.set(score.merchantNumber, score);
+  });
+
+  const gradeDistribution: Record<string, number> = {};
+  let scoreSum = 0;
+  let scoreCount = 0;
+  scoreByMerchant.forEach((score) => {
+    if (typeof score.totalScore === 'number') {
+      scoreSum += score.totalScore;
+      scoreCount++;
+    }
+    const grade = score.finalGrade || score.baseGrade;
+    if (grade) gradeDistribution[grade] = (gradeDistribution[grade] || 0) + 1;
+  });
+
+  let averageScore = scoreCount > 0 ? scoreSum / scoreCount : 0;
+  if (scoreCount === 0 && completedSet.size > 0) {
+    const completedScores = entries.filter(
+      (entry) => entry.merchantNumber && completedSet.has(entry.merchantNumber) && typeof entry.totalScore === 'number'
+    );
+    const sum = completedScores.reduce((acc, entry) => acc + (entry.totalScore || 0), 0);
+    averageScore = completedScores.length > 0 ? sum / completedScores.length : 0;
+    completedScores.forEach((entry) => {
+      if (entry.grade) gradeDistribution[entry.grade] = (gradeDistribution[entry.grade] || 0) + 1;
+    });
+  }
+
+  const evaluatedMerchants = evaluatedSet.size;
+  const completedMerchants = new Set<string>([...completedSet, ...scoreByMerchant.keys()]).size;
+  const draftMerchants = Math.max(evaluatedMerchants - completedMerchants, 0);
+  const unevaluatedMerchants = Math.max(totalMerchants - evaluatedMerchants, 0);
+  const completionRate = totalMerchants > 0 ? (evaluatedMerchants / totalMerchants) * 100 : 0;
+
+  // 该学期评分规则状态
+  let standard: any = await standardsCol.findOne({ year: batch.year, semester });
+  if (!standard && semester === 'spring') {
+    standard = await standardsCol.findOne({ year: batch.year, semester: { $exists: false } } as any);
+  }
+
+  const archiveCount =
+    batch.archiveCount !== undefined
+      ? batch.archiveCount
+      : await archivesCol.countDocuments({
+          $or: [
+            { batchId: { $in: aliases } },
+            { batchObjectId: { $in: aliases } },
+          ],
+        });
+
+  return {
+    totalMerchants,
+    evaluatedMerchants,
+    completedMerchants,
+    draftMerchants,
+    unevaluatedMerchants,
+    scoredMerchants: scoreByMerchant.size,
+    averageScore,
+    completionRate,
+    gradeDistribution,
+    ruleStatus: standard?.status === 'locked' ? 'locked' : 'draft',
+    ruleVersion: standard?.version,
+    ruleName: standard?.name,
+    archiveCount,
+    rosterReady: totalMerchants > 0,
+  };
 }
 
 // ===== 主评价数据管理 =====
@@ -313,7 +528,7 @@ export async function getBatchStatistics(batchId: string) {
   };
 }
 
-// 生成评价批次ID
+// 生成评价批次ID（按年度+学期稳定唯一，如 BATCH_2026_AUTUMN）
 export function generateBatchId(year: number, semester: 'spring' | 'autumn'): string {
-  return `${year}-${semester}`;
+  return `BATCH_${year}_${normalizeBatchSemester(semester) === 'autumn' ? 'AUTUMN' : 'SPRING'}`;
 }

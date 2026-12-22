@@ -1,319 +1,248 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
-import { PlusIcon, ArrowLeftIcon, CalendarIcon, BarChartIcon, FileTextIcon, CheckIcon, ClockIcon, DownloadIcon } from '@radix-ui/react-icons';
-import { Plus, Upload, Edit as EditIcon, Calculator as CalculatorIcon } from 'lucide-react';
-import { EvaluationBatch } from '@/models/evaluation';
-
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Label } from '@/components/ui/label';
+import { Plus, Upload, Edit as EditIcon, Calculator as CalculatorIcon, Archive } from 'lucide-react';
+import { EvaluationBatchWithStats, EvaluationBatchStats } from '@/models/evaluation';
 import AdminNav from '@/components/admin-nav';
-
-interface BatchStats {
-  totalMerchants: number;
-  evaluatedMerchants: number;
-  unevaluatedMerchants: number;
-  averageScore: number;
-  completionRate: number;
-}
 
 interface MerchantEvaluation {
   merchantNumber: string;
   merchantName: string;
   industry: string;
   score?: number;
+  grade?: string;
   evaluationDate?: string;
   status: 'completed' | 'draft' | 'pending';
-  entryId?: string; // 添加 entryId 字段用于关联
+  entryId?: string;
+}
+
+function normalizeSemester(value?: unknown): 'spring' | 'autumn' {
+  const raw = String(value ?? '').trim().toLowerCase();
+  return raw === 'autumn' || raw === 'fall' ? 'autumn' : 'spring';
+}
+
+function getSemesterText(semester?: unknown) {
+  return normalizeSemester(semester) === 'autumn' ? '秋季学期' : '春季学期';
+}
+
+function getBatchStatusText(batch: EvaluationBatchWithStats) {
+  if (batch.status === 'completed' || batch.archivedAt) return '已归档';
+  if (batch.status === 'active') return '进行中';
+  return '草稿';
+}
+
+function getBatchStatusColor(batch: EvaluationBatchWithStats) {
+  if (batch.status === 'completed' || batch.archivedAt) return 'bg-blue-100 text-blue-800';
+  if (batch.status === 'active') return 'bg-green-100 text-green-800';
+  return 'bg-gray-100 text-gray-800';
 }
 
 export default function AdminEvaluationsPage() {
-  const [batches, setBatches] = useState<EvaluationBatch[]>([]);
+  const [batches, setBatches] = useState<EvaluationBatchWithStats[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedBatch, setSelectedBatch] = useState<string | null>(null);
-  const [batchStats, setBatchStats] = useState<BatchStats | null>(null);
-  const [merchantEvaluations, setMerchantEvaluations] = useState<MerchantEvaluation[]>([]);
-  const [statsLoading, setStatsLoading] = useState(false);
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('batches');
-  const [batchStatsMap, setBatchStatsMap] = useState<Map<string, BatchStats>>(new Map());
-  const router = useRouter();
 
-  useEffect(() => {
-    fetchBatches();
-  }, []);
+  const [filterYear, setFilterYear] = useState('all');
+  const [filterSemester, setFilterSemester] = useState('all');
+  const [filterStatus, setFilterStatus] = useState('all');
 
-  useEffect(() => {
-    if (selectedBatch) {
-      fetchBatchStats(selectedBatch);
-      fetchMerchantEvaluations(selectedBatch);
-    }
-  }, [selectedBatch]);
+  const [detailMerchants, setDetailMerchants] = useState<MerchantEvaluation[]>([]);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailNotice, setDetailNotice] = useState<string | null>(null);
 
-  async function fetchBatches() {
+  const fetchBatches = useCallback(async () => {
     try {
       setLoading(true);
       const response = await fetch('/api/evaluations/batches');
-      
       if (!response.ok) {
         throw new Error('获取评价批次失败');
       }
-      
       const data = await response.json();
-      const batchList = data.data || data || [];
+      const batchList: EvaluationBatchWithStats[] = Array.isArray(data) ? data : data.data || [];
       setBatches(batchList);
-      
-      // 为每个批次获取统计数据
-      const statsMap = new Map<string, BatchStats>();
-      for (const batch of batchList) {
-        if (batch._id) {
-          const stats = await fetchBatchStatsData(batch._id.toString());
-          if (stats) {
-            statsMap.set(batch._id.toString(), stats);
-          }
-        }
-      }
-      setBatchStatsMap(statsMap);
-    } catch (error) {
-      console.error('获取评价批次失败:', error);
-      setError(error instanceof Error ? error.message : '获取评价批次失败');
+    } catch (err) {
+      console.error('获取评价批次失败:', err);
+      setError(err instanceof Error ? err.message : '获取评价批次失败');
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  async function fetchBatchStatsData(batchId: string): Promise<BatchStats | null> {
-    try {
-      // 获取所有商户数量
-      const merchantsResponse = await fetch('/api/merchants');
-      const allMerchants = await merchantsResponse.json();
-      
-      // 获取该批次的评价录入数据
-      const entriesResponse = await fetch(`/api/evaluations/entries?batchId=${batchId}`);
-      const entriesResult = await entriesResponse.json();
-      const entries = entriesResult.data?.entries || [];
-      
-      // 统计已评价的商户（根据商户编号去重）- 录入过的都算已评价
-      const evaluatedMerchantNumbers = new Set(entries.map((entry: any) => entry.merchantNumber));
-      const evaluatedCount = evaluatedMerchantNumbers.size;
-      const totalCount = allMerchants.data?.length || 0;
-      const unevaluatedCount = totalCount - evaluatedCount;
-      
-      // 计算平均分（基于已完成的评价）
-      const completedEntries = entries.filter((entry: any) => entry.status === 'completed');
-      const averageScore = completedEntries.length > 0 
-        ? completedEntries.reduce((sum: number, entry: any) => sum + (entry.finalScore || 0), 0) / completedEntries.length
-        : 0;
-      
-      const completionRate = totalCount > 0 ? (evaluatedCount / totalCount) * 100 : 0;
-      
-      return {
-        totalMerchants: totalCount,
-        evaluatedMerchants: evaluatedCount,
-        unevaluatedMerchants: unevaluatedCount,
-        averageScore,
-        completionRate
-      };
-    } catch (error) {
-      console.error('获取批次统计失败:', error);
-      return null;
-    }
-  }
+  useEffect(() => {
+    fetchBatches();
+  }, [fetchBatches]);
 
-  async function fetchBatchStats(batchId: string) {
-    try {
-      setStatsLoading(true);
-      
-      // 获取所有商户数量
-      const merchantsResponse = await fetch('/api/merchants');
-      const allMerchants = await merchantsResponse.json();
-      
-      // 获取该批次的评价录入数据
-      const entriesResponse = await fetch(`/api/evaluations/entries?batchId=${batchId}`);
-      const entriesResult = await entriesResponse.json();
-      const entries = entriesResult.data?.entries || [];
-      
-      // 统计已评价的商户（根据商户编号去重）- 录入过的都算已评价
-      const evaluatedMerchantNumbers = new Set(entries.map((entry: any) => entry.merchantNumber));
-      const evaluatedCount = evaluatedMerchantNumbers.size;
-      const totalCount = allMerchants.data?.length || 0;
-      const unevaluatedCount = totalCount - evaluatedCount;
-      
-      // 计算平均分（基于已完成的评价）
-      const completedEntries = entries.filter((entry: any) => entry.status === 'completed');
-      const averageScore = completedEntries.length > 0 
-        ? completedEntries.reduce((sum: number, entry: any) => sum + (entry.finalScore || 0), 0) / completedEntries.length
-        : 0;
-      
-      const completionRate = totalCount > 0 ? (evaluatedCount / totalCount) * 100 : 0;
-      
-      const stats: BatchStats = {
-        totalMerchants: totalCount,
-        evaluatedMerchants: evaluatedCount,
-        unevaluatedMerchants: unevaluatedCount,
-        averageScore,
-        completionRate
-      };
-      
-      setBatchStats(stats);
-    } catch (error) {
-      console.error('获取批次统计失败:', error);
-    } finally {
-      setStatsLoading(false);
-    }
-  }
+  const selectedBatch = useMemo(
+    () => batches.find((batch) => String(batch._id) === selectedBatchId) || null,
+    [batches, selectedBatchId]
+  );
 
-  async function fetchMerchantEvaluations(batchId: string) {
+  const loadBatchDetail = useCallback(async (batch: EvaluationBatchWithStats) => {
     try {
-      // 获取所有商户
-      const merchantsResponse = await fetch('/api/merchants');
-      const allMerchants = await merchantsResponse.json();
-      
-      // 获取该批次的评价录入数据
-      const entriesResponse = await fetch(`/api/evaluations/entries?batchId=${batchId}`);
-      const entriesResult = await entriesResponse.json();
-      const entries = entriesResult.data?.entries || [];
-      
-      console.log('=== 评价管理页面 - 数据关联调试信息 ===');
-      console.log('批次ID:', batchId);
-      console.log('评价条目API响应:', entriesResult);
-      console.log('评价条目数组:', entries);
-      console.log('评价条目数量:', entries.length);
-      
-      // 创建已评价商户的映射（以商户编号为键）- 录入过的都算已评价
-      const evaluatedMap = new Map();
-      entries.forEach((entry: any, index: number) => {
-        console.log(`评价条目 ${index + 1}:`, {
+      setDetailLoading(true);
+      setDetailNotice(null);
+      const [merchantsRes, entriesRes] = await Promise.all([
+        fetch(`/api/merchants?year=${batch.year}&semester=${normalizeSemester(batch.semester)}`),
+        fetch(`/api/evaluations/entries?year=${batch.year}&semester=${normalizeSemester(batch.semester)}&limit=1000`),
+      ]);
+      const merchantsJson = await merchantsRes.json();
+      const entriesJson = await entriesRes.json();
+
+      const merchants = merchantsJson.data || [];
+      const entries = entriesJson.data?.entries || [];
+
+      const entryMap = new Map<string, any>();
+      entries.forEach((entry: any) => {
+        const isCompleted = entry.status === 'completed' || typeof entry.totalScore === 'number';
+        entryMap.set(entry.merchantNumber, {
+          score: typeof entry.totalScore === 'number' ? entry.totalScore : undefined,
+          grade: entry.grade,
+          evaluationDate: entry.entryInfo?.entryDate
+            ? new Date(entry.entryInfo.entryDate).toLocaleDateString()
+            : '',
+          status: isCompleted ? 'completed' : 'draft',
           entryId: entry.entryId,
-          merchantNumber: entry.merchantNumber,
-          status: entry.status,
-          finalScore: entry.finalScore
-        });
-        
-        evaluatedMap.set(entry.merchantNumber, {
-          score: entry.finalScore,
-          evaluationDate: entry.entryInfo?.entryDate ? new Date(entry.entryInfo.entryDate).toLocaleDateString() : '',
-          // 简化状态：有最终得分为完成，否则为草稿
-          status: entry.finalScore !== undefined && entry.finalScore !== null ? 'completed' : 'draft',
-          entryId: entry.entryId // 添加 entryId 用于关联
         });
       });
-      
-      console.log('evaluatedMap 映射结果:', Array.from(evaluatedMap.entries()));
-      
-      // 构建商户评价列表（包含所有商户）
-      const merchantEvaluations: MerchantEvaluation[] = (allMerchants.data || [])
-        .map((merchant: any) => {
-          const evaluation = evaluatedMap.get(merchant.merchantNumber);
-          if (evaluation) {
-            // 有评价数据的商户
-            return {
-              merchantNumber: merchant.merchantNumber,
-              merchantName: merchant.name,
-              industry: merchant.primaryCategory,
-              score: evaluation.score,
-              evaluationDate: evaluation.evaluationDate,
-              status: evaluation.status,
-              entryId: evaluation.entryId
-            };
-          } else {
-            // 未评价的商户
-            return {
-              merchantNumber: merchant.merchantNumber,
-              merchantName: merchant.name,
-              industry: merchant.primaryCategory,
-              score: undefined,
-              evaluationDate: '',
-              status: 'pending' as const,
-              entryId: undefined
-            };
-          }
-        }) as MerchantEvaluation[];
-      
-      setMerchantEvaluations(merchantEvaluations);
-    } catch (error) {
-      console.error('获取商户评价列表失败:', error);
-    }
-  }
 
-  async function generateReport(batchId: string, format: 'pdf' | 'csv') {
+      const list: MerchantEvaluation[] = merchants.map((merchant: any) => {
+        const evaluation = entryMap.get(merchant.merchantNumber);
+        if (evaluation) {
+          return {
+            merchantNumber: merchant.merchantNumber,
+            merchantName: merchant.name || merchant.shortName || '',
+            industry: merchant.primaryCategory || merchant.secondaryCategory || '',
+            score: evaluation.score,
+            grade: evaluation.grade,
+            evaluationDate: evaluation.evaluationDate,
+            status: evaluation.status,
+            entryId: evaluation.entryId,
+          };
+        }
+        return {
+          merchantNumber: merchant.merchantNumber,
+          merchantName: merchant.name || merchant.shortName || '',
+          industry: merchant.primaryCategory || merchant.secondaryCategory || '',
+          status: 'pending',
+        };
+      });
+
+      setDetailMerchants(list);
+      if (merchants.length === 0) {
+        setDetailNotice(
+          `${batch.year} 年${getSemesterText(batch.semester)}商户名册为空，请先在商户管理中导入或维护该学期名册。`
+        );
+      }
+    } catch (err) {
+      console.error('获取批次详情失败:', err);
+      setDetailNotice('获取批次详情失败，请稍后重试');
+      setDetailMerchants([]);
+    } finally {
+      setDetailLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'details' && selectedBatch) {
+      loadBatchDetail(selectedBatch);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, selectedBatchId, selectedBatch?.year, selectedBatch?.semester]);
+
+  const openBatchDetail = (batch: EvaluationBatchWithStats) => {
+    setSelectedBatchId(String(batch._id));
+    setActiveTab('details');
+  };
+
+  const updateBatchStatus = async (batch: EvaluationBatchWithStats, status: 'active' | 'completed') => {
+    const confirmMessage =
+      status === 'active'
+        ? `开始评价后将锁定 ${batch.year} 年${getSemesterText(batch.semester)}评分规则，锁定后不可再修改。确定开始评价吗？`
+        : '结束评价后将归档该批次全部商户的评价数据、评分结果与评分规则快照，归档后不可再修改。确定结束并归档吗？';
+    if (!confirm(confirmMessage)) return;
+
     try {
-      // 模拟生成报告
-      alert(`正在生成${format.toUpperCase()}格式的评价报告...`);
-      
-      // 这里可以调用实际的报告生成API
-      // const response = await fetch(`/api/evaluations/batches/${batchId}/report?format=${format}`);
-      // if (response.ok) {
-      //   const blob = await response.blob();
-      //   const url = window.URL.createObjectURL(blob);
-      //   const a = document.createElement('a');
-      //   a.href = url;
-      //   a.download = `evaluation-report-${batchId}.${format}`;
-      //   a.click();
-      // }
-    } catch (error) {
-      console.error('生成报告失败:', error);
-      alert('生成报告失败');
+      setActionLoadingId(String(batch._id));
+      const response = await fetch(`/api/evaluations/batches/${batch._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || '操作失败');
+      }
+      if (result.message) {
+        alert(result.message);
+      }
+      await fetchBatches();
+      if (selectedBatchId === String(batch._id)) {
+        await loadBatchDetail({ ...batch, ...(result.data || {}), status });
+      }
+    } catch (err) {
+      console.error('更新批次状态失败:', err);
+      alert(err instanceof Error ? err.message : '操作失败');
+    } finally {
+      setActionLoadingId(null);
     }
-  }
+  };
 
-  async function deleteBatch(id: string, name: string) {
-    if (!confirm(`确定要删除评价批次 "${name}" 吗？此操作不可恢复。`)) {
+  const deleteBatch = async (batch: EvaluationBatchWithStats) => {
+    if (!confirm(`确定要删除草稿批次 "${batch.name}" 吗？仅未产生评价数据的草稿批次可以删除，此操作不可恢复。`)) {
       return;
     }
-
     try {
-      const response = await fetch(`/api/evaluations/batches/${id}`, {
+      setActionLoadingId(String(batch._id));
+      const response = await fetch(`/api/evaluations/batches/${batch._id}`, {
         method: 'DELETE',
       });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || '删除失败');
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || '删除失败');
       }
-
-      // 刷新列表
-      fetchBatches();
-      if (selectedBatch === id) {
-        setSelectedBatch(null);
-        setBatchStats(null);
-        setMerchantEvaluations([]);
+      if (selectedBatchId === String(batch._id)) {
+        setSelectedBatchId(null);
+        setActiveTab('batches');
       }
-    } catch (error) {
-      console.error('删除评价批次失败:', error);
-      alert(error instanceof Error ? error.message : '删除失败');
+      await fetchBatches();
+    } catch (err) {
+      console.error('删除评价批次失败:', err);
+      alert(err instanceof Error ? err.message : '删除失败');
+    } finally {
+      setActionLoadingId(null);
     }
-  }
-
-  // 状态标签颜色
-  const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = {
-      active: 'bg-green-100 text-green-800',
-      completed: 'bg-blue-100 text-blue-800',
-      draft: 'bg-gray-100 text-gray-800'
-    };
-    return colors[status] || 'bg-gray-100 text-gray-800';
   };
 
-  // 状态文本
-  const getStatusText = (status: string) => {
-    const text: Record<string, string> = {
-      active: '进行中',
-      completed: '已完成',
-      draft: '草稿'
-    };
-    return text[status] || '未知状态';
-  };
+  const years = useMemo(
+    () => Array.from(new Set(batches.map((batch) => batch.year))).sort((a, b) => b - a),
+    [batches]
+  );
 
-  // 学期文本
-  const getSemesterText = (semester: string) => {
-    return semester === 'spring' ? '春季学期' : '秋季学期';
-  };
+  const filteredBatches = useMemo(() => {
+    return batches.filter((batch) => {
+      if (filterYear !== 'all' && String(batch.year) !== filterYear) return false;
+      if (filterSemester !== 'all' && normalizeSemester(batch.semester) !== filterSemester) return false;
+      if (filterStatus !== 'all') {
+        if (filterStatus === 'archived') {
+          if (!(batch.status === 'completed' || batch.archivedAt)) return false;
+        } else if (batch.status !== filterStatus) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [batches, filterYear, filterSemester, filterStatus]);
 
   if (loading) {
     return (
@@ -342,27 +271,23 @@ export default function AdminEvaluationsPage() {
     );
   }
 
-  // 过滤已评价和未评价商户
-  const evaluatedMerchants = merchantEvaluations.filter(merchant => 
-    merchant.status === 'completed' || merchant.status === 'draft'
-  )
-  const unevaluatedMerchants = merchantEvaluations.filter(merchant => 
-    merchant.status === 'pending'
-  )
-  const totalMerchants = evaluatedMerchants.length + unevaluatedMerchants.length
+  const evaluatedMerchants = detailMerchants.filter(
+    (merchant) => merchant.status === 'completed' || merchant.status === 'draft'
+  );
+  const unevaluatedMerchants = detailMerchants.filter((merchant) => merchant.status === 'pending');
 
   return (
     <>
       <AdminNav />
       <div className="container mx-auto py-8">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">评价批次管理</h1>
             <p className="text-muted-foreground">
-              管理评价批次，查看评价进度和生成报告
+              按考核年度与学期（春季/秋季）管理评价批次、规则锁定、评价进度与结束归档
             </p>
           </div>
-          <div className="flex space-x-2">
+          <div className="flex flex-wrap gap-2">
             <Link href="/admin/evaluations/import">
               <Button variant="outline">
                 <Upload className="mr-2 h-4 w-4" />
@@ -370,9 +295,15 @@ export default function AdminEvaluationsPage() {
               </Button>
             </Link>
             <Link href="/admin/evaluations/entry">
-              <Button>
+              <Button variant="outline">
                 <Plus className="mr-2 h-4 w-4" />
                 新建评价
+              </Button>
+            </Link>
+            <Link href="/admin/evaluations/new">
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                新建批次
               </Button>
             </Link>
           </div>
@@ -381,303 +312,510 @@ export default function AdminEvaluationsPage() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="batches">批次列表</TabsTrigger>
-            <TabsTrigger value="details" disabled={!selectedBatch}>批次详情</TabsTrigger>
+            <TabsTrigger value="details" disabled={!selectedBatchId}>批次详情</TabsTrigger>
           </TabsList>
-          
+
           <TabsContent value="batches" className="space-y-6">
             {batches.length === 0 ? (
               <Card>
                 <CardContent className="flex flex-col items-center justify-center py-12">
-                  <CalendarIcon className="h-12 w-12 text-gray-400 mb-4" />
                   <h3 className="text-lg font-medium text-gray-900 mb-2">暂无评价批次</h3>
-                  <p className="text-gray-500 mb-4">开始创建第一个评价批次</p>
-                  <Link href="/admin/evaluations/batches/new">
+                  <p className="text-gray-500 mb-4">按学期创建第一个评价批次（如 2026 年秋季学期）</p>
+                  <Link href="/admin/evaluations/new">
                     <Button>
-                      <PlusIcon className="mr-2 h-4 w-4" />
+                      <Plus className="mr-2 h-4 w-4" />
                       新建批次
                     </Button>
                   </Link>
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {batches.map((batch) => (
-                  <Card 
-                    key={batch._id?.toString()} 
-                    className={`hover:shadow-lg transition-shadow cursor-pointer ${
-                      selectedBatch === batch._id?.toString() ? 'ring-2 ring-blue-500' : ''
-                    }`}
-                    onClick={() => window.location.href = `/admin/reports?batchId=${batch._id}`}
-                  >
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="text-lg">{batch.name}</CardTitle>
-                        <Badge className={getStatusColor(batch.status)}>
-                          {getStatusText(batch.status)}
-                        </Badge>
-                      </div>
-                      <CardDescription>
-                        {batch.year}年 {getSemesterText(batch.semester)}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-2 text-sm text-gray-600">
-                        <div className="flex items-center">
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          开始时间: {new Date(batch.startDate).toLocaleDateString()}
-                        </div>
-                        {batch.endDate && (
-                          <div className="flex items-center">
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            结束时间: {new Date(batch.endDate).toLocaleDateString()}
-                          </div>
-                        )}
-                        {batch.description && (
-                          <div className="mt-2">
-                            <p className="text-gray-700">{batch.description}</p>
-                          </div>
-                        )}
-                      </div>
-                    </CardContent>
-                    <CardFooter className="flex justify-between">
-                      <div className="flex space-x-2">
-                        <Button 
-                          variant="outline" 
-                          size="default" 
-                          className="px-4 py-2 min-w-[100px] text-sm font-medium"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            // 切换到详情标签页并滚动到已评价商户列表
-                             setSelectedBatch(batch._id?.toString() || null);
-                             setActiveTab('details');
-                             setTimeout(() => {
-                               const element = document.querySelector('[data-section="evaluated"]');
-                               element?.scrollIntoView({ behavior: 'smooth' });
-                             }, 200);
-                          }}
-                        >
-                          <CheckIcon className="mr-1 h-3 w-3" />
-                          已评价 ({batchStatsMap.get(batch._id?.toString() || '')?.evaluatedMerchants || '..'})
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="default" 
-                          className="px-4 py-2 min-w-[100px] text-sm font-medium"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            // 切换到详情标签页并滚动到未评价商户列表
-                             setSelectedBatch(batch._id?.toString() || null);
-                             setActiveTab('details');
-                             setTimeout(() => {
-                               const element = document.querySelector('[data-section="unevaluated"]');
-                               element?.scrollIntoView({ behavior: 'smooth' });
-                             }, 200);
-                          }}
-                        >
-                          <ClockIcon className="mr-1 h-3 w-3" />
-                          未评价 ({batchStatsMap.get(batch._id?.toString() || '')?.unevaluatedMerchants || '..'})
-                        </Button>
-                      </div>
-                      <div className="flex space-x-2">
-                        <Link href={`/admin/evaluations/batches/${batch._id}/edit`}>
-                          <Button variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>
-                            编辑
-                          </Button>
-                        </Link>
-                      </div>
-                    </CardFooter>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-          
-          <TabsContent value="details" className="space-y-6">
-            {selectedBatch && (
               <>
-                {/* 批次统计概览 */}
                 <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center">
-                      <BarChartIcon className="mr-2 h-5 w-5" />
-                      批次统计概览
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {statsLoading ? (
-                      <div className="flex items-center justify-center py-8">
-                        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
-                        <p className="ml-4">加载统计数据...</p>
+                  <CardContent className="pt-6">
+                    <div className="flex flex-wrap items-end gap-4">
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-500">考核年度</Label>
+                        <Select value={filterYear} onValueChange={setFilterYear}>
+                          <SelectTrigger className="w-32">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="bg-white border border-gray-200 shadow-lg">
+                            <SelectItem value="all">全部年度</SelectItem>
+                            {years.map((year) => (
+                              <SelectItem key={year} value={String(year)}>
+                                {year} 年
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
-                    ) : batchStats ? (
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-blue-600">{batchStats.totalMerchants}</div>
-                          <div className="text-sm text-gray-500">总商户数</div>
-                        </div>
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-green-600">{batchStats.evaluatedMerchants}</div>
-                          <div className="text-sm text-gray-500">已评价</div>
-                        </div>
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-orange-600">{batchStats.unevaluatedMerchants}</div>
-                          <div className="text-sm text-gray-500">未评价</div>
-                        </div>
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-purple-600">{batchStats.averageScore.toFixed(1)}</div>
-                          <div className="text-sm text-gray-500">平均分</div>
-                        </div>
-                        <div className="col-span-2 md:col-span-4 mt-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm font-medium">完成进度</span>
-                            <span className="text-sm text-gray-500">
-                              {batchStats.totalMerchants > 0 ? Math.round((batchStats.evaluatedMerchants / batchStats.totalMerchants) * 100) : 0}%
-                            </span>
-                          </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div 
-                              className="bg-blue-600 h-2 rounded-full transition-all duration-300" 
-                              style={{ 
-                                width: `${batchStats.totalMerchants > 0 ? (batchStats.evaluatedMerchants / batchStats.totalMerchants) * 100 : 0}%` 
-                              }}
-                            ></div>
-                          </div>
-                        </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-500">学期</Label>
+                        <Select value={filterSemester} onValueChange={setFilterSemester}>
+                          <SelectTrigger className="w-36">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="bg-white border border-gray-200 shadow-lg">
+                            <SelectItem value="all">全部学期</SelectItem>
+                            <SelectItem value="spring">春季学期</SelectItem>
+                            <SelectItem value="autumn">秋季学期</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
-                    ) : null}
-                  </CardContent>
-                </Card>
-
-                {/* 报告生成 */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center">
-                      <FileTextIcon className="mr-2 h-5 w-5" />
-                      评价报告
-                    </CardTitle>
-                    <CardDescription>
-                      生成本批次的详细评价报告
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex space-x-4">
-                      <Button 
-                        onClick={() => generateReport(selectedBatch, 'pdf')}
-                        className="flex items-center"
-                      >
-                        <DownloadIcon className="mr-2 h-4 w-4" />
-                        生成PDF报告
-                      </Button>
-                      <Button 
-                        variant="outline"
-                        onClick={() => generateReport(selectedBatch, 'csv')}
-                        className="flex items-center"
-                      >
-                        <DownloadIcon className="mr-2 h-4 w-4" />
-                        生成CSV报告
-                      </Button>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-500">状态</Label>
+                        <Select value={filterStatus} onValueChange={setFilterStatus}>
+                          <SelectTrigger className="w-36">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="bg-white border border-gray-200 shadow-lg">
+                            <SelectItem value="all">全部状态</SelectItem>
+                            <SelectItem value="draft">草稿</SelectItem>
+                            <SelectItem value="active">进行中</SelectItem>
+                            <SelectItem value="archived">已归档</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="ml-auto text-sm text-gray-500">
+                        共 {filteredBatches.length} 个批次
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
 
-                {/* 已评价商户列表 */}
-                <Card data-section="evaluated">
-                  <CardHeader>
-                    <CardTitle className="flex items-center">
-                      <CheckIcon className="mr-2 h-5 w-5 text-green-600" />
-                      已评价商户 ({evaluatedMerchants.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {evaluatedMerchants.length === 0 ? (
-                      <p className="text-gray-500 text-center py-4">暂无已评价商户</p>
-                    ) : (
-                      <div className="space-y-3">
-                        {evaluatedMerchants.map((merchant) => (
-                          <div key={merchant.merchantNumber} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                            <div className="flex-1">
-                              <div className="font-medium">
-                                <span className="text-blue-600 font-mono text-sm mr-2">{merchant.merchantNumber}</span>
-                                {merchant.merchantName}
+                {filteredBatches.length === 0 ? (
+                  <Card>
+                    <CardContent className="py-10 text-center text-gray-500">
+                      当前筛选条件下没有批次
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {filteredBatches.map((batch) => {
+                      const stats = batch.stats;
+                      const archived = batch.status === 'completed' || !!batch.archivedAt;
+                      const busy = actionLoadingId === String(batch._id);
+                      return (
+                        <Card
+                          key={batch._id?.toString()}
+                          className={`hover:shadow-lg transition-shadow cursor-pointer ${
+                            selectedBatchId === String(batch._id) ? 'ring-2 ring-blue-500' : ''
+                          }`}
+                          onClick={() => openBatchDetail(batch)}
+                        >
+                          <CardHeader>
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <CardTitle className="text-lg">{batch.name}</CardTitle>
+                                <CardDescription>
+                                  {batch.year} 年 {getSemesterText(batch.semester)}
+                                </CardDescription>
+                                <div className="text-xs text-gray-400 font-mono mt-1">{batch.batchId}</div>
                               </div>
-                              <div className="text-sm text-gray-500">{merchant.industry}</div>
+                              <div className="flex flex-col items-end gap-1">
+                                <Badge className={getBatchStatusColor(batch)}>
+                                  {getBatchStatusText(batch)}
+                                </Badge>
+                                <Badge
+                                  variant="outline"
+                                  className={
+                                    stats?.ruleStatus === 'locked'
+                                      ? 'border-indigo-200 text-indigo-700'
+                                      : 'border-amber-200 text-amber-700'
+                                  }
+                                >
+                                  {stats?.ruleStatus === 'locked' ? '规则已锁定' : '规则未锁定'}
+                                </Badge>
+                              </div>
                             </div>
-                            <div className="flex items-center space-x-4">
-                              <div className="text-right">
-                                {merchant.status === 'completed' ? (
-                                  <>
-                                    <div className="font-bold text-green-600">{merchant.score?.toFixed(1)}分</div>
-                                    <div className="text-xs text-gray-500">{merchant.evaluationDate}</div>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Badge variant="secondary" className="bg-gray-100 text-gray-800">草稿</Badge>
-                                    <div className="text-xs text-gray-500">{merchant.evaluationDate}</div>
-                                  </>
-                                )}
+                          </CardHeader>
+                          <CardContent>
+                            <div className="grid grid-cols-4 gap-2 text-center mb-3">
+                              <div>
+                                <div className="text-lg font-bold text-gray-800">{stats?.totalMerchants ?? '-'}</div>
+                                <div className="text-xs text-gray-500">名册</div>
                               </div>
+                              <div>
+                                <div className="text-lg font-bold text-green-600">{stats?.evaluatedMerchants ?? '-'}</div>
+                                <div className="text-xs text-gray-500">已评价</div>
+                              </div>
+                              <div>
+                                <div className="text-lg font-bold text-orange-600">{stats?.unevaluatedMerchants ?? '-'}</div>
+                                <div className="text-xs text-gray-500">未评价</div>
+                              </div>
+                              <div>
+                                <div className="text-lg font-bold text-purple-600">
+                                  {stats && stats.averageScore > 0 ? stats.averageScore.toFixed(1) : '-'}
+                                </div>
+                                <div className="text-xs text-gray-500">平均分</div>
+                              </div>
+                            </div>
+                            <div className="w-full bg-gray-200 rounded-full h-2 mb-3">
+                              <div
+                                className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                                style={{ width: `${Math.min(stats?.completionRate || 0, 100)}%` }}
+                              ></div>
+                            </div>
+                            <div className="space-y-1 text-sm text-gray-600">
+                              <div>
+                                开始：{batch.startDate ? new Date(batch.startDate).toLocaleDateString() : '-'}
+                                {batch.endDate ? ` · 结束：${new Date(batch.endDate).toLocaleDateString()}` : ''}
+                              </div>
+                              {batch.evaluator && <div>评价员：{batch.evaluator}</div>}
+                              {archived && (
+                                <div className="text-blue-700">
+                                  已归档 {stats?.archiveCount ?? batch.archiveCount ?? 0} 家商户
+                                </div>
+                              )}
+                              {stats && !stats.rosterReady && (
+                                <div className="text-amber-700">该学期商户名册尚未导入</div>
+                              )}
+                              {batch.description && (
+                                <div className="text-gray-500 line-clamp-2">{batch.description}</div>
+                              )}
+                            </div>
+                          </CardContent>
+                          <CardFooter className="flex flex-wrap justify-between gap-2">
+                            <div className="flex gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openBatchDetail(batch);
+                                }}
+                              >
+                                查看详情
+                              </Button>
+                              <Link href={`/admin/evaluations/batches/${batch._id}/edit`} onClick={(e) => e.stopPropagation()}>
+                                <Button variant="outline" size="sm">
+                                  编辑
+                                </Button>
+                              </Link>
+                            </div>
+                            <div className="flex gap-2">
+                              {batch.status === 'draft' && (
+                                <Button
+                                  size="sm"
+                                  disabled={busy}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateBatchStatus(batch, 'active');
+                                  }}
+                                >
+                                  开始评价
+                                </Button>
+                              )}
+                              {batch.status === 'active' && !batch.archivedAt && (
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  disabled={busy}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateBatchStatus(batch, 'completed');
+                                  }}
+                                >
+                                  结束并归档
+                                </Button>
+                              )}
+                              {archived && (
+                                <Link href="/admin/evaluations/archives" onClick={(e) => e.stopPropagation()}>
+                                  <Button variant="outline" size="sm">
+                                    <Archive className="mr-1 h-3 w-3" />
+                                    查看归档
+                                  </Button>
+                                </Link>
+                              )}
+                              {batch.status === 'draft' && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="text-red-600"
+                                  disabled={busy}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    deleteBatch(batch);
+                                  }}
+                                >
+                                  删除
+                                </Button>
+                              )}
+                            </div>
+                          </CardFooter>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </TabsContent>
 
-                              <div className="flex space-x-2">
-                                <Link href={`/admin/evaluations/entry?merchant=${merchant.merchantNumber}&batch=${selectedBatch}&mode=edit`}>
-                                  <Button size="sm" variant="outline" className="flex items-center">
-                                    <EditIcon className="mr-1 h-3 w-3" />
-                                    编辑
-                                  </Button>
-                                </Link>
-                                <Link href={`/admin/evaluations/score-calculation?merchant=${merchant.merchantNumber}&batch=${selectedBatch}`}>
-                                  <Button size="sm" variant="default" className="flex items-center">
-                                    <CalculatorIcon className="mr-1 h-3 w-3" />
-                                    评价计算
-                                  </Button>
-                                </Link>
+          <TabsContent value="details" className="space-y-6">
+            {!selectedBatch ? (
+              <Card>
+                <CardContent className="py-10 text-center text-gray-500">
+                  请先在批次列表中选择一个批次
+                </CardContent>
+              </Card>
+            ) : (
+              <>
+                {(() => {
+                  const stats: EvaluationBatchStats | undefined = selectedBatch.stats;
+                  const archived = selectedBatch.status === 'completed' || !!selectedBatch.archivedAt;
+                  const busy = actionLoadingId === String(selectedBatch._id);
+                  return (
+                    <Card>
+                      <CardHeader>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <CardTitle className="flex items-center gap-2">
+                              {selectedBatch.name}
+                              <Badge className={getBatchStatusColor(selectedBatch)}>
+                                {getBatchStatusText(selectedBatch)}
+                              </Badge>
+                              <Badge
+                                variant="outline"
+                                className={
+                                  stats?.ruleStatus === 'locked'
+                                    ? 'border-indigo-200 text-indigo-700'
+                                    : 'border-amber-200 text-amber-700'
+                                }
+                              >
+                                {stats?.ruleStatus === 'locked' ? '规则已锁定' : '规则未锁定'}
+                              </Badge>
+                            </CardTitle>
+                            <CardDescription>
+                              {selectedBatch.year} 年 {getSemesterText(selectedBatch.semester)} · 批次编号 {selectedBatch.batchId}
+                            </CardDescription>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <Link href={`/admin/evaluations/batches/${selectedBatch._id}/edit`}>
+                              <Button variant="outline" size="sm">
+                                编辑批次
+                              </Button>
+                            </Link>
+                            {selectedBatch.status === 'draft' && (
+                              <Button
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => updateBatchStatus(selectedBatch, 'active')}
+                              >
+                                开始评价
+                              </Button>
+                            )}
+                            {selectedBatch.status === 'active' && !selectedBatch.archivedAt && (
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                disabled={busy}
+                                onClick={() => updateBatchStatus(selectedBatch, 'completed')}
+                              >
+                                结束并归档
+                              </Button>
+                            )}
+                            {archived && (
+                              <Link href="/admin/evaluations/archives">
+                                <Button variant="outline" size="sm">
+                                  <Archive className="mr-1 h-3 w-3" />
+                                  查看归档
+                                </Button>
+                              </Link>
+                            )}
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {stats ? (
+                          <>
+                            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-center">
+                              <div>
+                                <div className="text-2xl font-bold text-blue-600">{stats.totalMerchants}</div>
+                                <div className="text-sm text-gray-500">名册商户</div>
+                              </div>
+                              <div>
+                                <div className="text-2xl font-bold text-green-600">{stats.evaluatedMerchants}</div>
+                                <div className="text-sm text-gray-500">已评价</div>
+                              </div>
+                              <div>
+                                <div className="text-2xl font-bold text-orange-600">{stats.unevaluatedMerchants}</div>
+                                <div className="text-sm text-gray-500">未评价</div>
+                              </div>
+                              <div>
+                                <div className="text-2xl font-bold text-purple-600">
+                                  {stats.averageScore > 0 ? stats.averageScore.toFixed(1) : '-'}
+                                </div>
+                                <div className="text-sm text-gray-500">平均分</div>
+                              </div>
+                              <div>
+                                <div className="text-2xl font-bold text-gray-700">{stats.completedMerchants}</div>
+                                <div className="text-sm text-gray-500">已完成算分</div>
                               </div>
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                            <div>
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="text-sm font-medium">完成进度</span>
+                                <span className="text-sm text-gray-500">
+                                  {Math.round(stats.completionRate)}%
+                                </span>
+                              </div>
+                              <div className="w-full bg-gray-200 rounded-full h-2">
+                                <div
+                                  className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                                  style={{ width: `${Math.min(stats.completionRate, 100)}%` }}
+                                ></div>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm text-gray-600">
+                              <div>评分规则：{stats.ruleStatus === 'locked' ? '已锁定' : '未锁定'}{stats.ruleVersion ? `（${stats.ruleVersion}）` : ''}</div>
+                              <div>开始日期：{selectedBatch.startDate ? new Date(selectedBatch.startDate).toLocaleDateString() : '-'}</div>
+                              <div>结束日期：{selectedBatch.endDate ? new Date(selectedBatch.endDate).toLocaleDateString() : '未设置'}</div>
+                              {selectedBatch.evaluator && <div>评价员：{selectedBatch.evaluator}</div>}
+                              {archived && (
+                                <div>归档时间：{selectedBatch.archivedAt ? new Date(selectedBatch.archivedAt).toLocaleString() : '-'}</div>
+                              )}
+                              {archived && <div>归档商户：{stats.archiveCount} 家</div>}
+                            </div>
+                            {selectedBatch.description && (
+                              <div className="text-sm text-gray-600">说明：{selectedBatch.description}</div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="text-sm text-gray-500">暂无统计数据</div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })()}
 
-                {/* 未评价商户列表 */}
-                <Card data-section="unevaluated">
-                  <CardHeader>
-                    <CardTitle className="flex items-center">
-                      <ClockIcon className="mr-2 h-5 w-5 text-orange-600" />
-                      未评价商户 ({unevaluatedMerchants.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {unevaluatedMerchants.length === 0 ? (
-                      <p className="text-gray-500 text-center py-4">所有商户已完成评价</p>
-                    ) : (
-                      <div className="space-y-3">
-                        {unevaluatedMerchants.map((merchant) => (
-                          <div key={merchant.merchantNumber} className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
-                            <div className="flex-1">
-                              <div className="font-medium">
-                                <span className="text-blue-600 font-mono text-sm mr-2">{merchant.merchantNumber}</span>
-                                {merchant.merchantName}
-                              </div>
-                              <div className="text-sm text-gray-500">{merchant.industry}</div>
-                            </div>
-                            <div className="flex items-center space-x-4">
-                              <Badge variant="outline" className="bg-orange-100 text-orange-800">待评价</Badge>
-                              <div className="flex space-x-2">
-                                <Link href={`/admin/evaluations/entry?merchant=${merchant.merchantNumber}&batch=${selectedBatch}&mode=new`}>
-                                  <Button size="sm" className="flex items-center">
-                                    <PlusIcon className="mr-1 h-3 w-3" />
-                                    开始评价
-                                  </Button>
-                                </Link>
-                              </div>
-                            </div>
+                {detailNotice && (
+                  <Alert className="border-amber-200 bg-amber-50">
+                    <AlertDescription className="text-amber-800">
+                      {detailNotice}
+                      {selectedBatch.stats?.totalMerchants === 0 && (
+                        <Link href="/admin/merchants" className="ml-2 underline">
+                          前往商户管理
+                        </Link>
+                      )}
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {detailLoading ? (
+                  <Card>
+                    <CardContent className="py-10 text-center text-gray-500">加载商户评价明细...</CardContent>
+                  </Card>
+                ) : (
+                  <>
+                    <Card data-section="evaluated">
+                      <CardHeader>
+                        <CardTitle className="text-base">已评价商户（{evaluatedMerchants.length}）</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        {evaluatedMerchants.length === 0 ? (
+                          <p className="text-gray-500 text-center py-4">暂无已评价商户</p>
+                        ) : (
+                          <div className="space-y-3">
+                            {evaluatedMerchants.map((merchant) => {
+                              const archived = selectedBatch.status === 'completed' || !!selectedBatch.archivedAt;
+                              return (
+                                <div key={merchant.merchantNumber} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                  <div className="flex-1">
+                                    <div className="font-medium">
+                                      <span className="text-blue-600 font-mono text-sm mr-2">{merchant.merchantNumber}</span>
+                                      {merchant.merchantName}
+                                    </div>
+                                    <div className="text-sm text-gray-500">{merchant.industry}</div>
+                                  </div>
+                                  <div className="flex items-center space-x-4">
+                                    <div className="text-right">
+                                      {merchant.status === 'completed' ? (
+                                        <>
+                                          <div className="font-bold text-green-600">
+                                            {merchant.score !== undefined ? `${merchant.score.toFixed(1)}分` : '已完成'}
+                                            {merchant.grade ? ` · ${merchant.grade}` : ''}
+                                          </div>
+                                          <div className="text-xs text-gray-500">{merchant.evaluationDate}</div>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Badge variant="secondary" className="bg-gray-100 text-gray-800">草稿</Badge>
+                                          <div className="text-xs text-gray-500">{merchant.evaluationDate}</div>
+                                        </>
+                                      )}
+                                    </div>
+                                    {!archived && (
+                                      <div className="flex space-x-2">
+                                        <Link href={`/admin/evaluations/entry?merchant=${merchant.merchantNumber}&batch=${selectedBatch._id}&mode=edit`}>
+                                          <Button size="sm" variant="outline" className="flex items-center">
+                                            <EditIcon className="mr-1 h-3 w-3" />
+                                            编辑
+                                          </Button>
+                                        </Link>
+                                        <Link href={`/admin/evaluations/score-calculation?merchant=${merchant.merchantNumber}&batchId=${selectedBatch._id}`}>
+                                          <Button size="sm" variant="default" className="flex items-center">
+                                            <CalculatorIcon className="mr-1 h-3 w-3" />
+                                            评价计算
+                                          </Button>
+                                        </Link>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    <Card data-section="unevaluated">
+                      <CardHeader>
+                        <CardTitle className="text-base">未评价商户（{unevaluatedMerchants.length}）</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        {unevaluatedMerchants.length === 0 ? (
+                          <p className="text-gray-500 text-center py-4">
+                            {detailMerchants.length === 0 ? '该学期暂无商户名册' : '所有商户已完成评价'}
+                          </p>
+                        ) : (
+                          <div className="space-y-3">
+                            {unevaluatedMerchants.map((merchant) => {
+                              const archived = selectedBatch.status === 'completed' || !!selectedBatch.archivedAt;
+                              return (
+                                <div key={merchant.merchantNumber} className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                                  <div className="flex-1">
+                                    <div className="font-medium">
+                                      <span className="text-blue-600 font-mono text-sm mr-2">{merchant.merchantNumber}</span>
+                                      {merchant.merchantName}
+                                    </div>
+                                    <div className="text-sm text-gray-500">{merchant.industry}</div>
+                                  </div>
+                                  <div className="flex items-center space-x-4">
+                                    <Badge variant="outline" className="bg-orange-100 text-orange-800">待评价</Badge>
+                                    {!archived && selectedBatch.status === 'active' && (
+                                      <Link href={`/admin/evaluations/entry?merchant=${merchant.merchantNumber}&batch=${selectedBatch._id}&mode=new`}>
+                                        <Button size="sm" className="flex items-center">
+                                          <Plus className="mr-1 h-3 w-3" />
+                                          开始评价
+                                        </Button>
+                                      </Link>
+                                    )}
+                                    {!archived && selectedBatch.status === 'draft' && (
+                                      <span className="text-xs text-gray-500">请先开始评价</span>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </>
+                )}
               </>
             )}
           </TabsContent>

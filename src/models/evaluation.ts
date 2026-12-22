@@ -184,6 +184,30 @@ export interface UpdateEvaluationBatchInput {
   name?: string;
   status?: 'active' | 'completed' | 'draft';
   startDate?: Date;
-  endDate?: Date;
+  endDate?: Date | null;
   description?: string;
+  evaluator?: string;
+}
+
+// 评价批次统计摘要（按批次年度+学期名册与评价数据实时聚合）
+export interface EvaluationBatchStats {
+  totalMerchants: number; // 该学期商户名册总数
+  evaluatedMerchants: number; // 已录入评价的商户数（含草稿）
+  completedMerchants: number; // 已完成算分的商户数
+  draftMerchants: number; // 仅录入未算分的商户数
+  unevaluatedMerchants: number; // 未评价商户数
+  scoredMerchants: number; // 已生成评分结果的商户数
+  averageScore: number; // 已算分商户平均分
+  completionRate: number; // 评价完成率（已评价/名册总数）
+  gradeDistribution: Record<string, number>; // 等级分布
+  ruleStatus?: 'draft' | 'locked'; // 该学期评分规则状态
+  ruleVersion?: string;
+  ruleName?: string;
+  archiveCount: number; // 已归档商户数
+  rosterReady: boolean; // 该学期商户名册是否已导入
+}
+
+// 带统计摘要的评价批次
+export interface EvaluationBatchWithStats extends EvaluationBatch {
+  stats?: EvaluationBatchStats;
 }
