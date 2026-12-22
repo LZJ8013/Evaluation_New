@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Plus, Search, Edit, Trash2, TrendingUp, TrendingDown, FileText } from 'lucide-react';
+import { ArrowLeft, Plus, Search, Trash2, TrendingUp, TrendingDown, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { UpgradeDowngradeRecord, EvaluationBatch } from '@/models/evaluation';
 
@@ -233,11 +233,6 @@ export default function UpgradeDowngradeRecordsPage() {
                   </div>
                   
                   <div className="flex items-center gap-2">
-                    <Link href={`/admin/evaluations/${batchId}/upgrades/new`}>
-                      <Button variant="outline" size="sm">
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                    </Link>
                     <Button
                       variant="outline"
                       size="sm"

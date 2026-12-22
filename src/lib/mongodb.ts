@@ -1,7 +1,22 @@
+import dns from 'node:dns';
 import { MongoClient } from 'mongodb';
 
 declare global {
   var _mongoClientPromise: Promise<MongoClient> | undefined;
+}
+
+// 可选：通过环境变量指定 DNS 服务器，避免部分网络环境下 MongoDB SRV 解析超时
+// 例如 MONGODB_DNS_SERVERS=223.5.5.5,119.29.29.29
+const dnsServers = process.env.MONGODB_DNS_SERVERS
+  ?.split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
+if (dnsServers && dnsServers.length > 0) {
+  try {
+    dns.setServers(dnsServers);
+  } catch (error) {
+    console.warn('设置 MongoDB DNS 服务器失败:', error);
+  }
 }
 
 // 懒加载连接：只在真正处理请求时读取环境变量并建立连接，
@@ -13,7 +28,18 @@ export async function connectToDatabase() {
   }
 
   if (!global._mongoClientPromise) {
-    global._mongoClientPromise = new MongoClient(uri).connect();
+    const client = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 8000,
+      connectTimeoutMS: 8000,
+      socketTimeoutMS: 20000,
+      maxPoolSize: 10,
+      family: 4,
+    });
+    global._mongoClientPromise = client.connect().catch(error => {
+      // 连接失败时重置，便于下次请求重试
+      global._mongoClientPromise = undefined;
+      throw error;
+    });
   }
 
   try {
@@ -21,7 +47,6 @@ export async function connectToDatabase() {
     const dbName = process.env.MONGODB_DB || 'campus_evaluation';
     return { client, db: client.db(dbName) };
   } catch (error) {
-    // 连接失败时重置，便于下次请求重试
     global._mongoClientPromise = undefined;
     console.error('Database connection error:', error);
     throw error;

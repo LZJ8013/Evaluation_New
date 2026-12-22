@@ -31,6 +31,7 @@ import {
   LayoutGrid,
   RefreshCw,
   Sparkles,
+  Store,
   Target,
   TrendingUp,
   Trophy,
@@ -98,7 +99,11 @@ type DashboardData = {
   latestKey: string;
   selected: PeriodDetail;
   overall: { periods: number; evaluated: number; avgScore: number; grades: Record<string, number> };
+  stale?: boolean;
 };
+
+// 本地缓存：首次加载后即使接口暂时超时，也能先展示上次数据而不是一直转圈
+const DASHBOARD_CACHE_KEY = 'campus_dashboard_cache_v2';
 
 type TabKey = 'overview' | 'category' | 'rank' | 'compare';
 
@@ -293,23 +298,56 @@ export default function Home() {
     return () => window.removeEventListener('resize', fit);
   }, []);
 
-  const loadDashboard = useCallback(async (preferredKey?: string) => {
+  const loadDashboard = useCallback(async (preferredKey?: string, forceRefresh = false) => {
     setLoading(true);
     setError('');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const res = await fetch('/api/dashboard', { cache: 'no-store' });
-      const json = await res.json();
-      if (!json.success) throw new Error(json.error || '加载失败');
+      const res = await fetch(`/api/dashboard${forceRefresh ? '?refresh=1' : ''}`, { cache: 'no-store', signal: controller.signal });
+      let json: any = null;
+      try {
+        json = await res.json();
+      } catch {
+        json = null;
+      }
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error || '数据服务暂时不可用，请稍后重试');
+      }
       setData(json.data);
       setSelectedKey(prev => preferredKey || prev || json.data.latestKey || json.data.selected?.key || '');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '加载数据大屏失败');
+      if (json.data.stale) {
+        setError('数据服务暂时不可用，当前显示缓存数据');
+      }
+      try {
+        localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(json.data));
+      } catch {
+        // 忽略本地缓存写入失败
+      }
+    } catch (e: any) {
+      const message = e?.name === 'AbortError'
+        ? '加载超时，请检查网络后重试'
+        : (e?.message || '加载数据大屏失败');
+      setError(message);
     } finally {
+      clearTimeout(timeout);
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DASHBOARD_CACHE_KEY);
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (cached?.periods?.length && cached?.details && cached?.selected) {
+          setData(cached);
+          setSelectedKey(cached.latestKey || cached.selected?.key || '');
+        }
+      }
+    } catch {
+      // 忽略缓存解析失败
+    }
     loadDashboard();
   }, [loadDashboard]);
 
@@ -1019,7 +1057,7 @@ export default function Home() {
               </Menu>
               <button
                 type="button"
-                onClick={() => loadDashboard(selectedKey)}
+                onClick={() => loadDashboard(selectedKey, true)}
                 disabled={loading}
                 title="刷新数据"
                 aria-label="刷新数据"
@@ -1027,6 +1065,14 @@ export default function Home() {
               >
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               </button>
+              <Link
+                href="/merchants-list"
+                title="商户列表"
+                aria-label="商户列表"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-cyan-400/20 bg-white/[0.04] text-slate-300 transition hover:border-cyan-300/40 hover:text-cyan-200"
+              >
+                <Store className="h-4 w-4" />
+              </Link>
               <Link
                 href="/admin"
                 title="管理后台"
@@ -1070,6 +1116,22 @@ export default function Home() {
               <span>平均 <span className="font-mono text-cyan-200">{selected?.avgScore.toFixed(2) || '-'}</span> 分</span>
             </div>
           </div>
+
+          {/* 接口失败但已有缓存数据时，顶部给出提示，不阻断大屏显示 */}
+          {error && data && selected && (
+            <div className="pointer-events-auto absolute left-1/2 top-[88px] z-40 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-md border border-amber-400/40 bg-[#3a2a08]/95 px-4 py-2 text-[12px] text-amber-200 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+              <CircleAlert className="h-4 w-4 shrink-0" />
+              实时数据加载失败（{error}），当前显示上次缓存数据
+              <button
+                type="button"
+                onClick={() => loadDashboard(selectedKey, true)}
+                disabled={loading}
+                className="ml-1 rounded border border-amber-300/40 px-2 py-0.5 text-[11px] text-amber-100 hover:bg-amber-300/10 disabled:opacity-50"
+              >
+                {loading ? '加载中...' : '重试'}
+              </button>
+            </div>
+          )}
 
           {/* 主体内容区：固定高度，不产生页面滚动 */}
           <main className="min-h-0 flex-1 overflow-hidden p-3">

@@ -48,82 +48,79 @@ interface AnalyticsData {
 export default function AnalyticsPage() {
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [timeRange, setTimeRange] = useState('last30days');
-  const [selectedIndustry, setSelectedIndustry] = useState('all');
+  const [selectedBatchKey, setSelectedBatchKey] = useState('');
+  const [periods, setPeriods] = useState<any[]>([]);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetchAnalyticsData();
-  }, [timeRange, selectedIndustry]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const fetchAnalyticsData = async () => {
+  const fetchAnalyticsData = async (batchKey?: string) => {
     setLoading(true);
+    setError('');
     try {
-      // 模拟API调用
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // 模拟分析数据
-      const mockData: AnalyticsData = {
+      const [year, semester] = (batchKey || '').split('-');
+      const url = batchKey
+        ? `/api/dashboard?year=${encodeURIComponent(year)}&semester=${encodeURIComponent(semester)}`
+        : '/api/dashboard';
+      const res = await fetch(url, { cache: 'no-store' });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || '获取分析数据失败');
+      const data = json.data;
+      const detail = data.selected;
+      const prev = data.previous;
+      const evaluated = detail.evaluated || 0;
+      const totalMerchants = detail.totalMerchants || evaluated;
+      const growth = prev && prev.avgScore
+        ? Number((((detail.avgScore - prev.avgScore) / prev.avgScore) * 100).toFixed(1))
+        : 0;
+
+      const mapped: AnalyticsData = {
         overview: {
-          totalMerchants: 156,
-          totalEvaluations: 324,
-          averageScore: 82.5,
-          completionRate: 87.2,
-          monthlyGrowth: 12.5
+          totalMerchants,
+          totalEvaluations: evaluated,
+          averageScore: detail.avgScore,
+          completionRate: totalMerchants ? Number(((evaluated / totalMerchants) * 100).toFixed(1)) : 0,
+          monthlyGrowth: growth,
         },
-        scoreDistribution: [
-          { range: '90-100', count: 45, percentage: 13.9 },
-          { range: '80-89', count: 89, percentage: 27.5 },
-          { range: '70-79', count: 112, percentage: 34.6 },
-          { range: '60-69', count: 56, percentage: 17.3 },
-          { range: '50-59', count: 18, percentage: 5.6 },
-          { range: '0-49', count: 4, percentage: 1.2 }
-        ],
-        industryAnalysis: [
-          { industry: '餐饮服务', merchantCount: 45, averageScore: 84.2, evaluationCount: 89 },
-          { industry: '零售商业', merchantCount: 38, averageScore: 81.7, evaluationCount: 76 },
-          { industry: '住宿服务', merchantCount: 28, averageScore: 83.5, evaluationCount: 56 },
-          { industry: '生活服务', merchantCount: 32, averageScore: 80.9, evaluationCount: 64 },
-          { industry: '其他', merchantCount: 13, averageScore: 79.3, evaluationCount: 39 }
-        ],
-        timeSeriesData: [
-          { date: '2024-01-01', evaluations: 28, averageScore: 81.2 },
-          { date: '2024-01-08', evaluations: 32, averageScore: 82.1 },
-          { date: '2024-01-15', evaluations: 35, averageScore: 83.4 },
-          { date: '2024-01-22', evaluations: 41, averageScore: 82.8 },
-          { date: '2024-01-29', evaluations: 38, averageScore: 84.2 }
-        ],
-        topPerformers: [
-          { merchantName: '金鼎轩酒楼', score: 95.8, industry: '餐饮服务', evaluationDate: '2024-01-15' },
-          { merchantName: '华联超市', score: 94.2, industry: '零售商业', evaluationDate: '2024-01-14' },
-          { merchantName: '如家酒店', score: 93.7, industry: '住宿服务', evaluationDate: '2024-01-13' },
-          { merchantName: '美发沙龙', score: 92.5, industry: '生活服务', evaluationDate: '2024-01-12' },
-          { merchantName: '咖啡厅', score: 91.8, industry: '餐饮服务', evaluationDate: '2024-01-11' }
-        ],
-        improvementNeeded: [
-          { 
-            merchantName: '小食店', 
-            score: 58.3, 
-            industry: '餐饮服务', 
-            issues: ['卫生条件', '服务态度', '设施维护'] 
-          },
-          { 
-            merchantName: '便利店', 
-            score: 62.1, 
-            industry: '零售商业', 
-            issues: ['商品质量', '环境整洁'] 
-          },
-          { 
-            merchantName: '小旅馆', 
-            score: 65.4, 
-            industry: '住宿服务', 
-            issues: ['设施老化', '服务质量'] 
-          }
-        ]
+        scoreDistribution: (detail.ranges || []).map((r: any) => ({
+          range: r.range,
+          count: r.count,
+          percentage: evaluated ? Number(((r.count / evaluated) * 100).toFixed(1)) : 0,
+        })),
+        industryAnalysis: (detail.categories || []).map((c: any) => ({
+          industry: c.name,
+          merchantCount: c.count,
+          averageScore: c.avgScore,
+          evaluationCount: c.count,
+        })),
+        timeSeriesData: (data.periods || []).map((p: any) => ({
+          date: p.shortName,
+          evaluations: p.evaluated,
+          averageScore: p.avgScore,
+        })),
+        topPerformers: (detail.topMerchants || []).slice(0, 5).map((m: any) => ({
+          merchantName: m.name,
+          score: m.score,
+          industry: m.category,
+          evaluationDate: detail.shortName,
+        })),
+        improvementNeeded: (detail.bottomMerchants || []).slice(0, 5).map((m: any) => ({
+          merchantName: m.name,
+          score: m.score,
+          industry: m.category,
+          issues: m.score === 0 ? ['0分商户'] : ['待提升'],
+        })),
       };
-      
-      setAnalyticsData(mockData);
-    } catch (error) {
-      console.error('获取分析数据失败:', error);
+
+      setAnalyticsData(mapped);
+      setPeriods(data.periods || []);
+      setSelectedBatchKey(detail.key || data.latestKey || '');
+    } catch (e) {
+      console.error('获取分析数据失败:', e);
+      setError(e instanceof Error ? e.message : '获取分析数据失败');
     } finally {
       setLoading(false);
     }
@@ -151,36 +148,37 @@ export default function AnalyticsPage() {
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold text-gray-900">数据分析</h1>
           <div className="flex gap-4">
-            <Select value={timeRange} onValueChange={setTimeRange}>
-              <SelectTrigger className="w-40">
-                <SelectValue placeholder="选择时间范围" />
+            <Select
+              value={selectedBatchKey}
+              onValueChange={(value) => {
+                setSelectedBatchKey(value);
+                fetchAnalyticsData(value);
+              }}
+            >
+              <SelectTrigger className="w-44">
+                <SelectValue placeholder="选择评价批次" />
               </SelectTrigger>
               <SelectContent className="bg-white border border-gray-200 shadow-lg">
-                <SelectItem value="last7days">最近7天</SelectItem>
-                <SelectItem value="last30days">最近30天</SelectItem>
-                <SelectItem value="last3months">最近3个月</SelectItem>
-                <SelectItem value="last6months">最近6个月</SelectItem>
+                {periods.map((p: any) => (
+                  <SelectItem key={p.key} value={p.key}>{p.shortName}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
-            
-            <Select value={selectedIndustry} onValueChange={setSelectedIndustry}>
-              <SelectTrigger className="w-40">
-                <SelectValue placeholder="选择行业" />
-              </SelectTrigger>
-              <SelectContent className="bg-white border border-gray-200 shadow-lg">
-                <SelectItem value="all">全部行业</SelectItem>
-                <SelectItem value="餐饮服务">餐饮服务</SelectItem>
-                <SelectItem value="零售商业">零售商业</SelectItem>
-                <SelectItem value="住宿服务">住宿服务</SelectItem>
-                <SelectItem value="生活服务">生活服务</SelectItem>
-              </SelectContent>
-            </Select>
-            
-            <Button onClick={fetchAnalyticsData} disabled={loading}>
+
+            <Button onClick={() => fetchAnalyticsData(selectedBatchKey)} disabled={loading}>
               {loading ? '分析中...' : '刷新数据'}
             </Button>
           </div>
         </div>
+
+        {error && !loading && (
+          <div className="mb-4 p-3 rounded bg-red-50 border border-red-200 text-red-700 text-sm">
+            {error}
+            <Button variant="outline" size="sm" className="ml-3" onClick={() => fetchAnalyticsData(selectedBatchKey)}>
+              重试
+            </Button>
+          </div>
+        )}
 
         {loading && (
           <div className="text-center py-8">
@@ -241,11 +239,13 @@ export default function AnalyticsPage() {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium text-gray-600 flex items-center gap-2">
                     <TrendingUp className="h-4 w-4" />
-                    月度增长
+                    较上批次
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-emerald-600">+{analyticsData.overview.monthlyGrowth}%</div>
+                  <div className={`text-2xl font-bold ${analyticsData.overview.monthlyGrowth >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                    {analyticsData.overview.monthlyGrowth >= 0 ? '+' : ''}{analyticsData.overview.monthlyGrowth}%
+                  </div>
                 </CardContent>
               </Card>
             </div>

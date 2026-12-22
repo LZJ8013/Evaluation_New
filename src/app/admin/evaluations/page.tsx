@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Label } from '@/components/ui/label';
-import { Plus, Upload, Edit as EditIcon, Calculator as CalculatorIcon, Archive } from 'lucide-react';
+import { Plus, Edit as EditIcon, Calculator as CalculatorIcon, Archive } from 'lucide-react';
 import { EvaluationBatchWithStats, EvaluationBatchStats } from '@/models/evaluation';
 import AdminNav from '@/components/admin-nav';
 
@@ -288,12 +288,6 @@ export default function AdminEvaluationsPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/admin/evaluations/import">
-              <Button variant="outline">
-                <Upload className="mr-2 h-4 w-4" />
-                数据导入
-              </Button>
-            </Link>
             <Link href="/admin/evaluations/entry">
               <Button variant="outline">
                 <Plus className="mr-2 h-4 w-4" />

@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AdminNav from '@/components/admin-nav';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 interface ReportData {
@@ -29,52 +28,82 @@ interface ReportData {
 export default function ReportsPage() {
   const [reportData, setReportData] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [dateRange, setDateRange] = useState('last30days');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [selectedBatchKey, setSelectedBatchKey] = useState('');
+  const [periods, setPeriods] = useState<any[]>([]);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetchReportData();
-  }, [dateRange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const fetchReportData = async () => {
+  const fetchReportData = async (batchKey?: string) => {
     setLoading(true);
+    setError('');
     try {
-      // 模拟API调用
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // 模拟数据
-      const mockData: ReportData = {
-        totalMerchants: 156,
-        totalEvaluations: 324,
-        averageScore: 82.5,
+      const [year, semester] = (batchKey || '').split('-');
+      const url = batchKey
+        ? `/api/dashboard?year=${encodeURIComponent(year)}&semester=${encodeURIComponent(semester)}`
+        : '/api/dashboard';
+      const res = await fetch(url, { cache: 'no-store' });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || '获取报告数据失败');
+      const data = json.data;
+      const detail = data.selected;
+      const mapped: ReportData = {
+        totalMerchants: detail.totalMerchants || detail.evaluated || 0,
+        totalEvaluations: detail.evaluated || 0,
+        averageScore: detail.avgScore,
         gradeDistribution: {
-          excellent: 45,
-          good: 89,
-          average: 67,
-          poor: 23
+          excellent: detail.grades?.A || 0,
+          good: detail.grades?.B || 0,
+          average: detail.grades?.C || 0,
+          poor: detail.grades?.D || 0,
         },
-        monthlyTrend: [
-          { month: '2024-01', evaluations: 28, averageScore: 81.2 },
-          { month: '2024-02', evaluations: 32, averageScore: 82.1 },
-          { month: '2024-03', evaluations: 35, averageScore: 83.4 },
-          { month: '2024-04', evaluations: 41, averageScore: 82.8 },
-          { month: '2024-05', evaluations: 38, averageScore: 84.2 },
-          { month: '2024-06', evaluations: 42, averageScore: 82.5 }
-        ]
+        monthlyTrend: (data.periods || []).map((p: any) => ({
+          month: p.shortName,
+          evaluations: p.evaluated,
+          averageScore: p.avgScore,
+        })),
       };
-      
-      setReportData(mockData);
-    } catch (error) {
-      console.error('获取报告数据失败:', error);
+      setReportData(mapped);
+      setPeriods(data.periods || []);
+      setSelectedBatchKey(detail.key || data.latestKey || '');
+    } catch (e) {
+      console.error('获取报告数据失败:', e);
+      setError(e instanceof Error ? e.message : '获取报告数据失败');
     } finally {
       setLoading(false);
     }
   };
 
   const handleExportReport = (format: 'pdf' | 'csv') => {
-    // 这里可以添加导出报告的逻辑
-    alert(`正在导出 ${format.toUpperCase()} 格式的报告...`);
+    if (format === 'csv') {
+      const rows = [['批次', '已评价商户', '商户总数', '平均分', 'A级', 'B级', 'C级', 'D级']];
+      periods.forEach((p: any) => {
+        rows.push([
+          p.shortName,
+          String(p.evaluated),
+          String(p.totalMerchants),
+          p.avgScore.toFixed(2),
+          String(p.grades?.A || 0),
+          String(p.grades?.B || 0),
+          String(p.grades?.C || 0),
+          String(p.grades?.D || 0),
+        ]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.map(cell => `"${cell.replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '校园商贸评价批次汇总.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    alert('将打开浏览器打印窗口，可选择“另存为 PDF”保存报告。');
+    window.print();
   };
 
   const getGradeColor = (grade: string) => {
@@ -89,10 +118,10 @@ export default function ReportsPage() {
 
   const getGradeName = (grade: string) => {
     switch (grade) {
-      case 'excellent': return '优秀';
-      case 'good': return '良好';
-      case 'average': return '一般';
-      case 'poor': return '较差';
+      case 'excellent': return 'A级 优秀';
+      case 'good': return 'B级 良好';
+      case 'average': return 'C级 合格';
+      case 'poor': return 'D级 待提升';
       default: return '未知';
     }
   };
@@ -129,51 +158,41 @@ export default function ReportsPage() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
-                <Label htmlFor="dateRange">时间范围</Label>
-                <Select value={dateRange} onValueChange={setDateRange}>
+                <Label htmlFor="batch">评价批次</Label>
+                <Select
+                  value={selectedBatchKey}
+                  onValueChange={(value) => {
+                    setSelectedBatchKey(value);
+                    fetchReportData(value);
+                  }}
+                >
                   <SelectTrigger>
-                    <SelectValue placeholder="选择时间范围" />
+                    <SelectValue placeholder="选择评价批次" />
                   </SelectTrigger>
                   <SelectContent className="bg-white border border-gray-200 shadow-lg">
-                    <SelectItem value="last7days">最近7天</SelectItem>
-                    <SelectItem value="last30days">最近30天</SelectItem>
-                    <SelectItem value="last3months">最近3个月</SelectItem>
-                    <SelectItem value="last6months">最近6个月</SelectItem>
-                    <SelectItem value="lastyear">最近1年</SelectItem>
-                    <SelectItem value="custom">自定义</SelectItem>
+                    {periods.map((p: any) => (
+                      <SelectItem key={p.key} value={p.key}>{p.shortName}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
-              {dateRange === 'custom' && (
-                <>
-                  <div>
-                    <Label htmlFor="startDate">开始日期</Label>
-                    <Input
-                      id="startDate"
-                      type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="endDate">结束日期</Label>
-                    <Input
-                      id="endDate"
-                      type="date"
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                    />
-                  </div>
-                </>
-              )}
               <div className="flex items-end">
-                <Button onClick={fetchReportData} disabled={loading}>
+                <Button onClick={() => fetchReportData(selectedBatchKey)} disabled={loading}>
                   {loading ? '生成中...' : '生成报告'}
                 </Button>
               </div>
             </div>
           </CardContent>
         </Card>
+
+        {error && !loading && (
+          <div className="mb-4 p-3 rounded bg-red-50 border border-red-200 text-red-700 text-sm">
+            {error}
+            <Button variant="outline" size="sm" className="ml-3" onClick={() => fetchReportData(selectedBatchKey)}>
+              重试
+            </Button>
+          </div>
+        )}
 
         {loading && (
           <div className="text-center py-8">
@@ -187,17 +206,17 @@ export default function ReportsPage() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-600">商户总数</CardTitle>
+                  <CardTitle className="text-sm font-medium text-gray-600">批次商户数</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold text-blue-600">{reportData.totalMerchants}</div>
-                  <p className="text-xs text-gray-500 mt-1">已注册商户</p>
+                  <p className="text-xs text-gray-500 mt-1">本批次名册商户</p>
                 </CardContent>
               </Card>
               
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-600">评价总数</CardTitle>
+                  <CardTitle className="text-sm font-medium text-gray-600">已评价商户</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold text-green-600">{reportData.totalEvaluations}</div>
@@ -221,7 +240,7 @@ export default function ReportsPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold text-orange-600">
-                    {Math.round((reportData.totalEvaluations / reportData.totalMerchants) * 100)}%
+                    {reportData.totalMerchants ? Math.round((reportData.totalEvaluations / reportData.totalMerchants) * 100) : 0}%
                   </div>
                   <p className="text-xs text-gray-500 mt-1">商户评价覆盖率</p>
                 </CardContent>
@@ -243,7 +262,7 @@ export default function ReportsPage() {
                       </div>
                       <div className="text-2xl font-bold mt-2">{count}</div>
                       <div className="text-sm text-gray-500">
-                        {Math.round((count / reportData.totalEvaluations) * 100)}%
+                        {reportData.totalEvaluations ? Math.round((count / reportData.totalEvaluations) * 100) : 0}%
                       </div>
                     </div>
                   ))}
@@ -254,8 +273,8 @@ export default function ReportsPage() {
             {/* 月度趋势 */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-blue-600">月度趋势</CardTitle>
-                <CardDescription>评价数量和平均分数的月度变化趋势</CardDescription>
+                <CardTitle className="text-blue-600">学期趋势</CardTitle>
+                <CardDescription>各评价批次的评价数量和平均分数变化趋势</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
