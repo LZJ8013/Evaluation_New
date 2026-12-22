@@ -30,5 +30,6 @@
 | `init-annual-lock.mjs` | 为已处于进行中/已完成的批次锁定对应年度评分规则，并创建 `evaluation_archives` 归档索引（幂等） |
 | `migrate-period-rules.mjs` | 将规则/分值迁移到“年度+学期”周期，补齐 2025 秋、2026 春/秋规则草稿并重建索引（幂等） |
 | `migrate-merchant-period.mjs` | 商户学期名册迁移：`merchant_years` 增加 `semester`、存量归入春季、重建 `(merchantNumber,year,semester)` 唯一索引 |
+| `migrate-locations-occupancies.mjs` | 点位库与入驻关系迁移：新建 `locations`（点位/房屋库）和 `merchant_occupancies`（商户-点位入驻关系），商户/快照关联 `locationId`，统一已知商户别名并规范化主名称（幂等） |
 
 > 除 `migrate-year-2025.mjs` 外，以上脚本均为历史一次性脚本，仅用于旧数据修复；新环境的数据已迁移完成，日常业务无需执行。

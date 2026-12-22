@@ -33,6 +33,9 @@ export interface Merchant {
   closedYear?: number;     // 停业/退出年度
   closedReason?: string;   // 关闭原因
   locationKey?: string;    // 铺位标识（同位置换商户追踪）
+  locationId?: string;     // 关联点位库 locations.locationId
+  canonicalName?: string;  // 规范名称（用于统一不同批次的不规范叫法）
+  aliases?: string[];      // 历史/别名（同一点位或同一商户的其它叫法）
   notes?: string;          // 备注信息
   createdAt: Date;         // 创建时间
   updatedAt: Date;         // 更新时间
@@ -64,6 +67,9 @@ export interface CreateMerchantInput {
   openedYear?: number;
   closedYear?: number;
   locationKey?: string;
+  locationId?: string;
+  canonicalName?: string;
+  aliases?: string[];
 }
 
 /**
@@ -93,5 +99,8 @@ export interface UpdateMerchantInput {
   closedYear?: number;
   closedReason?: string;
   locationKey?: string;
+  locationId?: string;
+  canonicalName?: string;
+  aliases?: string[];
   notes?: string;
 }

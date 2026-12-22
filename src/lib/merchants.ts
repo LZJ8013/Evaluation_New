@@ -12,6 +12,7 @@ import {
   normalizeMerchantSemester,
   upsertMerchantYear,
 } from '@/lib/merchant-years';
+import { syncMerchantLocation } from '@/lib/locations';
 
 // 当前默认评估年度：优先取进行中/草稿批次的最新年度；没有未结束批次时回退当前自然年
 export async function getDefaultEvaluationYear(): Promise<number> {
@@ -181,6 +182,21 @@ export async function createMerchant(
   // 插入主体
   await collection.insertOne(newMerchant);
 
+  // 关联点位库并建立在点入驻关系
+  try {
+    const synced = await syncMerchantLocation(newMerchant, {
+      year,
+      semester,
+      source: options.source ?? 'manual',
+    });
+    if (synced.location) {
+      newMerchant.locationKey = synced.location.locationKey;
+      newMerchant.locationId = synced.location.locationId;
+    }
+  } catch (error) {
+    console.error('同步商户点位关系失败:', error);
+  }
+
   // 写入该年度的商户快照（年度名册）
   await upsertMerchantYear(
     merchantNumber,
@@ -220,7 +236,8 @@ export async function updateMerchant(
     'merchantNumber', 'primaryCategory', 'secondaryCategory', 'foodInvolvement',
     'businessScope', 'name', 'shortName', 'location', 'locationKey', 'businessHours',
     'area', 'companyName', 'license', 'department', 'phone', 'rating', 'evaluationDate',
-    'status', 'lifecycleStatus', 'openedYear', 'closedYear', 'closedReason', 'notes',
+    'status', 'lifecycleStatus', 'openedYear', 'closedYear', 'closedReason', 'locationId',
+    'canonicalName', 'aliases', 'notes',
   ];
   const filteredData: UpdateMerchantInput = {};
   for (const key of allowedUpdateFields) {
@@ -261,6 +278,22 @@ export async function updateMerchant(
   // 同步更新指定年度+学期（默认为当前评估年度春季）的商户快照；已锁定的历史学期不会被覆盖
   const year = options.year ?? await getDefaultEvaluationYear();
   const semester = normalizeMerchantSemester(options.semester);
+
+  // 位置/状态变化时同步点位库与入驻关系
+  try {
+    const synced = await syncMerchantLocation(updated, {
+      year,
+      semester,
+      source: 'manual-update',
+    });
+    if (synced.location) {
+      updated.locationKey = synced.location.locationKey;
+      updated.locationId = synced.location.locationId;
+    }
+  } catch (error) {
+    console.error('同步商户点位关系失败:', error);
+  }
+
   const yearSnapshot = await getMerchantYear(updated.merchantNumber, year, semester);
   if (yearSnapshot) {
     const fields = buildMerchantYearFieldsFromMerchant(updated, {
@@ -321,6 +354,22 @@ export async function deleteMerchant(id: string, options: { year?: number; semes
       { _id: yearSnapshot._id },
       { $set: { annualStatus: 'closed', updatedAt: new Date() } }
     );
+  }
+
+  // 结束点位入驻关系并刷新点位状态
+  try {
+    await syncMerchantLocation(
+      {
+        ...existing,
+        status: 'inactive',
+        lifecycleStatus: 'closed',
+        closedYear,
+        ...(options.reason ? { closedReason: options.reason } : {}),
+      },
+      { year: closedYear, semester, source: 'manual-close' }
+    );
+  } catch (error) {
+    console.error('关闭商户点位关系失败:', error);
   }
 
   return {

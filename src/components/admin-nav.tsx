@@ -137,6 +137,10 @@ export default function AdminNav() {
               <Building size={16} />
               <span>商户列表</span>
             </Link>
+            <Link href="/admin/locations" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <Building size={16} />
+              <span>点位管理</span>
+            </Link>
             <Link href="/admin/merchants/new" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Building size={16} />
               <span>新增商户</span>

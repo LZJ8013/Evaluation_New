@@ -20,6 +20,7 @@ export interface MerchantYear {
   businessScope: string;
   location: string;
   locationKey?: string; // 铺位标识，用于同一位置换商户的历史追踪
+  locationId?: string; // 关联点位库 locations.locationId
   businessHours: string;
   area?: number;
   companyName: string;
@@ -46,6 +47,7 @@ export interface UpsertMerchantYearInput {
   businessScope: string;
   location: string;
   locationKey?: string;
+  locationId?: string;
   businessHours: string;
   area?: number;
   companyName: string;
