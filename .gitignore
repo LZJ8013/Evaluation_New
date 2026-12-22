@@ -43,3 +43,6 @@ next-env.d.ts
 # editor files
 *.swp
 *.swo
+
+# 原始评价材料（含商户敏感信息，仅本地保留）
+doc/商贸评价体系/
