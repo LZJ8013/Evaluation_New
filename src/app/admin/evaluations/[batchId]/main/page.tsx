@@ -208,7 +208,7 @@ export default function MainEvaluationsPage() {
                   </div>
                   
                   <div className="flex items-center gap-2">
-                    <Link href={`/admin/evaluations/${batchId}/main/${evaluation._id}/edit`}>
+                    <Link href={`/admin/evaluations/entry?merchant=${evaluation.merchantNumber || ''}&batch=${batchId}&mode=edit`}>
                       <Button variant="outline" size="sm">
                         <Edit className="h-4 w-4" />
                       </Button>

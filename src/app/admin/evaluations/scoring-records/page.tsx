@@ -158,9 +158,9 @@ export default function ScoringRecordsPage() {
                       <Badge variant="outline">{record.batchId}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Link href={`/admin/evaluations/scoring-records/${record._id?.toString()}`}>
+                      <Link href="/admin/evaluations/special-scores">
                         <Button variant="outline" size="sm">
-                          查看详情
+                          查看专项分
                         </Button>
                       </Link>
                     </TableCell>

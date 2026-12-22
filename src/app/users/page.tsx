@@ -139,8 +139,8 @@ export default function UsersPage() {
                         </span>
                       </td>
                       <td className="py-2 px-4 border-b">
-                        <Link href={`/users/${user._id}`} className="text-blue-500 hover:underline mr-2">
-                          查看
+                        <Link href={`/admin/users/${user._id}/edit`} className="text-blue-500 hover:underline mr-2">
+                          管理
                         </Link>
                       </td>
                     </tr>

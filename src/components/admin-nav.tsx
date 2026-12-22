@@ -59,15 +59,26 @@ export default function AdminNav() {
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
-        <div className={cn(
-          "flex items-center space-x-1 cursor-pointer px-3 py-2 rounded-md transition-colors duration-200",
-          hoveredMenu === menuKey ? "bg-white/20" : "hover:bg-white/10"
-        )}>
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(v => !v)}
+          className={cn(
+            "flex items-center space-x-1 cursor-pointer px-3 py-2 rounded-md transition-colors duration-200",
+            hoveredMenu === menuKey ? "bg-white/20" : "hover:bg-white/10"
+          )}
+        >
           {trigger}
-        </div>
+        </button>
         {isOpen && (
-          <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-gray-200 rounded-md shadow-lg py-1 z-50">
-            {children}
+          <div className="absolute top-full left-0 pt-1 z-50">
+            <div
+              className="w-48 bg-white border border-gray-200 rounded-md shadow-lg py-1"
+              onClick={() => setIsOpen(false)}
+            >
+              {children}
+            </div>
           </div>
         )}
       </div>

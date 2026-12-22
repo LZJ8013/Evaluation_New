@@ -233,7 +233,7 @@ export default function UpgradeDowngradeRecordsPage() {
                   </div>
                   
                   <div className="flex items-center gap-2">
-                    <Link href={`/admin/evaluations/${batchId}/upgrades/${record._id}/edit`}>
+                    <Link href={`/admin/evaluations/${batchId}/upgrades/new`}>
                       <Button variant="outline" size="sm">
                         <Edit className="h-4 w-4" />
                       </Button>

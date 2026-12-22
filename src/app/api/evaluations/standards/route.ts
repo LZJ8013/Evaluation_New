@@ -72,7 +72,8 @@ export async function PUT(request: NextRequest) {
       ...editable
     } = body as Record<string, any>;
     const standard = { ...editable, year, semester } as ScoringStandard;
-    await saveScoringStandard(standard);
+    // 管理员勾选“强制调整已锁定规则”时允许保存，锁定状态保持不变
+    await saveScoringStandard(standard, { force: body.force === true });
     const saved = await getScoringStandard(year, semester);
     return NextResponse.json({ success: true, message: '评价规则保存成功', data: saved });
   } catch (error) {

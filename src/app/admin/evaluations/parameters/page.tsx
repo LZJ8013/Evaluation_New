@@ -32,6 +32,8 @@ export default function AnnualRulesPage() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [calculatorVersion, setCalculatorVersion] = useState('v2025');
+  const [forceEdit, setForceEdit] = useState(false);
 
   // 可编辑字段
   const [name, setName] = useState('');
@@ -46,6 +48,7 @@ export default function AnnualRulesPage() {
   const [operationText, setOperationText] = useState('{}');
 
   const isLocked = standard?.status === 'locked';
+  const canEdit = !isLocked || forceEdit;
 
   const applyStandardToForm = (data: any) => {
     setStandard(data);
@@ -55,6 +58,8 @@ export default function AnnualRulesPage() {
     setVersion(data?.version || '');
     setEffectiveFrom(data?.effectiveFrom || '');
     setSourceDocument(data?.sourceDocument || '');
+    setCalculatorVersion(data?.calculatorVersion || 'v2025');
+    setForceEdit(false);
     setBaselinesText(JSON.stringify(data?.baselines || {}, null, 2));
     setThresholdsText(JSON.stringify(data?.gradeThresholds || [], null, 2));
     setDeductionRulesText(JSON.stringify(data?.deductionRules || [], null, 2));
@@ -99,7 +104,17 @@ export default function AnnualRulesPage() {
   }, []);
 
   useEffect(() => {
-    loadSummaries();
+    // 支持从批次详情带 year/semester 参数进入，直接定位到该批次规则
+    const params = new URLSearchParams(window.location.search);
+    const y = params.get('year');
+    const sem = params.get('semester');
+    if (y && sem) {
+      const key = periodKey(Number(y), sem === 'autumn' ? 'autumn' : 'spring');
+      setSelectedPeriod(key);
+      loadSummaries(key);
+    } else {
+      loadSummaries();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -116,8 +131,8 @@ export default function AnnualRulesPage() {
   };
 
   const handleSave = async (targetYear?: number, targetSemester?: 'spring' | 'autumn') => {
-    if (isLocked) {
-      alert('该学期评价规则已锁定，不能修改');
+    if (isLocked && !forceEdit) {
+      alert('该学期评价规则已锁定；如需调整，请勾选“管理员强制调整已锁定规则”');
       return;
     }
     try {
@@ -130,7 +145,8 @@ export default function AnnualRulesPage() {
       const payload = {
         year: yearToSave,
         semester: semesterToSave,
-        calculatorVersion: standard?.calculatorVersion || 'v2025',
+        calculatorVersion,
+        force: forceEdit,
         name,
         version,
         effectiveFrom,
@@ -232,10 +248,23 @@ export default function AnnualRulesPage() {
         {error && <div className="mb-4 p-3 rounded bg-red-50 text-red-700">{error}</div>}
 
         {isLocked && (
-          <div className="mb-4 p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 flex items-center">
-            <Lock className="mr-2 h-4 w-4" />
-            该学期评价规则已锁定（批次：{standard?.lockedByBatchName || standard?.lockedByBatchId || '-'}，
-            锁定时间：{standard?.lockedAt ? new Date(standard.lockedAt).toLocaleString() : '-'}），不可再修改。
+          <div className="mb-4 p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center">
+              <Lock className="mr-2 h-4 w-4" />
+              <span>
+                该学期评价规则已锁定（批次：{standard?.lockedByBatchName || standard?.lockedByBatchId || '-'}，
+                锁定时间：{standard?.lockedAt ? new Date(standard.lockedAt).toLocaleString() : '-'}）。
+              </span>
+            </div>
+            <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                checked={forceEdit}
+                onChange={e => setForceEdit(e.target.checked)}
+              />
+              管理员强制调整已锁定规则
+            </label>
           </div>
         )}
 
@@ -248,49 +277,60 @@ export default function AnnualRulesPage() {
                 <CardTitle className="flex items-center gap-2">
                   基本信息
                   <Badge className={isLocked ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}>
-                    {isLocked ? '已锁定' : '草稿可编辑'}
+                    {isLocked ? (forceEdit ? '已锁定·管理员调整中' : '已锁定') : '草稿可编辑'}
                   </Badge>
                 </CardTitle>
-                <CardDescription>正在编辑：{editingYear ?? standard.year} 年{editingSemester === 'autumn' ? '秋季' : '春季'}学期（计算器：{standard.calculatorVersion || 'v2025'}），基础分满分：{standard.totalBaseScore || 100}</CardDescription>
+                <CardDescription>正在编辑：{editingYear ?? standard.year} 年{editingSemester === 'autumn' ? '秋季' : '春季'}学期（该学期独立规则，基础分满分：{standard.totalBaseScore || 100}）</CardDescription>
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div><Label>标准名称</Label><Input value={name} disabled={isLocked} onChange={e => setName(e.target.value)} /></div>
-                <div><Label>版本号</Label><Input value={version} disabled={isLocked} onChange={e => setVersion(e.target.value)} /></div>
-                <div><Label>生效日期</Label><Input value={effectiveFrom} disabled={isLocked} onChange={e => setEffectiveFrom(e.target.value)} /></div>
-                <div><Label>依据文件</Label><Input value={sourceDocument} disabled={isLocked} onChange={e => setSourceDocument(e.target.value)} /></div>
+                <div>
+                  <Label>评分算法版本（独立配置）</Label>
+                  <Select value={calculatorVersion} onValueChange={setCalculatorVersion} disabled={!canEdit}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="v2025">v2025（2025版算法）</SelectItem>
+                      <SelectItem value="v2026-autumn">v2026-autumn（2026秋季版算法）</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-500 mt-1">每个年度+学期单独选择算法版本，互不影响；新增年度算法需在系统中注册新版本。</p>
+                </div>
+                <div><Label>标准名称</Label><Input value={name} disabled={!canEdit} onChange={e => setName(e.target.value)} /></div>
+                <div><Label>版本号</Label><Input value={version} disabled={!canEdit} onChange={e => setVersion(e.target.value)} /></div>
+                <div><Label>生效日期</Label><Input value={effectiveFrom} disabled={!canEdit} onChange={e => setEffectiveFrom(e.target.value)} /></div>
+                <div><Label>依据文件</Label><Input value={sourceDocument} disabled={!canEdit} onChange={e => setSourceDocument(e.target.value)} /></div>
               </CardContent>
             </Card>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <Card>
                 <CardHeader><CardTitle className="text-base">等级阈值 gradeThresholds</CardTitle><CardDescription>如 A≥90、B≥75、C≥60、D≥0</CardDescription></CardHeader>
-                <CardContent><Textarea className="font-mono text-xs h-56" value={thresholdsText} disabled={isLocked} onChange={e => setThresholdsText(e.target.value)} /></CardContent>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={thresholdsText} disabled={!canEdit} onChange={e => setThresholdsText(e.target.value)} /></CardContent>
               </Card>
               <Card>
                 <CardHeader><CardTitle className="text-base">加减分/降级规则 deductionRules</CardTitle><CardDescription>官方年度加减分项、降级级数与恢复周期</CardDescription></CardHeader>
-                <CardContent><Textarea className="font-mono text-xs h-56" value={deductionRulesText} disabled={isLocked} onChange={e => setDeductionRulesText(e.target.value)} /></CardContent>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={deductionRulesText} disabled={!canEdit} onChange={e => setDeductionRulesText(e.target.value)} /></CardContent>
               </Card>
               <Card>
                 <CardHeader><CardTitle className="text-base">基准值 baselines</CardTitle><CardDescription>注册资金、面积、投入、坪效、品牌等基准值</CardDescription></CardHeader>
-                <CardContent><Textarea className="font-mono text-xs h-56" value={baselinesText} disabled={isLocked} onChange={e => setBaselinesText(e.target.value)} /></CardContent>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={baselinesText} disabled={!canEdit} onChange={e => setBaselinesText(e.target.value)} /></CardContent>
               </Card>
               <Card>
                 <CardHeader><CardTitle className="text-base">企业实力 enterpriseStrength</CardTitle><CardDescription>各细分项满分、权重、类型分值等</CardDescription></CardHeader>
-                <CardContent><Textarea className="font-mono text-xs h-56" value={enterpriseText} disabled={isLocked} onChange={e => setEnterpriseText(e.target.value)} /></CardContent>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={enterpriseText} disabled={!canEdit} onChange={e => setEnterpriseText(e.target.value)} /></CardContent>
               </Card>
               <Card>
                 <CardHeader><CardTitle className="text-base">硬件设施 hardwareFacilities</CardTitle><CardDescription>面积折算、投入折旧、外部设施分值</CardDescription></CardHeader>
-                <CardContent><Textarea className="font-mono text-xs h-56" value={hardwareText} disabled={isLocked} onChange={e => setHardwareText(e.target.value)} /></CardContent>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={hardwareText} disabled={!canEdit} onChange={e => setHardwareText(e.target.value)} /></CardContent>
               </Card>
               <Card>
                 <CardHeader><CardTitle className="text-base">运营情况 operationStatus</CardTitle><CardDescription>品类、价格、时效、坪效、满意度、投诉、监管分值</CardDescription></CardHeader>
-                <CardContent><Textarea className="font-mono text-xs h-56" value={operationText} disabled={isLocked} onChange={e => setOperationText(e.target.value)} /></CardContent>
+                <CardContent><Textarea className="font-mono text-xs h-56" value={operationText} disabled={!canEdit} onChange={e => setOperationText(e.target.value)} /></CardContent>
               </Card>
             </div>
 
             <div className="flex items-center justify-between">
               <div className="text-xs text-gray-500 flex items-center"><AlertTriangle className="mr-1 h-3 w-3" />保存前请确认 JSON 格式正确；批次开始评价后将自动锁定。</div>
-              <Button onClick={() => handleSave()} disabled={saving || isLocked}>
+              <Button onClick={() => handleSave()} disabled={saving || !canEdit}>
                 <Save className="mr-1 h-4 w-4" />{saving ? '保存中...' : '保存学期规则'}
               </Button>
             </div>

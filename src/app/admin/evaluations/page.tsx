@@ -592,6 +592,11 @@ export default function AdminEvaluationsPage() {
                             </CardDescription>
                           </div>
                           <div className="flex flex-wrap gap-2">
+                            <Link href={`/admin/evaluations/parameters?year=${selectedBatch.year}&semester=${selectedBatch.semester}`}>
+                              <Button variant="outline" size="sm">
+                                该批次评分规则
+                              </Button>
+                            </Link>
                             <Link href={`/admin/evaluations/batches/${selectedBatch._id}/edit`}>
                               <Button variant="outline" size="sm">
                                 编辑批次
