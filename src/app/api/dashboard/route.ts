@@ -126,8 +126,8 @@ export async function GET(request: NextRequest) {
         grades,
         ranges,
         categories,
-        topMerchants: sortedMerchants.slice(0, 6),
-        bottomMerchants: sortedMerchants.slice(-6).reverse(),
+        topMerchants: sortedMerchants.slice(0, 12),
+        bottomMerchants: sortedMerchants.slice(-12).reverse(),
       };
     };
 
