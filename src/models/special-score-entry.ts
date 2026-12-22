@@ -94,6 +94,7 @@ export interface UpdateSpecialScoreEntryInput {
 export interface SpecialScoreEntryQuery {
   batchId?: string
   year?: number
+  semester?: string
   merchantNumber?: string
   merchantName?: string
   status?: 'draft' | 'submitted' | 'reviewed' | 'approved' | 'rejected'

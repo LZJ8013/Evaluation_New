@@ -77,7 +77,7 @@ export default function SpecialScoresPage() {
     try {
       setLoading(true)
       const [entriesRes, merchantsRes, deductionRulesRes, batchesRes] = await Promise.all([
-        fetch('/api/evaluations/special-scores'),
+        fetch('/api/evaluations/special-scores?limit=1000'),
         fetch('/api/merchants'),
         fetch('/api/evaluations/deduction-rules'),
         fetch('/api/evaluations/batches')

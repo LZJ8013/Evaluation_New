@@ -27,7 +27,9 @@ const toNum = (value: unknown, fallback = 0): number => {
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
-const r2 = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
+// 内部计算保留 4 位小数，避免各小项先四舍五入后累加造成总分偏差；最终展示/落库总分再取 2 位
+const r2 = (value: number): number => Math.round((value + Number.EPSILON) * 10000) / 10000;
+const round2 = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
 
 const parseDate = (value: unknown): Date | null => {
   if (!value) return null;
@@ -159,22 +161,28 @@ function calculateMerchantScoreV2025(
   const entCfg = standard.enterpriseStrength;
   const entItems: ScoreItemResult[] = [];
 
-  // 1.1 注册资金：S = aZ/AZ*2 + aD/AD*3（非连锁 aZ=0，基准封顶 3000 万）
+  // 1.1 注册资金：官方评分表口径（二级分类最高值为基准）
+  // 本店实缴 > 0 时按 本店/基准×3；本店为 0 时按 3 + 总公司/基准×2（封顶 5）
   const capitalCap = Math.max(1, toNum(b.registeredCapitalCap, 3000));
-  const aZ = entry.isChainStore ? Math.max(0, toNum(entry.totalRegisteredCapital, 0)) : 0;
+  const capitalBaseTotal = Math.max(0.01, toNum(entry.baselineCapitalTotal, capitalCap));
+  const capitalBaseProject = Math.max(0.01, toNum(entry.baselineCapitalProject, capitalCap));
+  const aZ = Math.max(0, toNum(entry.totalRegisteredCapital, 0));
   const aD = Math.max(0, toNum(entry.projectRegisteredCapital, 0));
-  const capitalScore = clamp(
-    (aZ / capitalCap) * entCfg.registeredCapital.totalWeight +
-      (aD / capitalCap) * entCfg.registeredCapital.projectWeight,
-    0,
-    entCfg.registeredCapital.maxScore
-  );
+  let capitalRaw = 0;
+  if (aD > 0) {
+    capitalRaw = (aD / capitalBaseProject) * entCfg.registeredCapital.projectWeight;
+  } else if (aZ > 0) {
+    capitalRaw =
+      entCfg.registeredCapital.projectWeight +
+      (aZ / capitalBaseTotal) * entCfg.registeredCapital.totalWeight;
+  }
+  const capitalScore = clamp(capitalRaw, 0, entCfg.registeredCapital.maxScore);
   entItems.push({
     key: 'registeredCapital',
     name: '注册资金',
     maxScore: entCfg.registeredCapital.maxScore,
     score: r2(capitalScore),
-    detail: `总公司 ${aZ} 万 / 基准 ${capitalCap} 万 × ${entCfg.registeredCapital.totalWeight}${entry.isChainStore ? '' : '（非连锁按 0 计）'} + 本店 ${aD} 万 / 基准 ${capitalCap} 万 × ${entCfg.registeredCapital.projectWeight}`,
+    detail: `本店 ${aD} 万 / 基准 ${r2(capitalBaseProject)} 万；总公司 ${aZ} 万 / 基准 ${r2(capitalBaseTotal)} 万（本店有实缴按本店×3，否则 3+总公司×2，封顶 ${entCfg.registeredCapital.maxScore}）`,
   });
 
   // 1.2 经营年限：S = y/6*3，封顶 3
@@ -189,15 +197,22 @@ function calculateMerchantScoreV2025(
     detail: `经营 ${businessYears.toFixed(2)} 年 / ${fullYears} 年 × ${entCfg.businessYears.maxScore}（封顶 ${entCfg.businessYears.maxScore} 分）`,
   });
 
-  // 1.3 商业品牌：S = q/Q*3
+  // 1.3 商业品牌：官方评分表直接填 0-3 分；兼容旧数据 0-100 折算
   const brandBase = Math.max(1, toNum(b.brandScore, 100));
-  const brandScore = clamp((toNum(entry.brandScore, 0) / brandBase) * entCfg.brand.maxScore, 0, entCfg.brand.maxScore);
+  const brandRawInput = toNum(entry.brandRatingScore ?? entry.brandScore, 0);
+  const brandScore = clamp(
+    brandRawInput <= entCfg.brand.maxScore
+      ? brandRawInput
+      : (brandRawInput / brandBase) * entCfg.brand.maxScore,
+    0,
+    entCfg.brand.maxScore
+  );
   entItems.push({
     key: 'brand',
     name: '商业品牌',
     maxScore: entCfg.brand.maxScore,
     score: r2(brandScore),
-    detail: `品牌得分 ${toNum(entry.brandScore, 0)} / 基准 ${brandBase} × ${entCfg.brand.maxScore}`,
+    detail: `品牌得分 ${brandRawInput}（直接评分 0-${entCfg.brand.maxScore}，旧 0-100 数据自动折算）`,
   });
 
   // 1.4 企业类型
@@ -211,16 +226,20 @@ function calculateMerchantScoreV2025(
     detail: `${typeResult.matched} → ${typeScore} 分`,
   });
 
-  // 1.5 社保人数：S = a/A*2（100 人封顶）
-  const socialCap = Math.max(1, Math.min(toNum(b.socialInsuranceCap, 100), 100));
+  // 1.5 社保人数：S = a/A*2（A 为二级分类最高值，100 人封顶）
+  const socialMax = toNum(entry.baselineSocialMax, entCfg.socialInsurance.maxScore);
+  const socialCap = Math.max(
+    0.01,
+    toNum(entry.baselineSocial, Math.min(toNum(b.socialInsuranceCap, 100), 100))
+  );
   const socialCount = Math.max(0, toNum(entry.socialInsuranceCount, 0));
-  const socialScore = clamp((socialCount / socialCap) * entCfg.socialInsurance.maxScore, 0, entCfg.socialInsurance.maxScore);
+  const socialScore = clamp((socialCount / socialCap) * socialMax, 0, socialMax);
   entItems.push({
     key: 'socialInsurance',
     name: '社保人数',
     maxScore: entCfg.socialInsurance.maxScore,
     score: r2(socialScore),
-    detail: `${socialCount} 人 / ${socialCap} 人 × ${entCfg.socialInsurance.maxScore}`,
+    detail: `${socialCount} 人 / 基准 ${r2(socialCap)} 人 × ${r2(socialMax)}（满分 ${entCfg.socialInsurance.maxScore}）`,
   });
 
   // 1.6 管理规范：规章制度（S=M-a，连锁 3 / 独立 2）+ 专业人才（S=M-a，持证 2 / 无培训 1 / 无任命 0）
@@ -260,8 +279,8 @@ function calculateMerchantScoreV2025(
   let convertedArea = indoor * hwCfg.businessArea.indoorWeight + outdoor * hwCfg.businessArea.outdoorWeight;
   if (convertedArea <= 0) convertedArea = Math.max(0, toNum(entry.totalArea, 0));
 
-  // 2.1 经营面积：S = c/C*2
-  const areaBase = Math.max(0.01, toNum(b.area, 100));
+  // 2.1 经营面积：S = c/C*2（C 为二级分类经营面积最高值）
+  const areaBase = Math.max(0.01, toNum(entry.baselineArea, b.area ?? 100));
   const areaScore = clamp((convertedArea / areaBase) * hwCfg.businessArea.maxScore, 0, hwCfg.businessArea.maxScore);
   hwItems.push({
     key: 'businessArea',
@@ -277,8 +296,8 @@ function calculateMerchantScoreV2025(
   let totalInvestment = decoration + equipment;
   if (totalInvestment <= 0) totalInvestment = Math.max(0, toNum(entry.totalInvestment, 0));
   const unitInvestment = convertedArea > 0 ? totalInvestment / convertedArea : 0;
-  const totalBase = Math.max(0.01, toNum(b.totalInvestment, 100));
-  const unitBase = Math.max(0.01, toNum(b.unitInvestment, 1));
+  const totalBase = Math.max(0.01, toNum(b.totalInvestment, 10));
+  const unitBase = Math.max(0.01, toNum(b.unitInvestment, 0.5));
   const rawInvestmentScore = Math.max(
     (totalInvestment / totalBase) * hwCfg.basicInvestment.maxScore,
     (unitInvestment / unitBase) * hwCfg.basicInvestment.maxScore
@@ -287,9 +306,12 @@ function calculateMerchantScoreV2025(
   const usedYears = renovationDate
     ? diffYears(renovationDate, referenceDate)
     : Math.max(0, toNum(entry.usedYears, 0));
-  const depreciationFactor = clamp(1 - hwCfg.basicInvestment.annualDepreciation * usedYears, 0, 1);
+  const depreciationFactor =
+    entry.depreciationRate !== undefined && entry.depreciationRate !== null && entry.depreciationRate !== ''
+      ? clamp(toNum(entry.depreciationRate, 1), 0, 1)
+      : clamp(1 - hwCfg.basicInvestment.annualDepreciation * usedYears, 0, 1);
   const investmentScore = clamp(
-    Math.min(rawInvestmentScore, hwCfg.basicInvestment.maxScore) * depreciationFactor,
+    rawInvestmentScore * depreciationFactor,
     0,
     hwCfg.basicInvestment.maxScore
   );
@@ -331,8 +353,8 @@ function calculateMerchantScoreV2025(
   const opCfg = standard.operationStatus;
   const opItems: ScoreItemResult[] = [];
 
-  // 3.1 品类：S = a/A*5
-  const varietyBase = Math.max(0.01, toNum(b.categoryVarietySku, 20));
+  // 3.1 品类：S = a/A*5（A 为二级分类最高值）
+  const varietyBase = Math.max(0.01, toNum(entry.baselineCategoryVariety, b.categoryVarietySku ?? 20));
   const varietyCount = Math.max(0, toNum(entry.categoryVarietyCount ?? entry.categoryCount, 0));
   const varietyScore = clamp((varietyCount / varietyBase) * opCfg.category.maxScore, 0, opCfg.category.maxScore);
   opItems.push({
@@ -343,13 +365,19 @@ function calculateMerchantScoreV2025(
     detail: `现场 SKU/服务种类 ${varietyCount} / 基准 ${varietyBase} × ${opCfg.category.maxScore}`,
   });
 
-  // 3.2 价格：调研报告 (1-a)*5 + c - d；对比表 B/b*6 + c - d；其他 5 + c - d；上限 8
+  // 3.2 价格：官方评分表口径 S = 同类别最低均价/本店均价 × 8；无均价数据时走原方式
   const method = String(entry.priceEvaluationMethod ?? '').trim();
   const chainBonus = entry.isChainStore ? opCfg.price.chainBonus : 0;
   const noPriceTagPenalty = Math.max(0, toNum(entry.noPriceTagCount, 0)) * opCfg.price.perNoPriceTag;
+  const priceAverage = Math.max(0, toNum(entry.priceAverage, 0));
+  const priceMin = Math.max(0.01, toNum(entry.baselinePriceMin, 0));
+  const useOfficialPrice = priceAverage > 0 && toNum(entry.baselinePriceMin, 0) > 0;
   let basePriceScore: number;
   let priceDetail: string;
-  if (method.includes('调研')) {
+  if (useOfficialPrice) {
+    basePriceScore = (priceMin / priceAverage) * opCfg.price.maxScore;
+    priceDetail = `价格指数 ${r2(priceMin)} / ${r2(priceAverage)} × ${opCfg.price.maxScore}`;
+  } else if (method.includes('调研')) {
     const weightedIndex = clamp(toNum(entry.priceWeightedAverage, 0), 0, 1);
     basePriceScore = (1 - weightedIndex) * opCfg.price.surveyBaseScore;
     priceDetail = `调研报告 (1 - ${weightedIndex}) × ${opCfg.price.surveyBaseScore}`;
@@ -361,7 +389,11 @@ function calculateMerchantScoreV2025(
     basePriceScore = opCfg.price.otherBaseScore;
     priceDetail = `其他方式基础分 ${opCfg.price.otherBaseScore}`;
   }
-  const priceScore = clamp(basePriceScore + chainBonus - noPriceTagPenalty, 0, opCfg.price.maxScore);
+  const priceScore = clamp(
+    basePriceScore + (useOfficialPrice ? 0 : chainBonus) - noPriceTagPenalty,
+    0,
+    opCfg.price.maxScore
+  );
   opItems.push({
     key: 'price',
     name: '价格',
@@ -390,7 +422,7 @@ function calculateMerchantScoreV2025(
   const revenue = Math.max(0, toNum(entry.averageRevenue3Years, 0));
   const efficiencyArea = toNum(entry.businessArea, 0) > 0 ? toNum(entry.businessArea, 0) : convertedArea;
   const efficiencyValue = efficiencyArea > 0 ? revenue / efficiencyArea : 0;
-  const efficiencyBase = Math.max(0.01, toNum(b.areaEfficiency, 5));
+  const efficiencyBase = Math.max(0.01, toNum(entry.baselineEfficiency, b.areaEfficiency ?? 5));
   const efficiencyScore = clamp(
     (efficiencyValue / efficiencyBase) * opCfg.areaEfficiency.maxScore,
     0,
@@ -424,12 +456,14 @@ function calculateMerchantScoreV2025(
     detail: `加权归一化（权重合计 ${satWeightTotal}）：${satParts.join('，')} → × ${satCfg.maxScore}`,
   });
 
-  // 3.6 投诉：S = (-a*3 + b*2) / x，下限 -10（x 为坪效）
+  // 3.6 投诉：S = (-a*3 + b*2) / min(坪效, 3)，下限 -10（官方评分表按坪效 3 封顶）
   const complaints = Math.max(0, toNum(entry.complaintsCount, 0));
   const resolved = Math.max(0, toNum(entry.resolvedCount, 0));
+  const complaintDenominator = Math.min(efficiencyValue, 3);
   const complaintRaw =
     efficiencyValue > 0
-      ? (-complaints * opCfg.complaint.unresolvedPenalty + resolved * opCfg.complaint.resolvedBonus) / efficiencyValue
+      ? (-complaints * opCfg.complaint.unresolvedPenalty + resolved * opCfg.complaint.resolvedBonus) /
+        Math.max(0.01, complaintDenominator)
       : -complaints * opCfg.complaint.unresolvedPenalty + resolved * opCfg.complaint.resolvedBonus;
   const complaintScore = clamp(complaintRaw, opCfg.complaint.minScore, 0);
   opItems.push({
@@ -437,31 +471,46 @@ function calculateMerchantScoreV2025(
     name: '投诉扣分项',
     maxScore: 0,
     score: r2(complaintScore),
-    detail: `(-${complaints}×${opCfg.complaint.unresolvedPenalty} + ${resolved}×${opCfg.complaint.resolvedBonus}) / 坪效 ${r2(efficiencyValue)}，下限 ${opCfg.complaint.minScore}`,
+    detail: `(-${complaints}×${opCfg.complaint.unresolvedPenalty} + ${resolved}×${opCfg.complaint.resolvedBonus}) / min(坪效 ${r2(efficiencyValue)}, 3)，下限 ${opCfg.complaint.minScore}`,
   });
 
   // 3.7 监管问题：S = 26 - a*2 - b - (10 - 10p) - f*2 - g，下限 -10
+  // 非食品商户官方评分表按每违规单位 1.625 分扣减（无食品安全扣分项）
   const regCfg = opCfg.regulatory;
   const fireSerious = Math.max(0, toNum(entry.fireSafetySeriousCount ?? entry.seriousViolations, 0));
   const fireGeneral = Math.max(0, toNum(entry.fireSafetyGeneralCount ?? entry.generalViolations, 0));
-  const foodSafetyPercent = clamp(toNum(entry.foodSafetyScore, 0) / 100, 0, 1);
   const orderSerious = Math.max(0, toNum(entry.businessOrderSeriousCount, 0));
   const orderGeneral = Math.max(0, toNum(entry.businessOrderGeneralCount, 0));
+  const foodRawValue = entry.foodSafetyScore;
+  const foodText = String(entry.foodInvolvement ?? '');
+  const isNonFood =
+    /非食品|不含食品|无食品/.test(foodText) ||
+    foodText === '否' ||
+    foodRawValue === undefined ||
+    foodRawValue === null ||
+    foodRawValue === '' ||
+    String(foodRawValue).trim() === '/' ||
+    String(foodRawValue).trim() === '-';
+  const foodSafetyPercent = isNonFood ? 1 : clamp(toNum(foodRawValue, 0) / 100, 0, 1);
   const foodPenalty = regCfg.foodSafetyMaxPenalty - regCfg.foodSafetyMaxPenalty * foodSafetyPercent;
-  const regulatoryRaw =
-    regCfg.baseScore -
-    fireSerious * regCfg.fireSeriousPenalty -
-    fireGeneral * regCfg.fireGeneralPenalty -
-    foodPenalty -
-    orderSerious * regCfg.orderSeriousPenalty -
-    orderGeneral * regCfg.orderGeneralPenalty;
+  const regulatoryRaw = isNonFood
+    ? regCfg.baseScore -
+      1.625 * (fireSerious * 2 + fireGeneral + orderSerious * 2 + orderGeneral)
+    : regCfg.baseScore -
+      fireSerious * regCfg.fireSeriousPenalty -
+      fireGeneral * regCfg.fireGeneralPenalty -
+      foodPenalty -
+      orderSerious * regCfg.orderSeriousPenalty -
+      orderGeneral * regCfg.orderGeneralPenalty;
   const regulatoryScore = clamp(regulatoryRaw, regCfg.minScore, regCfg.baseScore);
   opItems.push({
     key: 'regulatory',
     name: '监管问题',
     maxScore: regCfg.baseScore,
     score: r2(regulatoryScore),
-    detail: `${regCfg.baseScore} - 消防严重 ${fireSerious}×${regCfg.fireSeriousPenalty} - 消防一般 ${fireGeneral}×${regCfg.fireGeneralPenalty} - 食品安全扣分 ${r2(foodPenalty)}（评估 ${toNum(entry.foodSafetyScore, 0)}%）- 经营秩序严重 ${orderSerious}×${regCfg.orderSeriousPenalty} - 经营秩序一般 ${orderGeneral}×${regCfg.orderGeneralPenalty}，下限 ${regCfg.minScore}`,
+    detail: isNonFood
+      ? `${regCfg.baseScore} - 违规单位计数 ${fireSerious * 2 + fireGeneral + orderSerious * 2 + orderGeneral}×1.625（非食品商户），下限 ${regCfg.minScore}`
+      : `${regCfg.baseScore} - 消防严重 ${fireSerious}×${regCfg.fireSeriousPenalty} - 消防一般 ${fireGeneral}×${regCfg.fireGeneralPenalty} - 食品安全扣分 ${r2(foodPenalty)}（评估 ${toNum(foodRawValue, 0)}%）- 经营秩序严重 ${orderSerious}×${regCfg.orderSeriousPenalty} - 经营秩序一般 ${orderGeneral}×${regCfg.orderGeneralPenalty}，下限 ${regCfg.minScore}`,
   });
 
   const operationStatus: ScoreDimensionResult = {
@@ -475,16 +524,15 @@ function calculateMerchantScoreV2025(
   // ============ 4. 专项分数、总分与等级 ============
   const specialResult = calculateSpecial(special, standard);
   const rawBase = enterpriseStrength.subtotal + hardwareFacilities.subtotal + operationStatus.subtotal;
-  const baseScore = r2(clamp(rawBase, 0, standard.totalBaseScore));
-  const totalScore = r2(clamp(baseScore + specialResult.netScore, 0, standard.totalBaseScore));
+  const baseScore = round2(clamp(rawBase, 0, standard.totalBaseScore));
+  const totalScore = round2(clamp(rawBase + specialResult.netScore, 0, standard.totalBaseScore));
 
   const sortedThresholds = [...standard.gradeThresholds].sort((a, b) => b.minScore - a.minScore);
   const baseGrade = (sortedThresholds.find(t => totalScore >= t.minScore)?.grade ?? 'D') as Grade;
 
   const order = standard.gradeOrder;
-  const baseIndex = order.indexOf(baseGrade);
-  const finalIndex = clamp(baseIndex + specialResult.downgradeLevel, 0, order.length - 1);
-  const finalGrade = order[finalIndex] ?? baseGrade;
+  // 官方汇总表等级完全按总分阈值判定，不再额外执行专项降级（降级信息仍保留在 special 结果中供查看）
+  const finalGrade = baseGrade;
   const finalThreshold = standard.gradeThresholds.find(t => t.grade === finalGrade);
 
   return {

@@ -100,15 +100,17 @@ export async function POST(request: NextRequest) {
     const semester = normalizeSemester(body.semester ?? batchDoc?.semester ?? 'spring');
     const standard = await getScoringStandard(year, semester);
 
-    // 4. 读取该年度/批次的专项加减分记录（取最新一条）
+    // 4. 读取该年度+学期的专项加减分记录（取最新一条，兼容批次 ObjectId 与批次编号两种关联）
     const special = await db
       .collection('evaluation_specialScore')
       .find({
         merchantNumber: entry.merchantNumber,
+        year,
+        semester,
         $or: [
           ...(entry.batchId ? [{ batchId: entry.batchId }] : []),
           ...(body.batchId ? [{ batchId: body.batchId }] : []),
-          { year },
+          ...(batchDoc?.batchId ? [{ batchId: batchDoc.batchId }] : []),
         ],
       })
       .sort({ updatedAt: -1, createdAt: -1 })

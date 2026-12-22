@@ -8,13 +8,44 @@
   "sourceDocument": "2026年秋季学期校园商贸服务项目评分表模板（2026-12 整理）",
   "totalBaseScore": 100,
   "gradeThresholds": [
-    { "grade": "A", "minScore": 90, "label": "优秀经营商户", "color": "#52c41a" },
-    { "grade": "B", "minScore": 75, "label": "良好经营商户", "color": "#1677ff" },
-    { "grade": "C", "minScore": 60, "label": "合格经营商户", "color": "#faad14" },
-    { "grade": "D", "minScore": 0, "label": "亟待提升商户", "color": "#ff4d4f" },
-    { "grade": "E", "minScore": -9999, "label": "不合格/责任事故商户", "color": "#8c8c8c" }
+    {
+      "grade": "A",
+      "minScore": 90,
+      "label": "优秀经营商户",
+      "color": "#52c41a"
+    },
+    {
+      "grade": "B",
+      "minScore": 75,
+      "label": "良好经营商户",
+      "color": "#1677ff"
+    },
+    {
+      "grade": "C",
+      "minScore": 60,
+      "label": "合格经营商户",
+      "color": "#faad14"
+    },
+    {
+      "grade": "D",
+      "minScore": 0,
+      "label": "亟待提升商户",
+      "color": "#ff4d4f"
+    },
+    {
+      "grade": "E",
+      "minScore": -9999,
+      "label": "不合格/责任事故商户",
+      "color": "#8c8c8c"
+    }
   ],
-  "gradeOrder": ["A", "B", "C", "D", "E"],
+  "gradeOrder": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
   "baselines": {
     "registeredCapitalCap": 3000,
     "socialInsuranceCap": 100,
@@ -28,9 +59,19 @@
   },
   "enterpriseStrength": {
     "maxScore": 16,
-    "registeredCapital": { "maxScore": 5, "totalWeight": 2, "projectWeight": 3 },
-    "businessYears": { "maxScore": 3, "fullYears": 6 },
-    "brand": { "maxScore": 3, "direct": true },
+    "registeredCapital": {
+      "maxScore": 5,
+      "totalWeight": 2,
+      "projectWeight": 3
+    },
+    "businessYears": {
+      "maxScore": 3,
+      "fullYears": 6
+    },
+    "brand": {
+      "maxScore": 3,
+      "direct": true
+    },
     "enterpriseType": {
       "maxScore": 4,
       "defaultScore": 1,
@@ -48,22 +89,46 @@
         "合伙企业": 1
       }
     },
-    "socialInsurance": { "maxScore": 1 },
+    "socialInsurance": {
+      "maxScore": 1
+    },
     "managementStandard": {
       "maxScore": 0,
-      "documents": { "maxScore": 0, "chainFullScore": 0, "independentFullScore": 0, "perMissing": 0 },
-      "professionalStaff": { "maxScore": 0, "baseScores": {}, "defaultBaseScore": 0, "perMissing": 0 }
+      "documents": {
+        "maxScore": 0,
+        "chainFullScore": 0,
+        "independentFullScore": 0,
+        "perMissing": 0
+      },
+      "professionalStaff": {
+        "maxScore": 0,
+        "baseScores": {},
+        "defaultBaseScore": 0,
+        "perMissing": 0
+      }
     }
   },
   "hardwareFacilities": {
     "maxScore": 5,
-    "businessArea": { "maxScore": 2, "indoorWeight": 1, "outdoorWeight": 0.5 },
-    "basicInvestment": { "maxScore": 0, "annualDepreciation": 0.1 },
-    "externalFacilities": { "maxScore": 3, "pointsPerItem": 1 }
+    "businessArea": {
+      "maxScore": 2,
+      "indoorWeight": 1,
+      "outdoorWeight": 0.5
+    },
+    "basicInvestment": {
+      "maxScore": 0,
+      "annualDepreciation": 0.1
+    },
+    "externalFacilities": {
+      "maxScore": 3,
+      "pointsPerItem": 1
+    }
   },
   "operationStatus": {
     "maxScore": 79,
-    "category": { "maxScore": 3 },
+    "category": {
+      "maxScore": 3
+    },
     "price": {
       "maxScore": 0,
       "surveyBaseScore": 0,
@@ -72,13 +137,27 @@
       "chainBonus": 0,
       "perNoPriceTag": 0
     },
-    "timeliness": { "maxScore": 1 },
-    "areaEfficiency": { "maxScore": 5 },
+    "timeliness": {
+      "maxScore": 1
+    },
+    "areaEfficiency": {
+      "maxScore": 5
+    },
     "satisfaction": {
       "maxScore": 20,
       "sources": [
-        { "field": "checkScore", "label": "清点评（5分制）", "max": 5, "weight": 2 },
-        { "field": "departmentEvaluationScore", "label": "二级单位评价（100分制）", "max": 100, "weight": 0.1 }
+        {
+          "field": "checkScore",
+          "label": "清点评（5分制）",
+          "max": 5,
+          "weight": 2
+        },
+        {
+          "field": "departmentEvaluationScore",
+          "label": "二级单位评价（10分制）",
+          "max": 10,
+          "weight": 1
+        }
       ]
     },
     "complaint": {
@@ -105,13 +184,59 @@
     }
   },
   "deductionRules": [
-    { "code": "4.1", "name": "无证无照", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "证照办理完成后下一次评价免除" },
-    { "code": "4.2", "name": "重复问题", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "整改完成后下一次评价免除" },
-    { "code": "4.3", "name": "拖欠租金", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "补缴满一年后的评价免除" },
-    { "code": "4.4", "name": "违规办卡", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "整改满一年后的评价免除" },
-    { "code": "4.5", "name": "抗拒检查/拒不配合", "points": -30, "downgradeLevel": 2, "recoveryPeriod": "整改满一年后的评价免除" },
-    { "code": "4.6", "name": "失信被执行", "points": -30, "downgradeLevel": 2, "recoveryPeriod": "解除失信满半年后的评价免除" },
-    { "code": "4.7", "name": "商业规划", "points": 0, "pointsOptions": [0, -10], "downgradeLevel": 0, "recoveryPeriod": "-" }
+    {
+      "code": "4.1",
+      "name": "无证无照",
+      "points": -15,
+      "downgradeLevel": 1,
+      "recoveryPeriod": "证照办理完成后下一次评价免除"
+    },
+    {
+      "code": "4.2",
+      "name": "重复问题",
+      "points": -15,
+      "downgradeLevel": 1,
+      "recoveryPeriod": "整改完成后下一次评价免除"
+    },
+    {
+      "code": "4.3",
+      "name": "拖欠租金",
+      "points": -15,
+      "downgradeLevel": 1,
+      "recoveryPeriod": "补缴满一年后的评价免除"
+    },
+    {
+      "code": "4.4",
+      "name": "违规办卡",
+      "points": -15,
+      "downgradeLevel": 1,
+      "recoveryPeriod": "整改满一年后的评价免除"
+    },
+    {
+      "code": "4.5",
+      "name": "抗拒检查/拒不配合",
+      "points": -30,
+      "downgradeLevel": 2,
+      "recoveryPeriod": "整改满一年后的评价免除"
+    },
+    {
+      "code": "4.6",
+      "name": "失信被执行",
+      "points": -30,
+      "downgradeLevel": 2,
+      "recoveryPeriod": "解除失信满半年后的评价免除"
+    },
+    {
+      "code": "4.7",
+      "name": "商业规划",
+      "points": 0,
+      "pointsOptions": [
+        0,
+        -10
+      ],
+      "downgradeLevel": 0,
+      "recoveryPeriod": "-"
+    }
   ],
   "directFailRules": [
     {

@@ -6,28 +6,62 @@
   "sourceDocument": "清华大学商贸项目考核评定标准（2024年4月22日制订，2024年12月1日修订）",
   "totalBaseScore": 100,
   "gradeThresholds": [
-    { "grade": "A", "minScore": 90, "label": "优秀经营商户", "color": "#52c41a" },
-    { "grade": "B", "minScore": 75, "label": "良好经营商户", "color": "#1677ff" },
-    { "grade": "C", "minScore": 60, "label": "合格经营商户", "color": "#faad14" },
-    { "grade": "D", "minScore": 0, "label": "亟待提升商户", "color": "#ff4d4f" }
+    {
+      "grade": "A",
+      "minScore": 90,
+      "label": "优秀经营商户",
+      "color": "#52c41a"
+    },
+    {
+      "grade": "B",
+      "minScore": 75,
+      "label": "良好经营商户",
+      "color": "#1677ff"
+    },
+    {
+      "grade": "C",
+      "minScore": 60,
+      "label": "合格经营商户",
+      "color": "#faad14"
+    },
+    {
+      "grade": "D",
+      "minScore": 0,
+      "label": "亟待提升商户",
+      "color": "#ff4d4f"
+    }
   ],
-  "gradeOrder": ["A", "B", "C", "D"],
+  "gradeOrder": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
   "baselines": {
     "registeredCapitalCap": 3000,
     "socialInsuranceCap": 100,
     "businessYearsCap": 6,
     "brandScore": 100,
     "area": 100,
-    "totalInvestment": 100,
-    "unitInvestment": 1,
+    "totalInvestment": 10,
+    "unitInvestment": 0.5,
     "categoryVarietySku": 20,
     "areaEfficiency": 5
   },
   "enterpriseStrength": {
     "maxScore": 22,
-    "registeredCapital": { "maxScore": 5, "totalWeight": 2, "projectWeight": 3 },
-    "businessYears": { "maxScore": 3, "fullYears": 6 },
-    "brand": { "maxScore": 3 },
+    "registeredCapital": {
+      "maxScore": 5,
+      "totalWeight": 2,
+      "projectWeight": 3
+    },
+    "businessYears": {
+      "maxScore": 3,
+      "fullYears": 6
+    },
+    "brand": {
+      "maxScore": 3
+    },
     "enterpriseType": {
       "maxScore": 4,
       "defaultScore": 1,
@@ -45,7 +79,9 @@
         "合伙企业": 1
       }
     },
-    "socialInsurance": { "maxScore": 2 },
+    "socialInsurance": {
+      "maxScore": 2
+    },
     "managementStandard": {
       "maxScore": 5,
       "documents": {
@@ -70,13 +106,25 @@
   },
   "hardwareFacilities": {
     "maxScore": 10,
-    "businessArea": { "maxScore": 2, "indoorWeight": 1, "outdoorWeight": 0.5 },
-    "basicInvestment": { "maxScore": 5, "annualDepreciation": 0.1 },
-    "externalFacilities": { "maxScore": 3, "pointsPerItem": 1 }
+    "businessArea": {
+      "maxScore": 2,
+      "indoorWeight": 1,
+      "outdoorWeight": 0.5
+    },
+    "basicInvestment": {
+      "maxScore": 5,
+      "annualDepreciation": 0.1
+    },
+    "externalFacilities": {
+      "maxScore": 3,
+      "pointsPerItem": 1
+    }
   },
   "operationStatus": {
     "maxScore": 68,
-    "category": { "maxScore": 5 },
+    "category": {
+      "maxScore": 5
+    },
     "price": {
       "maxScore": 8,
       "surveyBaseScore": 5,
@@ -85,15 +133,33 @@
       "chainBonus": 2,
       "perNoPriceTag": 1
     },
-    "timeliness": { "maxScore": 1 },
-    "areaEfficiency": { "maxScore": 8 },
+    "timeliness": {
+      "maxScore": 1
+    },
+    "areaEfficiency": {
+      "maxScore": 8
+    },
     "satisfaction": {
       "maxScore": 20,
       "sources": [
-        { "field": "publicReviewScore", "label": "大众点评（5分制）", "max": 5, "weight": 4 },
-        { "field": "checkScore", "label": "清点评（5分制）", "max": 5, "weight": 4 },
-        { "field": "departmentEvaluationScore", "label": "二级单位评价（100分制）", "max": 100, "weight": 2 },
-        { "field": "publicSatisfactionScore", "label": "满意度问卷（10分制）", "max": 10, "weight": 2 }
+        {
+          "field": "publicReviewScore",
+          "label": "大众点评（5分制）",
+          "max": 5,
+          "weight": 1
+        },
+        {
+          "field": "checkScore",
+          "label": "清点评（5分制）",
+          "max": 5,
+          "weight": 1
+        },
+        {
+          "field": "departmentEvaluationScore",
+          "label": "二级单位评价（10分制）",
+          "max": 10,
+          "weight": 1
+        }
       ]
     },
     "complaint": {
@@ -112,13 +178,66 @@
     }
   },
   "deductionRules": [
-    { "code": "4.1", "name": "无证无照", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "改正" },
-    { "code": "4.2", "name": "重复问题", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "改正后一年" },
-    { "code": "4.3", "name": "拖欠租金", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "改正后一年" },
-    { "code": "4.4", "name": "违规办卡", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "改正后一年" },
-    { "code": "4.5", "name": "抗拒检查/拒不整改", "points": -30, "downgradeLevel": 2, "recoveryPeriod": "恢复后半年" },
-    { "code": "4.6", "name": "失信被执行", "points": -30, "downgradeLevel": 2, "recoveryPeriod": "恢复后一年" },
-    { "code": "4.7", "name": "责任事故", "points": -30, "downgradeLevel": 2, "recoveryPeriod": "恢复后一年" },
-    { "code": "4.8", "name": "商业规划", "points": 0, "pointsOptions": [5, 0, -10], "downgradeLevel": 0, "recoveryPeriod": "-" }
+    {
+      "code": "4.1",
+      "name": "无证无照",
+      "points": -15,
+      "downgradeLevel": 1,
+      "recoveryPeriod": "改正"
+    },
+    {
+      "code": "4.2",
+      "name": "重复问题",
+      "points": -15,
+      "downgradeLevel": 1,
+      "recoveryPeriod": "改正后一年"
+    },
+    {
+      "code": "4.3",
+      "name": "拖欠租金",
+      "points": -15,
+      "downgradeLevel": 1,
+      "recoveryPeriod": "改正后一年"
+    },
+    {
+      "code": "4.4",
+      "name": "违规办卡",
+      "points": -15,
+      "downgradeLevel": 1,
+      "recoveryPeriod": "改正后一年"
+    },
+    {
+      "code": "4.5",
+      "name": "抗拒检查/拒不整改",
+      "points": -30,
+      "downgradeLevel": 2,
+      "recoveryPeriod": "恢复后半年"
+    },
+    {
+      "code": "4.6",
+      "name": "失信被执行",
+      "points": -30,
+      "downgradeLevel": 2,
+      "recoveryPeriod": "恢复后一年"
+    },
+    {
+      "code": "4.7",
+      "name": "责任事故",
+      "points": -30,
+      "downgradeLevel": 2,
+      "recoveryPeriod": "恢复后一年"
+    },
+    {
+      "code": "4.8",
+      "name": "商业规划",
+      "points": 0,
+      "pointsOptions": [
+        5,
+        0,
+        -10
+      ],
+      "downgradeLevel": 0,
+      "recoveryPeriod": "-"
+    }
   ]
 }

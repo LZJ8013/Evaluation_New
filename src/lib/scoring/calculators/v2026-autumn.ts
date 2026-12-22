@@ -21,7 +21,8 @@ const toNum = (value: unknown, fallback = 0): number => {
   return Number.isFinite(n) ? n : fallback;
 };
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-const r2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
+const r2 = (v: number) => Math.round((v + Number.EPSILON) * 10000) / 10000;
+const round2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
 const parseDate = (v: unknown): Date | null => {
   if (!v) return null;
   const d = new Date(v as any);
@@ -92,22 +93,25 @@ export function calculateV2026Autumn(
   // ===== 1. 企业实力（16分） =====
   const entItems: ScoreItemResult[] = [];
   const capitalCap = Math.max(1, toNum(b.registeredCapitalCap, 3000));
-  const aZ = entry.isChainStore
-    ? Math.max(0, toNum(entry.totalPaidInCapital ?? entry.totalRegisteredCapital, 0))
-    : 0;
+  const capitalBaseTotal = Math.max(0.01, toNum(entry.baselineCapitalTotal, capitalCap));
+  const capitalBaseProject = Math.max(0.01, toNum(entry.baselineCapitalProject, capitalCap));
+  const aZ = Math.max(0, toNum(entry.totalPaidInCapital ?? entry.totalRegisteredCapital, 0));
   const aD = Math.max(0, toNum(entry.paidInCapital ?? entry.projectRegisteredCapital, 0));
-  const capitalScore = clamp(
-    (aZ / capitalCap) * entCfg.registeredCapital.totalWeight +
-      (aD / capitalCap) * entCfg.registeredCapital.projectWeight,
-    0,
-    entCfg.registeredCapital.maxScore
-  );
+  let capitalRaw = 0;
+  if (aD > 0) {
+    capitalRaw = (aD / capitalBaseProject) * entCfg.registeredCapital.projectWeight;
+  } else if (aZ > 0) {
+    capitalRaw =
+      entCfg.registeredCapital.projectWeight +
+      (aZ / capitalBaseTotal) * entCfg.registeredCapital.totalWeight;
+  }
+  const capitalScore = clamp(capitalRaw, 0, entCfg.registeredCapital.maxScore);
   entItems.push({
     key: 'registeredCapital',
     name: '资本情况（实缴/注册资金）',
     maxScore: entCfg.registeredCapital.maxScore,
     score: r2(capitalScore),
-    detail: `总公司 ${aZ} 万 / ${capitalCap} 万 × ${entCfg.registeredCapital.totalWeight}${entry.isChainStore ? '' : '（非连锁按 0）'} + 本店 ${aD} 万 / ${capitalCap} 万 × ${entCfg.registeredCapital.projectWeight}`,
+    detail: `本店 ${aD} 万 / 基准 ${r2(capitalBaseProject)} 万；总公司 ${aZ} 万 / 基准 ${r2(capitalBaseTotal)} 万（本店有实缴按本店×3，否则 3+总公司×2，封顶 ${entCfg.registeredCapital.maxScore}）`,
   });
 
   const start = parseDate(entry.campusBusinessStartDate || entry.registrationDate);
@@ -162,15 +166,19 @@ export function calculateV2026Autumn(
     detail: `${typeMatched} → ${typeScore} 分`,
   });
 
-  const socialCap = Math.max(1, Math.min(toNum(b.socialInsuranceCap, 100), 100));
+  const socialMax = toNum(entry.baselineSocialMax, entCfg.socialInsurance.maxScore);
+  const socialCap = Math.max(
+    0.01,
+    toNum(entry.baselineSocial, Math.min(toNum(b.socialInsuranceCap, 100), 100))
+  );
   const socialCount = Math.max(0, toNum(entry.socialInsuranceCount, 0));
-  const socialScore = clamp((socialCount / socialCap) * entCfg.socialInsurance.maxScore, 0, entCfg.socialInsurance.maxScore);
+  const socialScore = clamp((socialCount / socialCap) * socialMax, 0, socialMax);
   entItems.push({
     key: 'socialInsurance',
     name: '社保人数',
     maxScore: entCfg.socialInsurance.maxScore,
     score: r2(socialScore),
-    detail: `${socialCount} 人 / ${socialCap} 人 × ${entCfg.socialInsurance.maxScore}`,
+    detail: `${socialCount} 人 / 基准 ${r2(socialCap)} 人 × ${r2(socialMax)}（标准满分 ${entCfg.socialInsurance.maxScore}，按评分表实际分值计）`,
   });
 
   const enterpriseStrength: ScoreDimensionResult = {
@@ -187,7 +195,7 @@ export function calculateV2026Autumn(
   const outdoor = Math.max(0, toNum(entry.outdoorArea, 0));
   let convertedArea = indoor * hwCfg.businessArea.indoorWeight + outdoor * hwCfg.businessArea.outdoorWeight;
   if (convertedArea <= 0) convertedArea = Math.max(0, toNum(entry.totalArea, 0));
-  const areaBase = Math.max(0.01, toNum(b.area, 100));
+  const areaBase = Math.max(0.01, toNum(entry.baselineArea, b.area ?? 100));
   const areaScore = clamp((convertedArea / areaBase) * hwCfg.businessArea.maxScore, 0, hwCfg.businessArea.maxScore);
   hwItems.push({
     key: 'businessArea',
@@ -220,7 +228,7 @@ export function calculateV2026Autumn(
 
   // ===== 3. 运营情况（79分） =====
   const opItems: ScoreItemResult[] = [];
-  const varietyBase = Math.max(0.01, toNum(b.categoryVarietySku, 20));
+  const varietyBase = Math.max(0.01, toNum(entry.baselineCategoryVariety, b.categoryVarietySku ?? 20));
   const varietyCount = Math.max(0, toNum(entry.categoryVarietyCount ?? entry.categoryCount, 0));
   const varietyScore = clamp((varietyCount / varietyBase) * opCfg.category.maxScore, 0, opCfg.category.maxScore);
   opItems.push({
@@ -249,7 +257,7 @@ export function calculateV2026Autumn(
   const revenue = Math.max(0, toNum(entry.averageRevenue3Years, 0));
   const efficiencyArea = toNum(entry.businessArea, 0) > 0 ? toNum(entry.businessArea, 0) : convertedArea;
   const efficiencyValue = efficiencyArea > 0 ? revenue / efficiencyArea : 0;
-  const efficiencyBase = Math.max(0.01, toNum(b.areaEfficiency, 5));
+  const efficiencyBase = Math.max(0.01, toNum(entry.baselineEfficiency, b.areaEfficiency ?? 5));
   const efficiencyScore = clamp(
     (efficiencyValue / efficiencyBase) * opCfg.areaEfficiency.maxScore,
     0,
@@ -263,30 +271,27 @@ export function calculateV2026Autumn(
     detail: `营业额 ${revenue} 万 / 面积 ${r2(efficiencyArea)}㎡ = 坪效 ${r2(efficiencyValue)} 万/㎡ / 基准 ${efficiencyBase} × ${opCfg.areaEfficiency.maxScore}`,
   });
 
+  // 满意度：官方评分表口径 S = 清点评×2 + 二级单位评分（10 分制，合计 20 分）
   const satCfg = opCfg.satisfaction;
-  const satWeightTotal = satCfg.sources.reduce((s, src) => s + src.weight, 0) || 1;
-  let satWeighted = 0;
-  const satParts: string[] = [];
-  for (const src of satCfg.sources) {
-    const raw = Math.max(0, toNum(entry[src.field], 0));
-    const normalized = clamp(raw / Math.max(0.01, src.max), 0, 1);
-    satWeighted += normalized * src.weight;
-    satParts.push(`${src.label.split('（')[0]} ${raw}→${r2(normalized)}`);
-  }
-  const satisfactionScore = clamp((satWeighted / satWeightTotal) * satCfg.maxScore, 0, satCfg.maxScore);
+  const checkRaw = Math.max(0, toNum(entry.checkScore, 0));
+  const deptRawInput = Math.max(0, toNum(entry.departmentEvaluationScore, 0));
+  const deptRaw = deptRawInput > 10 ? deptRawInput / 10 : deptRawInput;
+  const satisfactionScore = clamp(checkRaw * 2 + deptRaw, 0, satCfg.maxScore);
   opItems.push({
     key: 'satisfaction',
     name: '满意度',
     maxScore: satCfg.maxScore,
     score: r2(satisfactionScore),
-    detail: `清点评×2 + 二级单位评分折算（权重合计 ${satWeightTotal}）：${satParts.join('，')} → × ${satCfg.maxScore}`,
+    detail: `清点评 ${checkRaw}×2 + 二级单位评分 ${deptRawInput}（10 分制） = ${r2(satisfactionScore)}`,
   });
 
   const complaints = Math.max(0, toNum(entry.complaintsCount, 0));
   const resolved = Math.max(0, toNum(entry.resolvedCount, 0));
+  const complaintDenominator = Math.min(efficiencyValue, 3);
   const complaintRaw =
     efficiencyValue > 0
-      ? (-complaints * opCfg.complaint.unresolvedPenalty + resolved * opCfg.complaint.resolvedBonus) / efficiencyValue
+      ? (-complaints * opCfg.complaint.unresolvedPenalty + resolved * opCfg.complaint.resolvedBonus) /
+        Math.max(0.01, complaintDenominator)
       : -complaints * opCfg.complaint.unresolvedPenalty + resolved * opCfg.complaint.resolvedBonus;
   const complaintScore = clamp(complaintRaw, opCfg.complaint.minScore, 0);
   opItems.push({
@@ -294,7 +299,7 @@ export function calculateV2026Autumn(
     name: '投诉扣分项',
     maxScore: 0,
     score: r2(complaintScore),
-    detail: `(-${complaints}×${opCfg.complaint.unresolvedPenalty} + ${resolved}×${opCfg.complaint.resolvedBonus}) / 坪效 ${r2(efficiencyValue)}，下限 ${opCfg.complaint.minScore}`,
+    detail: `(-${complaints}×${opCfg.complaint.unresolvedPenalty} + ${resolved}×${opCfg.complaint.resolvedBonus}) / min(坪效 ${r2(efficiencyValue)}, 3)，下限 ${opCfg.complaint.minScore}`,
   });
 
   // 监管问题（50分）：S = 10 - a*4 + 20p + 20*(g/100)；非食品：(10 - a*4 + 20*(g/100)) / 30 × 50
@@ -346,16 +351,14 @@ export function calculateV2026Autumn(
   // ===== 4. 专项加减分、总分与等级 =====
   const specialResult = calculateSpecialV2026(special, standard);
   const rawBase = enterpriseStrength.subtotal + hardwareFacilities.subtotal + operationStatus.subtotal;
-  const baseScore = r2(clamp(rawBase, 0, standard.totalBaseScore));
-  const totalScore = r2(clamp(baseScore + specialResult.netScore, 0, standard.totalBaseScore));
+  const baseScore = round2(clamp(rawBase, 0, standard.totalBaseScore));
+  const totalScore = round2(clamp(rawBase + specialResult.netScore, 0, standard.totalBaseScore));
 
   const sortedThresholds = [...standard.gradeThresholds].sort((a, b) => b.minScore - a.minScore);
   const baseGrade = (sortedThresholds.find(t => totalScore >= t.minScore)?.grade ?? 'D') as Grade;
 
-  const order = standard.gradeOrder as Grade[];
-  const baseIndex = Math.max(0, order.indexOf(baseGrade));
-  const finalIndex = clamp(baseIndex + specialResult.downgradeLevel, 0, order.length - 1);
-  let finalGrade = order[finalIndex] ?? baseGrade;
+  // 官方汇总表等级完全按总分阈值判定，不额外执行专项降级；责任事故仍直接评级
+  let finalGrade = baseGrade;
   let directGrade: Grade | undefined;
   let gradeOverrideReason: string | undefined;
 
