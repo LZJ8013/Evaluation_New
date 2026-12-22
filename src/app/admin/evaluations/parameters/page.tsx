@@ -13,16 +13,21 @@ import { Settings, Save, Lock, Plus, RefreshCw, AlertTriangle } from 'lucide-rea
 
 interface StandardSummary {
   year: number;
+  semester: 'spring' | 'autumn';
   version: string;
   name: string;
   effectiveFrom: string;
+  status?: 'draft' | 'locked';
+  calculatorVersion?: string;
 }
 
 export default function AnnualRulesPage() {
   const [summaries, setSummaries] = useState<StandardSummary[]>([]);
-  const [selectedYear, setSelectedYear] = useState<string>('');
+  const [selectedPeriod, setSelectedPeriod] = useState<string>('');
   const [editingYear, setEditingYear] = useState<number | null>(null);
+  const [editingSemester, setEditingSemester] = useState<'spring' | 'autumn'>('spring');
   const [newYear, setNewYear] = useState('');
+  const [newSemester, setNewSemester] = useState<'spring' | 'autumn'>('spring');
   const [standard, setStandard] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -45,6 +50,7 @@ export default function AnnualRulesPage() {
   const applyStandardToForm = (data: any) => {
     setStandard(data);
     setEditingYear(data?.year ?? null);
+    setEditingSemester(data?.semester === 'autumn' ? 'autumn' : 'spring');
     setName(data?.name || '');
     setVersion(data?.version || '');
     setEffectiveFrom(data?.effectiveFrom || '');
@@ -57,32 +63,36 @@ export default function AnnualRulesPage() {
     setOperationText(JSON.stringify(data?.operationStatus || {}, null, 2));
   };
 
-  const loadSummaries = useCallback(async (preferredYear?: number) => {
+  const periodKey = (year: number, semester: 'spring' | 'autumn') => `${year}-${semester}`;
+
+  const loadSummaries = useCallback(async (preferredPeriod?: string) => {
     const res = await fetch('/api/evaluations/standards');
     const json = await res.json();
     if (json.success) {
       const list: StandardSummary[] = json.data?.standards || [];
       setSummaries(list);
-      const target = preferredYear ?? Number(selectedYear) ?? 0;
-      const defaultYear = list.find(s => s.year === target)?.year ?? list[0]?.year;
-      if (defaultYear) setSelectedYear(String(defaultYear));
+      const target = preferredPeriod ?? selectedPeriod;
+      const found = list.find(s => periodKey(s.year, s.semester) === target);
+      const next = found ? target : list[0] ? periodKey(list[0].year, list[0].semester) : '';
+      if (next) setSelectedPeriod(next);
     }
-  }, [selectedYear]);
+  }, [selectedPeriod]);
 
-  const loadStandard = useCallback(async (year: string) => {
-    if (!year) return;
+  const loadStandard = useCallback(async (period: string) => {
+    if (!period) return;
+    const [yearStr, semester] = period.split('-');
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/evaluations/standards?year=${year}`);
+      const res = await fetch(`/api/evaluations/standards?year=${yearStr}&semester=${semester}`);
       const json = await res.json();
       if (json.success) {
         applyStandardToForm(json.data);
       } else {
-        setError(json.error || '加载年度规则失败');
+        setError(json.error || '加载学期规则失败');
       }
     } catch (e) {
-      setError('加载年度规则失败');
+      setError('加载学期规则失败');
     } finally {
       setLoading(false);
     }
@@ -94,8 +104,8 @@ export default function AnnualRulesPage() {
   }, []);
 
   useEffect(() => {
-    if (selectedYear) loadStandard(selectedYear);
-  }, [selectedYear, loadStandard]);
+    if (selectedPeriod) loadStandard(selectedPeriod);
+  }, [selectedPeriod, loadStandard]);
 
   const parseJson = (label: string, text: string) => {
     try {
@@ -105,19 +115,22 @@ export default function AnnualRulesPage() {
     }
   };
 
-  const handleSave = async (targetYear?: number) => {
+  const handleSave = async (targetYear?: number, targetSemester?: 'spring' | 'autumn') => {
     if (isLocked) {
-      alert('该年度评价规则已锁定，不能修改');
+      alert('该学期评价规则已锁定，不能修改');
       return;
     }
     try {
-      const yearToSave = targetYear ?? editingYear ?? Number(selectedYear);
+      const yearToSave = targetYear ?? editingYear ?? Number(selectedPeriod.split('-')[0]);
+      const semesterToSave = targetSemester ?? editingSemester;
       if (!Number.isInteger(yearToSave)) {
         alert('请选择或填写有效的考核年度');
         return;
       }
       const payload = {
         year: yearToSave,
+        semester: semesterToSave,
+        calculatorVersion: standard?.calculatorVersion || 'v2025',
         name,
         version,
         effectiveFrom,
@@ -139,10 +152,11 @@ export default function AnnualRulesPage() {
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.error || '保存失败');
-      setSelectedYear(String(yearToSave));
-      await loadSummaries(yearToSave);
-      await loadStandard(String(yearToSave));
-      alert('年度评价规则保存成功');
+      const key = periodKey(yearToSave, semesterToSave);
+      setSelectedPeriod(key);
+      await loadSummaries(key);
+      await loadStandard(key);
+      alert('学期评价规则保存成功');
     } catch (e) {
       alert('保存失败：' + (e instanceof Error ? e.message : '未知错误'));
     } finally {
@@ -153,19 +167,22 @@ export default function AnnualRulesPage() {
   const handleCopyToNewYear = () => {
     const y = Number(newYear);
     if (!Number.isInteger(y) || y < 2000 || y > 2100) {
-      alert('请输入有效的新年度（如 2026）');
+      alert('请输入有效的新年度（如 2027）');
       return;
     }
-    if (summaries.some(s => s.year === y)) {
-      alert(`${y} 年度已存在，请直接选择编辑`);
-      setSelectedYear(String(y));
+    const key = periodKey(y, newSemester);
+    if (summaries.some(s => periodKey(s.year, s.semester) === key)) {
+      alert(`${y} 年${newSemester === 'autumn' ? '秋' : '春'}季规则已存在，请直接选择编辑`);
+      setSelectedPeriod(key);
       return;
     }
-    setStandard({ ...(standard || {}), year: y, status: 'draft' });
+    const oldYear = String(editingYear ?? selectedPeriod.split('-')[0]);
+    setStandard({ ...(standard || {}), year: y, semester: newSemester, status: 'draft' });
     setEditingYear(y);
-    setName(name.replace(String(selectedYear), String(y)));
-    setVersion(`${y}.1`);
-    alert(`已复制为 ${y} 年度草稿，请按新年份要求调整后点击“保存年度规则”`);
+    setEditingSemester(newSemester);
+    setName(name.replace(oldYear, String(y)));
+    setVersion(`${y}-${newSemester}.1`);
+    alert(`已复制为 ${y} 年${newSemester === 'autumn' ? '秋' : '春'}季草稿，请按新学期要求调整后点击“保存学期规则”`);
   };
 
   return (
@@ -174,21 +191,23 @@ export default function AnnualRulesPage() {
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-2xl font-bold flex items-center"><Settings className="mr-2 h-6 w-6" />年度评价规则设置</h1>
+            <h1 className="text-2xl font-bold flex items-center"><Settings className="mr-2 h-6 w-6" />年度/学期评价规则设置</h1>
             <p className="text-sm text-gray-600 mt-1">
-              每年可独立设定评价公式参数、分值、等级阈值和加减分规则；评价批次开始（进行中）时自动锁定该年度规则，锁定后不可修改。
+              按“年度 + 学期（春/秋）”独立设定评价公式参数、分值、等级阈值和加减分规则；对应学期评价批次开始（进行中）时自动锁定该规则，锁定后不可修改。
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-40"><SelectValue placeholder="选择年度" /></SelectTrigger>
+            <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+              <SelectTrigger className="w-56"><SelectValue placeholder="选择年度学期" /></SelectTrigger>
               <SelectContent>
                 {summaries.map(s => (
-                  <SelectItem key={s.year} value={String(s.year)}>{s.year} 年度（{s.version}）</SelectItem>
+                  <SelectItem key={`${s.year}-${s.semester}`} value={`${s.year}-${s.semester}`}>
+                    {s.year} 年{s.semester === 'autumn' ? '秋季' : '春季'}（{s.version}{s.status === 'locked' ? ' · 已锁定' : ''}）
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={() => { loadSummaries(); if (selectedYear) loadStandard(selectedYear); }}>
+            <Button variant="outline" onClick={() => { loadSummaries(); if (selectedPeriod) loadStandard(selectedPeriod); }}>
               <RefreshCw className="mr-1 h-4 w-4" />刷新
             </Button>
           </div>
@@ -196,10 +215,17 @@ export default function AnnualRulesPage() {
 
         <Card className="mb-4">
           <CardContent className="py-3 flex flex-wrap items-center gap-3 text-sm">
-            <span>新增年度：</span>
-            <Input className="w-32" placeholder="如 2026" value={newYear} onChange={e => setNewYear(e.target.value)} />
-            <Button variant="outline" onClick={handleCopyToNewYear}><Plus className="mr-1 h-4 w-4" />复制当前规则到新年度</Button>
-            <span className="text-gray-500">（年度不同规则可完全独立，互不影响）</span>
+            <span>新增规则：</span>
+            <Input className="w-28" placeholder="如 2027" value={newYear} onChange={e => setNewYear(e.target.value)} />
+            <Select value={newSemester} onValueChange={(v) => setNewSemester(v as 'spring' | 'autumn')}>
+              <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="spring">春季</SelectItem>
+                <SelectItem value="autumn">秋季</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button variant="outline" onClick={handleCopyToNewYear}><Plus className="mr-1 h-4 w-4" />复制当前规则到新年度学期</Button>
+            <span className="text-gray-500">（每个年度/学期规则独立，互不影响）</span>
           </CardContent>
         </Card>
 
@@ -208,7 +234,7 @@ export default function AnnualRulesPage() {
         {isLocked && (
           <div className="mb-4 p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 flex items-center">
             <Lock className="mr-2 h-4 w-4" />
-            该年度评价规则已锁定（批次：{standard?.lockedByBatchName || standard?.lockedByBatchId || '-'}，
+            该学期评价规则已锁定（批次：{standard?.lockedByBatchName || standard?.lockedByBatchId || '-'}，
             锁定时间：{standard?.lockedAt ? new Date(standard.lockedAt).toLocaleString() : '-'}），不可再修改。
           </div>
         )}
@@ -225,7 +251,7 @@ export default function AnnualRulesPage() {
                     {isLocked ? '已锁定' : '草稿可编辑'}
                   </Badge>
                 </CardTitle>
-                <CardDescription>正在编辑年度：{editingYear ?? standard.year}（保存后该年度生效），基础分满分：{standard.totalBaseScore || 100}</CardDescription>
+                <CardDescription>正在编辑：{editingYear ?? standard.year} 年{editingSemester === 'autumn' ? '秋季' : '春季'}学期（计算器：{standard.calculatorVersion || 'v2025'}），基础分满分：{standard.totalBaseScore || 100}</CardDescription>
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div><Label>标准名称</Label><Input value={name} disabled={isLocked} onChange={e => setName(e.target.value)} /></div>
@@ -265,7 +291,7 @@ export default function AnnualRulesPage() {
             <div className="flex items-center justify-between">
               <div className="text-xs text-gray-500 flex items-center"><AlertTriangle className="mr-1 h-3 w-3" />保存前请确认 JSON 格式正确；批次开始评价后将自动锁定。</div>
               <Button onClick={() => handleSave()} disabled={saving || isLocked}>
-                <Save className="mr-1 h-4 w-4" />{saving ? '保存中...' : '保存年度规则'}
+                <Save className="mr-1 h-4 w-4" />{saving ? '保存中...' : '保存学期规则'}
               </Button>
             </div>
           </div>

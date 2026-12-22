@@ -12,6 +12,7 @@ import type {
   SpecialScoreResult,
   GradeThreshold,
 } from './types';
+import { calculateV2026Autumn } from './calculators/v2026-autumn';
 
 export interface CalculateOptions {
   referenceDate?: Date;
@@ -132,6 +133,20 @@ function calculateSpecial(
 }
 
 export function calculateMerchantScore(
+  entry: ScoringEntryInput,
+  standard: ScoringStandard,
+  special?: SpecialScoreInput | null,
+  options: CalculateOptions = {}
+): ScoreCalculationResult {
+  const version = standard.calculatorVersion || 'v2025';
+  if (version === 'v2026-autumn') {
+    return calculateV2026Autumn(entry, standard, special, options);
+  }
+  const result = calculateMerchantScoreV2025(entry, standard, special, options);
+  return { ...result, calculatorVersion: version };
+}
+
+function calculateMerchantScoreV2025(
   entry: ScoringEntryInput,
   standard: ScoringStandard,
   special?: SpecialScoreInput | null,

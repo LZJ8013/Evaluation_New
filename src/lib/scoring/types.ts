@@ -2,7 +2,8 @@
 // 每年一份 ScoringStandard 保存到 scoring_standards 集合（year 唯一），
 // 对应年度的批次/录入/加减分/商户分值都通过 year 关联到该标准。
 
-export type Grade = 'A' | 'B' | 'C' | 'D';
+export type Grade = 'A' | 'B' | 'C' | 'D' | 'E';
+export type Semester = 'spring' | 'autumn';
 
 export interface GradeThreshold {
   grade: Grade;
@@ -42,8 +43,10 @@ export interface ScoringBaselines {
 
 export interface ScoringStandard {
   year: number;
+  semester?: Semester; // 学期：spring 春季 / autumn 秋季；规则按（年度 + 学期）管理
+  calculatorVersion?: string; // 计算器版本：v2025 / v2026-autumn
   version: string;
-  status?: 'draft' | 'locked'; // 年度规则状态：草稿可编辑；批次开始评价时锁定
+  status?: 'draft' | 'locked'; // 规则状态：草稿可编辑；对应学期批次开始评价时锁定
   lockedAt?: string;
   lockedByBatchId?: string;
   lockedByBatchName?: string;
@@ -167,6 +170,9 @@ export interface ScoreCalculationResult {
   year: number;
   standardVersion: string;
   standardName: string;
+  calculatorVersion?: string;
+  directGrade?: Grade;
+  gradeOverrideReason?: string;
   dimensions: {
     enterpriseStrength: ScoreDimensionResult;
     hardwareFacilities: ScoreDimensionResult;

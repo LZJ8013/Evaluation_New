@@ -1,51 +1,50 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getScoringStandard, listStandardYears, saveScoringStandard } from '@/lib/scoring/repository';
+import {
+  getScoringStandard,
+  listStandardYears,
+  listStandardPeriods,
+  saveScoringStandard,
+  normalizeSemester,
+} from '@/lib/scoring/repository';
 import type { ScoringStandard } from '@/lib/scoring/types';
-import { resolveEvaluationYear } from '@/lib/evaluation-year';
+import { resolveBatchForEdit } from '@/lib/evaluation-archiving';
 
 /**
  * GET /api/evaluations/standards
- * 查询年度评分标准（算法文件）
- * - ?year=2025：返回该年度完整标准
- * - ?batchId=...：按批次解析年度后返回标准
- * - 不传参数：返回可用年度列表及摘要
+ * - ?year=2025&semester=spring：返回该年度+学期完整标准
+ * - ?batchId=...：按批次解析年度+学期后返回标准
+ * - 不传参数：返回可用年度与年度+学期规则摘要
  */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const yearParam = searchParams.get('year');
+    const semesterParam = searchParams.get('semester');
     const batchId = searchParams.get('batchId');
 
     let year: number | null = null;
+    let semester = normalizeSemester(semesterParam);
+
     if (yearParam) {
       year = Number(yearParam);
       if (!Number.isFinite(year)) {
         return NextResponse.json({ success: false, error: 'year 参数无效' }, { status: 400 });
       }
     } else if (batchId) {
-      year = await resolveEvaluationYear(batchId);
-      if (!year) {
-        return NextResponse.json({ success: false, error: '无法从批次解析考核年度' }, { status: 404 });
+      const batch = await resolveBatchForEdit(batchId);
+      if (!batch) {
+        return NextResponse.json({ success: false, error: '评价批次不存在' }, { status: 404 });
       }
+      year = batch.year;
+      semester = normalizeSemester(batch.semester);
     }
 
     if (year !== null) {
-      const standard = await getScoringStandard(year);
+      const standard = await getScoringStandard(year, semester);
       return NextResponse.json({ success: true, data: standard });
     }
 
-    const years = await listStandardYears();
-    const standards = await Promise.all(
-      years.map(async y => {
-        const standard = await getScoringStandard(y);
-        return {
-          year: standard.year,
-          version: standard.version,
-          name: standard.name,
-          effectiveFrom: standard.effectiveFrom,
-        };
-      })
-    );
+    const [years, standards] = await Promise.all([listStandardYears(), listStandardPeriods()]);
     return NextResponse.json({ success: true, data: { years, standards } });
   } catch (error) {
     console.error('获取评分标准失败:', error);
@@ -58,7 +57,7 @@ export async function GET(request: NextRequest) {
 
 /**
  * PUT /api/evaluations/standards
- * 保存/更新草稿状态的年度评分规则；该年度已随批次开始评价锁定后拒绝修改。
+ * 保存/更新草稿状态的年度+学期评分规则；对应学期批次开始评价锁定后拒绝修改。
  */
 export async function PUT(request: NextRequest) {
   try {
@@ -67,13 +66,14 @@ export async function PUT(request: NextRequest) {
     if (!Number.isFinite(year)) {
       return NextResponse.json({ success: false, error: '缺少考核年度 year' }, { status: 400 });
     }
+    const semester = normalizeSemester(body.semester);
     const {
       _id, createdAt, updatedAt, status, lockedAt, lockedByBatchId, lockedByBatchName,
       ...editable
     } = body as Record<string, any>;
-    const standard = { ...editable, year } as ScoringStandard;
+    const standard = { ...editable, year, semester } as ScoringStandard;
     await saveScoringStandard(standard);
-    const saved = await getScoringStandard(year);
+    const saved = await getScoringStandard(year, semester);
     return NextResponse.json({ success: true, message: '评价规则保存成功', data: saved });
   } catch (error) {
     const message = error instanceof Error ? error.message : '保存评分标准失败';

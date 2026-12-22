@@ -10,6 +10,7 @@ export interface EvaluationArchive {
   batchObjectId?: string;
   batchName?: string;
   year: number;
+  semester?: string;
   merchantNumber: string;
   merchantName?: string;
   merchantSnapshot: Record<string, any> | null; // 归档时的商户年度快照

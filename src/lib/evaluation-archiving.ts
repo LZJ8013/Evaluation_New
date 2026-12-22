@@ -84,11 +84,13 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
     .toArray();
   specialsList.forEach(s => s.merchantNumber && merchantNumbers.add(s.merchantNumber));
 
+  const batchSemester = batch.semester === 'autumn' ? 'autumn' : 'spring';
   const scoresList = await scoresCol
     .find({
       year: batch.year,
       $or: [
         { batchId: { $in: batchIdAliases } },
+        { semester: batchSemester },
         { batchId: { $exists: false } },
         { batchId: null },
       ],
@@ -104,13 +106,22 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
     .toArray();
   const masterMap = new Map<string, any>(masters.map(m => [m.merchantNumber, m]));
 
-  const standardDoc = await db.collection(SCORING_STANDARDS_COLLECTION).findOne({ year: batch.year });
+  let standardDoc = await db.collection(SCORING_STANDARDS_COLLECTION).findOne({
+    year: batch.year,
+    semester: batchSemester,
+  });
+  if (!standardDoc) {
+    standardDoc = await db.collection(SCORING_STANDARDS_COLLECTION).findOne({
+      year: batch.year,
+      semester: { $exists: false },
+    } as any);
+  }
   let standardSnapshot: any = null;
   if (standardDoc) {
     const { _id, createdAt, updatedAt, ...rest } = standardDoc as any;
     standardSnapshot = rest;
   } else {
-    standardSnapshot = getBuiltinStandard(batch.year);
+    standardSnapshot = getBuiltinStandard(batch.year, batchSemester);
   }
 
   const mainEvals = await db
@@ -132,6 +143,7 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
     const specials = specialsList.filter(s => s.merchantNumber === merchantNumber);
     const score =
       scoresList.find(s => s.merchantNumber === merchantNumber) ||
+      (await scoresCol.findOne({ merchantNumber, year: batch.year, semester: batchSemester })) ||
       (await scoresCol.findOne({ merchantNumber, year: batch.year })) ||
       null;
     const mainEvalSnapshots = mainEvals.filter(m => m.merchantNumber === merchantNumber);
@@ -148,6 +160,7 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
       batchObjectId,
       batchName: batch.name,
       year: batch.year,
+      semester: batchSemester,
       merchantNumber,
       merchantName: snapshot?.name || master?.name || entry?.merchantShortName || '',
       merchantSnapshot: stripId(snapshot || master),
@@ -164,7 +177,7 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
 
     const { createdAt: archiveCreatedAt, ...archiveSet } = archiveDoc;
     await archivesCol.updateOne(
-      { batchId: batch.batchId, year: batch.year, merchantNumber },
+      { batchId: batch.batchId, year: batch.year, semester: batchSemester, merchantNumber },
       {
         $set: archiveSet,
         $setOnInsert: { createdAt: archiveCreatedAt },

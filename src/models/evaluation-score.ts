@@ -7,6 +7,7 @@ export interface MerchantEvaluationScore {
   merchantNumber: string;
   merchantName?: string;
   year: number; // 考核年度，对应 scoring_standards.year
+  semester?: string; // 学期：spring / autumn（同年度两个学期分值分开存储）
   batchId?: string; // 关联批次（批次编号或批次 _id）
   entryId?: string; // 关联评价录入 entryId / _id
   standardVersion: string;

@@ -18,6 +18,13 @@ export interface EvaluationEntry {
   professionalTraining?: string // 专业人才情况（持证上岗/无培训/无任命等）
   totalRegisteredCapital: number // 总公司注册资金（万元）
   projectRegisteredCapital: number // 本项目注册资金（万元）
+  // 2026 秋季起支持字段（兼容不同学期口径）
+  totalPaidInCapital?: number // 总公司实缴资金（万元）
+  paidInCapital?: number // 本项目实缴资金（万元）
+  brandRatingScore?: number // 商业品牌直接评分（0-3）
+  adminPenaltyCount?: number // 专业领域行政处罚数量
+  businessOrderScore?: number // 商贸秩序日常检查得分（0-100）
+  responsibleAccident?: boolean | string // 是否发生责任事故（直接评级 E）
   campusBusinessStartDate: string // 在校内开始经营日期
   businessType: string // 企业性质（注：此字段与商户模型中的businessScope不同，表示企业性质而非经营项目）
   socialInsuranceCount: number // 社保缴纳人数(人)
@@ -118,6 +125,12 @@ export interface CreateEvaluationEntryInput {
   merchantShortName: string
   totalRegisteredCapital: number
   projectRegisteredCapital: number
+  totalPaidInCapital?: number
+  paidInCapital?: number
+  brandRatingScore?: number
+  adminPenaltyCount?: number
+  businessOrderScore?: number
+  responsibleAccident?: boolean | string
   campusBusinessStartDate: string
   businessType: string
   socialInsuranceCount: number

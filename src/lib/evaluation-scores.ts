@@ -12,9 +12,15 @@ export interface SaveMerchantScoreInput {
   merchantNumber: string;
   merchantName?: string;
   year: number;
+  semester?: string;
   batchId?: string;
   entryId?: string;
   result: ScoreCalculationResult;
+}
+
+function normalizeSemester(value?: unknown): string {
+  const raw = String(value ?? '').trim().toLowerCase();
+  return raw === 'autumn' || raw === 'fall' || raw === '秋' || raw === '秋季' ? 'autumn' : 'spring';
 }
 
 /**
@@ -26,10 +32,12 @@ export async function saveMerchantYearlyScore(
   const collection = await getMerchantEvaluationScoresCollection();
   const now = new Date();
   const { result } = input;
+  const semester = normalizeSemester(input.semester);
   const doc: Omit<MerchantEvaluationScore, '_id' | 'createdAt'> = {
     merchantNumber: input.merchantNumber,
     merchantName: input.merchantName,
     year: input.year,
+    semester,
     batchId: input.batchId,
     entryId: input.entryId,
     standardVersion: result.standardVersion,
@@ -61,7 +69,7 @@ export async function saveMerchantYearlyScore(
   };
 
   const saved = await collection.findOneAndUpdate(
-    { merchantNumber: input.merchantNumber, year: input.year },
+    { merchantNumber: input.merchantNumber, year: input.year, semester },
     {
       $set: doc,
       $setOnInsert: { createdAt: now },
@@ -73,12 +81,14 @@ export async function saveMerchantYearlyScore(
 
 export async function getMerchantYearlyScores(query: {
   year?: number;
+  semester?: string;
   merchantNumber?: string;
   batchId?: string;
 }): Promise<MerchantEvaluationScore[]> {
   const collection = await getMerchantEvaluationScoresCollection();
   const filter: Record<string, any> = {};
   if (query.year !== undefined) filter.year = query.year;
+  if (query.semester) filter.semester = normalizeSemester(query.semester);
   if (query.merchantNumber) filter.merchantNumber = query.merchantNumber;
   if (query.batchId) {
     // 兼容批次编号与 ObjectId 两种关联方式
@@ -89,8 +99,9 @@ export async function getMerchantYearlyScores(query: {
 
 export async function getMerchantScoreByYearAndMerchant(
   merchantNumber: string,
-  year: number
+  year: number,
+  semester?: string
 ): Promise<MerchantEvaluationScore | null> {
   const collection = await getMerchantEvaluationScoresCollection();
-  return collection.findOne({ merchantNumber, year });
+  return collection.findOne({ merchantNumber, year, semester: normalizeSemester(semester) });
 }

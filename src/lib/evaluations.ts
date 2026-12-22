@@ -47,7 +47,7 @@ export async function createEvaluationBatch(input: CreateEvaluationBatchInput): 
   const status = input.status || 'draft';
   // 开始评价（active）时锁定该年度评分规则；未配置规则则不允许开始
   if (status === 'active') {
-    await lockScoringStandard(input.year, { batchId: input.batchId, batchName: input.name });
+    await lockScoringStandard(input.year, input.semester, { batchId: input.batchId, batchName: input.name });
   }
 
   const now = new Date();

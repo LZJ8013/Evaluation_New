@@ -74,7 +74,7 @@ export async function PUT(
       if (status === 'active' && existing.status !== 'active') {
         // 开始评价：锁定该年度评价规则，锁定后不可再修改公式/分值配置
         const updatedName = name || existing.name;
-        await lockScoringStandard(existing.year, {
+        await lockScoringStandard(existing.year, existing.semester, {
           batchId: existing.batchId,
           batchName: updatedName,
         });

@@ -6,7 +6,8 @@ import { getScoringStandard } from '@/lib/scoring/repository';
 import { calculateMerchantScore } from '@/lib/scoring/calculate';
 import { getMerchantYearlyScores, saveMerchantYearlyScore } from '@/lib/evaluation-scores';
 import { getMerchantsCollection } from '@/lib/merchants';
-import { assertBatchEditable } from '@/lib/evaluation-archiving';
+import { assertBatchEditable, resolveBatchForEdit } from '@/lib/evaluation-archiving';
+import { normalizeSemester } from '@/lib/scoring/repository';
 
 /**
  * GET /api/evaluations/scores
@@ -18,6 +19,7 @@ export async function GET(request: NextRequest) {
     const yearParam = searchParams.get('year');
     const scores = await getMerchantYearlyScores({
       year: yearParam ? parseInt(yearParam, 10) : undefined,
+      semester: searchParams.get('semester') || undefined,
       merchantNumber: searchParams.get('merchantNumber') || undefined,
       batchId: searchParams.get('batchId') || undefined,
     });
@@ -52,7 +54,7 @@ export async function POST(request: NextRequest) {
       if (!body.entry || typeof body.entry !== 'object') {
         return NextResponse.json({ success: false, error: '缺少评价录入数据 entry' }, { status: 400 });
       }
-      const standard = await getScoringStandard(year);
+      const standard = await getScoringStandard(year, body.semester);
       const result = calculateMerchantScore(body.entry, standard, body.specialScore || null);
       return NextResponse.json({ success: true, data: result });
     }
@@ -90,8 +92,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: '无法确定考核年度' }, { status: 400 });
     }
 
-    // 3. 读取该年度评分标准
-    const standard = await getScoringStandard(year);
+    // 3. 解析批次学期，读取该年度+学期的评分标准
+    const batchDoc =
+      (await resolveBatchForEdit(entry.batchId)) ||
+      (await resolveBatchForEdit(body.batchId)) ||
+      (body.batchId ? await resolveBatchForEdit(String(body.batchId)) : null);
+    const semester = normalizeSemester(body.semester ?? batchDoc?.semester ?? 'spring');
+    const standard = await getScoringStandard(year, semester);
 
     // 4. 读取该年度/批次的专项加减分记录（取最新一条）
     const special = await db
@@ -119,6 +126,7 @@ export async function POST(request: NextRequest) {
       merchantNumber: entry.merchantNumber,
       merchantName: merchant?.name || entry.merchantShortName,
       year,
+      semester,
       batchId: entry.batchId,
       entryId: entryIdStr,
       result,
@@ -136,6 +144,7 @@ export async function POST(request: NextRequest) {
           status: 'completed',
           scoreCalculationDetails: {
             year,
+            semester,
             standardVersion: result.standardVersion,
             standardName: result.standardName,
             baseScore: result.baseScore,
@@ -159,6 +168,7 @@ export async function POST(request: NextRequest) {
         scoreId: scoreDoc?._id,
         entryId: entryIdStr,
         year,
+        semester,
         saved: true,
       },
     });

@@ -1,0 +1,125 @@
+{
+  "year": 2026,
+  "semester": "autumn",
+  "calculatorVersion": "v2026-autumn",
+  "version": "2026-autumn.1",
+  "name": "2026年秋季学期校园商贸服务项目考核评定标准",
+  "effectiveFrom": "2026-09-01",
+  "sourceDocument": "2026年秋季学期校园商贸服务项目评分表模板（2026-12 整理）",
+  "totalBaseScore": 100,
+  "gradeThresholds": [
+    { "grade": "A", "minScore": 90, "label": "优秀经营商户", "color": "#52c41a" },
+    { "grade": "B", "minScore": 75, "label": "良好经营商户", "color": "#1677ff" },
+    { "grade": "C", "minScore": 60, "label": "合格经营商户", "color": "#faad14" },
+    { "grade": "D", "minScore": 0, "label": "亟待提升商户", "color": "#ff4d4f" },
+    { "grade": "E", "minScore": -9999, "label": "不合格/责任事故商户", "color": "#8c8c8c" }
+  ],
+  "gradeOrder": ["A", "B", "C", "D", "E"],
+  "baselines": {
+    "registeredCapitalCap": 3000,
+    "socialInsuranceCap": 100,
+    "businessYearsCap": 6,
+    "brandScore": 3,
+    "area": 100,
+    "totalInvestment": 100,
+    "unitInvestment": 1,
+    "categoryVarietySku": 20,
+    "areaEfficiency": 5
+  },
+  "enterpriseStrength": {
+    "maxScore": 16,
+    "registeredCapital": { "maxScore": 5, "totalWeight": 2, "projectWeight": 3 },
+    "businessYears": { "maxScore": 3, "fullYears": 6 },
+    "brand": { "maxScore": 3, "direct": true },
+    "enterpriseType": {
+      "maxScore": 4,
+      "defaultScore": 1,
+      "scores": {
+        "国有企业": 4,
+        "股份有限公司": 4,
+        "股份公司": 4,
+        "有限责任公司": 3,
+        "个人独资企业": 2,
+        "个人独资": 2,
+        "个体工商户": 1,
+        "个体户": 1,
+        "免证照审批": 1,
+        "免证照": 1,
+        "合伙企业": 1
+      }
+    },
+    "socialInsurance": { "maxScore": 1 },
+    "managementStandard": {
+      "maxScore": 0,
+      "documents": { "maxScore": 0, "chainFullScore": 0, "independentFullScore": 0, "perMissing": 0 },
+      "professionalStaff": { "maxScore": 0, "baseScores": {}, "defaultBaseScore": 0, "perMissing": 0 }
+    }
+  },
+  "hardwareFacilities": {
+    "maxScore": 5,
+    "businessArea": { "maxScore": 2, "indoorWeight": 1, "outdoorWeight": 0.5 },
+    "basicInvestment": { "maxScore": 0, "annualDepreciation": 0.1 },
+    "externalFacilities": { "maxScore": 3, "pointsPerItem": 1 }
+  },
+  "operationStatus": {
+    "maxScore": 79,
+    "category": { "maxScore": 3 },
+    "price": {
+      "maxScore": 0,
+      "surveyBaseScore": 0,
+      "comparisonBaseScore": 0,
+      "otherBaseScore": 0,
+      "chainBonus": 0,
+      "perNoPriceTag": 0
+    },
+    "timeliness": { "maxScore": 1 },
+    "areaEfficiency": { "maxScore": 5 },
+    "satisfaction": {
+      "maxScore": 20,
+      "sources": [
+        { "field": "checkScore", "label": "清点评（5分制）", "max": 5, "weight": 2 },
+        { "field": "departmentEvaluationScore", "label": "二级单位评价（100分制）", "max": 100, "weight": 0.1 }
+      ]
+    },
+    "complaint": {
+      "minScore": -20,
+      "unresolvedPenalty": 3,
+      "resolvedBonus": 2
+    },
+    "regulatory": {
+      "baseScore": 50,
+      "fireSeriousPenalty": 2,
+      "fireGeneralPenalty": 1,
+      "foodSafetyMaxPenalty": 10,
+      "orderSeriousPenalty": 2,
+      "orderGeneralPenalty": 1,
+      "minScore": 0,
+      "v2026": {
+        "professionalBase": 10,
+        "adminPenalty": 4,
+        "foodSafetyWeight": 20,
+        "businessOrderWeight": 20,
+        "nonFoodRescale": 1.6666666667,
+        "minScore": 0
+      }
+    }
+  },
+  "deductionRules": [
+    { "code": "4.1", "name": "无证无照", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "证照办理完成后下一次评价免除" },
+    { "code": "4.2", "name": "重复问题", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "整改完成后下一次评价免除" },
+    { "code": "4.3", "name": "拖欠租金", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "补缴满一年后的评价免除" },
+    { "code": "4.4", "name": "违规办卡", "points": -15, "downgradeLevel": 1, "recoveryPeriod": "整改满一年后的评价免除" },
+    { "code": "4.5", "name": "抗拒检查/拒不配合", "points": -30, "downgradeLevel": 2, "recoveryPeriod": "整改满一年后的评价免除" },
+    { "code": "4.6", "name": "失信被执行", "points": -30, "downgradeLevel": 2, "recoveryPeriod": "解除失信满半年后的评价免除" },
+    { "code": "4.7", "name": "商业规划", "points": 0, "pointsOptions": [0, -10], "downgradeLevel": 0, "recoveryPeriod": "-" }
+  ],
+  "directFailRules": [
+    {
+      "code": "5",
+      "name": "责任事故",
+      "field": "responsibleAccident",
+      "grade": "E",
+      "description": "因违规、违法行为导致严重经营过错或发生责任事故，使学校或相关部门造成损失的商户，评级直接为 E"
+    }
+  ]
+}
