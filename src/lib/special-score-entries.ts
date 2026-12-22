@@ -99,6 +99,7 @@ export async function getSpecialScoreEntries(query: SpecialScoreEntryQuery = {})
   
   if (query.batchId) filter.batchId = query.batchId
   if (query.year !== undefined) filter.year = query.year
+  if (query.semester) filter.semester = query.semester
   if (query.merchantNumber) filter.merchantNumber = { $regex: query.merchantNumber, $options: 'i' }
   if (query.merchantName) filter.merchantName = { $regex: query.merchantName, $options: 'i' }
   if (query.status) filter.status = query.status
