@@ -132,10 +132,14 @@ export async function GET(request: NextRequest) {
     };
 
     const periodStats = batches.map((b: any) => buildPeriodStats(b.year, b.semester, b));
-    const selectedKey = yearParam && semesterParam
-      ? periodKey(Number(yearParam), semesterParam)
-      : (periodStats[periodStats.length - 1]?.key || '');
-    const selected = periodStats.find(p => p.key === selectedKey) || periodStats[periodStats.length - 1] || null;
+    // 默认定位到最后有评价数据的批次；若都为空则回退最后一个批次
+    const latestPeriod = [...periodStats].reverse().find(p => p.evaluated > 0) || periodStats[periodStats.length - 1] || null;
+    const latestKey = latestPeriod?.key || '';
+    const requestedKey = yearParam && semesterParam ? periodKey(Number(yearParam), semesterParam) : '';
+    const selectedKey = requestedKey && periodStats.some(p => p.key === requestedKey)
+      ? requestedKey
+      : latestKey;
+    const selected = periodStats.find(p => p.key === selectedKey) || latestPeriod;
     const previous = selected
       ? periodStats[Math.max(0, periodStats.findIndex(p => p.key === selected.key) - 1)]
       : null;
@@ -172,6 +176,7 @@ export async function GET(request: NextRequest) {
           grades: p.grades,
         })),
         details,
+        latestKey,
         selected,
         previous: previous ? { key: previous.key, name: previous.name, avgScore: previous.avgScore, evaluated: previous.evaluated } : null,
         overall: {

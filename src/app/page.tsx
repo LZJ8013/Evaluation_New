@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { Menu, MenuButton, MenuItems, MenuItem } from '@headlessui/react';
 import { Line, Doughnut } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -21,8 +22,11 @@ import {
   Award,
   Building2,
   CalendarClock,
+  Check,
+  ChevronDown,
   ChevronRight,
   CircleAlert,
+  History,
   LayoutGrid,
   RefreshCw,
   Sparkles,
@@ -84,6 +88,7 @@ type DashboardData = {
   updatedAt: string;
   periods: PeriodSummary[];
   details: Record<string, PeriodDetail>;
+  latestKey: string;
   selected: PeriodDetail;
   previous: { key: string; name: string; avgScore: number; evaluated: number } | null;
   overall: { periods: number; evaluated: number; avgScore: number; grades: Record<string, number> };
@@ -354,7 +359,7 @@ export default function Home() {
                   实时数据
                 </span>
                 <span className="text-slate-600">·</span>
-                按各业态评分表口径统计
+                默认展示最新评价批次 · 按各业态评分表口径统计
               </p>
             </div>
           </div>
@@ -384,40 +389,85 @@ export default function Home() {
       </header>
 
       <div className="relative z-10 mx-auto max-w-[1600px] px-5 pb-10 pt-5 lg:px-8">
-        {/* 批次切换 */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {(data?.periods || []).map(p => {
-              const active = p.key === selectedKey;
-              return (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => setSelectedKey(p.key)}
-                  className={`group flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-all ${
-                    active
-                      ? 'border-cyan-300/50 bg-cyan-400/15 text-cyan-100 shadow-[0_0_22px_rgba(34,211,238,0.16)]'
-                      : 'border-white/10 bg-white/[0.035] text-slate-400 hover:border-white/20 hover:bg-white/[0.07] hover:text-slate-200'
-                  }`}
-                >
-                  <span>{p.shortName}</span>
-                  <span className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${active ? 'bg-cyan-300/20 text-cyan-200' : 'bg-white/5 text-slate-500'}`}>
-                    {p.avgScore.toFixed(1)}
+        {/* 批次菜单：默认最新批次，可切换历史批次 */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.035] px-4 py-3 backdrop-blur-xl">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1.5 text-[11px] text-slate-400">
+              <History className="h-3.5 w-3.5 text-cyan-300" />
+              评价批次
+            </span>
+            <Menu as="div" className="relative">
+              <MenuButton className="inline-flex min-w-[220px] items-center justify-between gap-2 rounded-xl border border-cyan-300/35 bg-cyan-400/10 px-3.5 py-2 text-xs font-medium text-cyan-50 shadow-[0_0_22px_rgba(34,211,238,0.12)] outline-none transition hover:border-cyan-300/60 hover:bg-cyan-400/15 data-[open]:border-cyan-300/70">
+                <span className="flex items-center gap-2">
+                  <span className="font-semibold">{selected?.shortName || '选择批次'}</span>
+                  {selectedKey && selectedKey === data?.latestKey && (
+                    <span className="rounded-md bg-cyan-300/20 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">最新</span>
+                  )}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="font-mono text-[11px] text-cyan-200/90">
+                    {selected ? `${selected.avgScore.toFixed(1)} 分` : ''}
                   </span>
-                </button>
-              );
-            })}
+                  <ChevronDown className="h-3.5 w-3.5 text-cyan-200" />
+                </span>
+              </MenuButton>
+              <MenuItems className="absolute left-0 z-50 mt-2 w-[320px] origin-top-left rounded-2xl border border-white/10 bg-[#0a1326]/95 p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)] backdrop-blur-xl focus:outline-none">
+                <div className="px-3 pb-1.5 pt-1 text-[10px] text-slate-500">选择要查看的评价批次</div>
+                {[...(data?.periods || [])].reverse().map(p => {
+                  const active = p.key === selectedKey;
+                  return (
+                    <MenuItem key={p.key}>
+                      {({ focus }) => (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedKey(p.key)}
+                          className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-xs transition ${
+                            active
+                              ? 'bg-cyan-400/15 text-cyan-100'
+                              : focus
+                                ? 'bg-white/[0.07] text-slate-100'
+                                : 'text-slate-300'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                              active ? 'border-cyan-300 bg-cyan-300 text-slate-950' : 'border-white/20'
+                            }`}>
+                              {active && <Check className="h-3 w-3" />}
+                            </span>
+                            <span className="font-medium">{p.shortName}</span>
+                            {p.key === data?.latestKey && (
+                              <span className="rounded-md bg-cyan-300/15 px-1.5 py-0.5 text-[10px] text-cyan-200">最新</span>
+                            )}
+                          </span>
+                          <span className="flex items-center gap-2 font-mono text-[11px]">
+                            <span className="text-slate-500">{p.evaluated}/{p.totalMerchants}家</span>
+                            <span className={active ? 'text-cyan-200' : 'text-slate-300'}>{p.avgScore.toFixed(1)}分</span>
+                          </span>
+                        </button>
+                      )}
+                    </MenuItem>
+                  );
+                })}
+              </MenuItems>
+            </Menu>
+            <span className="text-[11px] text-slate-500">默认显示最后一次评价数据，可通过菜单切换历史批次</span>
           </div>
-          <button
-            type="button"
-            onClick={() => loadDashboard(selectedKey)}
-            disabled={loading}
-            aria-label="刷新数据"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-300 transition hover:border-cyan-300/30 hover:text-cyan-200 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            刷新数据
-          </button>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-[11px] text-slate-500 sm:inline">
+              当前：{selected?.evaluated || 0}/{selected?.totalMerchants || 0} 家已评价
+            </span>
+            <button
+              type="button"
+              onClick={() => loadDashboard(selectedKey)}
+              disabled={loading}
+              aria-label="刷新数据"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-300 transition hover:border-cyan-300/30 hover:text-cyan-200 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              刷新数据
+            </button>
+          </div>
         </div>
 
         {error && (
