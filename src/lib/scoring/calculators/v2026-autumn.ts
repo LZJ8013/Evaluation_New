@@ -166,6 +166,8 @@ export function calculateV2026Autumn(
     detail: `${typeMatched} → ${typeScore} 分`,
   });
 
+  // 2026 秋标准文字社保满分为 1 分（新录入默认按 1 分）；
+  // 历史评分表多数分类实际按 2 分计算，导入数据带有 baselineSocialMax 时按评分表实际分值保留，保证历史数据与评分表一致
   const socialMax = toNum(entry.baselineSocialMax, entCfg.socialInsurance.maxScore);
   const socialCap = Math.max(
     0.01,
@@ -178,7 +180,7 @@ export function calculateV2026Autumn(
     name: '社保人数',
     maxScore: entCfg.socialInsurance.maxScore,
     score: r2(socialScore),
-    detail: `${socialCount} 人 / 基准 ${r2(socialCap)} 人 × ${r2(socialMax)}（标准满分 ${entCfg.socialInsurance.maxScore}，按评分表实际分值计）`,
+    detail: `${socialCount} 人 / 基准 ${r2(socialCap)} 人 × ${r2(socialMax)}（标准满分 ${r2(entCfg.socialInsurance.maxScore)} 分；评分表历史数据按分类实际 ${r2(socialMax)} 分计）`,
   });
 
   const enterpriseStrength: ScoreDimensionResult = {
@@ -352,7 +354,10 @@ export function calculateV2026Autumn(
   const specialResult = calculateSpecialV2026(special, standard);
   const rawBase = enterpriseStrength.subtotal + hardwareFacilities.subtotal + operationStatus.subtotal;
   const baseScore = round2(clamp(rawBase, 0, standard.totalBaseScore));
-  const totalScore = round2(clamp(rawBase + specialResult.netScore, 0, standard.totalBaseScore));
+  const rawTotalScore = round2(clamp(rawBase + specialResult.netScore, 0, standard.totalBaseScore));
+  // 核对规则：89.5 分（含）以上统一标注为 90 分（刚好达到 A 线）
+  const roundedToNinety = rawTotalScore >= 89.5 && rawTotalScore < 90;
+  const totalScore = roundedToNinety ? 90 : rawTotalScore;
 
   const sortedThresholds = [...standard.gradeThresholds].sort((a, b) => b.minScore - a.minScore);
   const baseGrade = (sortedThresholds.find(t => totalScore >= t.minScore)?.grade ?? 'D') as Grade;
@@ -384,6 +389,8 @@ export function calculateV2026Autumn(
     dimensions: { enterpriseStrength, hardwareFacilities, operationStatus },
     baseScore,
     special: specialResult,
+    rawTotalScore,
+    scoreAdjustNote: roundedToNinety ? '89.5分（含）以上按90分标注' : undefined,
     totalScore,
     baseGrade,
     finalGrade,

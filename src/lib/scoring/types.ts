@@ -180,6 +180,8 @@ export interface ScoreCalculationResult {
   };
   baseScore: number;
   special: SpecialScoreResult;
+  rawTotalScore?: number;
+  scoreAdjustNote?: string;
   totalScore: number;
   baseGrade: Grade;
   finalGrade: Grade;

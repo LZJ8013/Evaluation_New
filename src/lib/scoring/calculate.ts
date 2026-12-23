@@ -525,7 +525,10 @@ function calculateMerchantScoreV2025(
   const specialResult = calculateSpecial(special, standard);
   const rawBase = enterpriseStrength.subtotal + hardwareFacilities.subtotal + operationStatus.subtotal;
   const baseScore = round2(clamp(rawBase, 0, standard.totalBaseScore));
-  const totalScore = round2(clamp(rawBase + specialResult.netScore, 0, standard.totalBaseScore));
+  const rawTotalScore = round2(clamp(rawBase + specialResult.netScore, 0, standard.totalBaseScore));
+  // 核对规则：89.5 分（含）以上统一标注为 90 分（刚好达到 A 线）
+  const roundedToNinety = rawTotalScore >= 89.5 && rawTotalScore < 90;
+  const totalScore = roundedToNinety ? 90 : rawTotalScore;
 
   const sortedThresholds = [...standard.gradeThresholds].sort((a, b) => b.minScore - a.minScore);
   const baseGrade = (sortedThresholds.find(t => totalScore >= t.minScore)?.grade ?? 'D') as Grade;
@@ -542,6 +545,8 @@ function calculateMerchantScoreV2025(
     dimensions: { enterpriseStrength, hardwareFacilities, operationStatus },
     baseScore,
     special: specialResult,
+    rawTotalScore,
+    scoreAdjustNote: roundedToNinety ? '89.5分（含）以上按90分标注' : undefined,
     totalScore,
     baseGrade,
     finalGrade,

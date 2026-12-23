@@ -20,6 +20,27 @@ const parsed = JSON.parse(fs.readFileSync(path.join(root, 'scripts/eval-import-d
 const std2025 = JSON.parse(fs.readFileSync(path.join(root, 'src/lib/scoring/standards/2025.json'), 'utf8'));
 const std2026Autumn = JSON.parse(fs.readFileSync(path.join(root, 'src/lib/scoring/standards/2026-autumn.json'), 'utf8'));
 
+// 同事核对确认：以下 17 条评分表差异按评分表分数合计为准（其余按系统统一公式计算）
+const OFFICIAL_OVERRIDE_KEYS = new Set([
+  '2025-spring:M25050044',
+  '2025-autumn:M25050081',
+  '2025-autumn:M25050044',
+  '2026-spring:M25050126',
+  '2026-spring:M26050005',
+  '2026-spring:M25050081',
+  '2026-spring:M25050028',
+  '2026-spring:M25050045',
+  '2026-spring:M25050044',
+  '2026-spring:M26050003',
+  '2026-autumn:M25050087',
+  '2026-autumn:M25050032',
+  '2026-autumn:M26050018',
+  '2026-autumn:M25050041',
+  '2026-autumn:M25050088',
+  '2026-autumn:M25050042',
+  '2026-autumn:M26050016',
+]);
+
 async function main() {
 const now = new Date();
 const client = new MongoClient(process.env.MONGODB_URI as string);
@@ -33,6 +54,7 @@ for (const period of parsed) {
     'operationStatus.satisfaction': stdJson.operationStatus.satisfaction,
     'baselines.totalInvestment': stdJson.baselines.totalInvestment,
     'baselines.unitInvestment': stdJson.baselines.unitInvestment,
+    'enterpriseStrength.socialInsurance': stdJson.enterpriseStrength.socialInsurance,
     updatedAt: now,
   };
   await db.collection('scoring_standards').updateOne(
@@ -70,7 +92,27 @@ for (const period of parsed) {
         status: 'active',
       })),
     };
-    const result = calculateMerchantScore(rec.inputs, standard, specialInput, { referenceDate: new Date('2026-12-22T00:00:00+08:00') });
+    let result = calculateMerchantScore(rec.inputs, standard, specialInput, { referenceDate: new Date('2026-12-22T00:00:00+08:00') });
+
+    // 按核对意见：17 条评分表差异商户以评分表分数合计为准
+    if (OFFICIAL_OVERRIDE_KEYS.has(`${periodKey}:${rec.merchantNumber}`)) {
+      const officialScore = Number(Number(rec.officialTotal).toFixed(2));
+      // 89.5 分（含）以上统一标注为 90 分
+      const adjustedScore = officialScore >= 89.5 && officialScore < 90 ? 90 : officialScore;
+      const sortedThresholds = [...standard.gradeThresholds].sort((a: any, b: any) => b.minScore - a.minScore);
+      const grade = (sortedThresholds.find((t: any) => adjustedScore >= t.minScore)?.grade ?? 'D') as any;
+      const threshold = standard.gradeThresholds.find((t: any) => t.grade === grade);
+      result = {
+        ...result,
+        totalScore: adjustedScore,
+        baseGrade: grade,
+        finalGrade: grade,
+        grade,
+        gradeLabel: threshold?.label ?? grade,
+        gradeColor: threshold?.color ?? '#52c41a',
+        scoreAdjustNote: `按核对意见以评分表分数为准（评分表 ${officialScore} 分）`,
+      };
+    }
 
     const entryDoc: Record<string, any> = {
       entryId,
