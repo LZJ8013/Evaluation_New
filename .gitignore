@@ -32,6 +32,13 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!.env.docker.example
+
+# 部署备份与打包产物
+/deploy/backups/
+/deploy/seed/
+*.tar.gz
 
 # vercel
 .vercel
