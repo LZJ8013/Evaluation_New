@@ -302,7 +302,9 @@ export default function Home() {
     setLoading(true);
     setError('');
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    // 云端数据库跨国访问较慢时首次加载可能超过 20 秒，这里放宽到 45 秒；
+    // 迁移到服务器本地数据库后通常 1 秒内返回
+    const timeout = setTimeout(() => controller.abort(), 45000);
     try {
       const res = await fetch(`/api/dashboard${forceRefresh ? '?refresh=1' : ''}`, { cache: 'no-store', signal: controller.signal });
       let json: any = null;

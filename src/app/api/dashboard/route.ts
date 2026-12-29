@@ -32,9 +32,62 @@ function emptyGrades(): Record<string, number> {
 async function buildDashboardData(): Promise<DashboardBase> {
   const { db } = await connectToDatabase();
 
-  const [batchesRaw, scoresRaw, yearsRaw] = await Promise.all([
+  // 统计全部在数据库端聚合完成，只回传少量汇总数据，
+  // 避免把整张评分表（含 breakdown）拉到应用端造成几十秒的传输耗时
+  const [batchesRaw, facetRaw, yearsRaw] = await Promise.all([
     db.collection('evaluation_batches').find({}).toArray(),
-    db.collection('evaluation_scores').find({}, { projection: { breakdown: 0 } }).toArray(),
+    db.collection('evaluation_scores').aggregate([
+      {
+        $facet: {
+          stats: [
+            {
+              $group: {
+                _id: { y: '$year', s: '$semester' },
+                n: { $sum: 1 },
+                sum: { $sum: { $ifNull: ['$totalScore', 0] } },
+                zero: { $sum: { $cond: [{ $eq: ['$totalScore', 0] }, 1, 0] } },
+                A: { $sum: { $cond: [{ $eq: ['$finalGrade', 'A'] }, 1, 0] } },
+                B: { $sum: { $cond: [{ $eq: ['$finalGrade', 'B'] }, 1, 0] } },
+                C: { $sum: { $cond: [{ $eq: ['$finalGrade', 'C'] }, 1, 0] } },
+                r90: { $sum: { $cond: [{ $gte: ['$totalScore', 90] }, 1, 0] } },
+                r80: {
+                  $sum: {
+                    $cond: [{ $and: [{ $gte: ['$totalScore', 80] }, { $lt: ['$totalScore', 90] }] }, 1, 0],
+                  },
+                },
+                r70: {
+                  $sum: {
+                    $cond: [{ $and: [{ $gte: ['$totalScore', 70] }, { $lt: ['$totalScore', 80] }] }, 1, 0],
+                  },
+                },
+                r60: {
+                  $sum: {
+                    $cond: [{ $and: [{ $gte: ['$totalScore', 60] }, { $lt: ['$totalScore', 70] }] }, 1, 0],
+                  },
+                },
+                r0: { $sum: { $cond: [{ $lt: ['$totalScore', 60] }, 1, 0] } },
+              },
+            },
+          ],
+          merchants: [
+            { $sort: { totalScore: -1 } },
+            {
+              $group: {
+                _id: { y: '$year', s: '$semester' },
+                list: {
+                  $push: {
+                    mn: '$merchantNumber',
+                    name: '$merchantName',
+                    score: '$totalScore',
+                    grade: '$finalGrade',
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+    ]).toArray(),
     db.collection('merchant_years').find({}, {
       projection: {
         merchantNumber: 1, year: 1, semester: 1, name: 1, shortName: 1,
@@ -52,40 +105,43 @@ async function buildDashboardData(): Promise<DashboardBase> {
     yearMap.set(`${periodKey(y.year, y.semester)}:${y.merchantNumber}`, y);
   }
 
-  const scoresByPeriod = new Map<string, any[]>();
-  for (const s of scoresRaw as any[]) {
-    const key = periodKey(s.year, s.semester);
-    if (!scoresByPeriod.has(key)) scoresByPeriod.set(key, []);
-    scoresByPeriod.get(key)!.push(s);
+  const facet = (facetRaw[0] as any) || { stats: [], merchants: [] };
+  const statsByPeriod = new Map<string, any>();
+  for (const s of facet.stats as any[]) {
+    statsByPeriod.set(periodKey(s._id.y, s._id.s), s);
+  }
+  const merchantsByPeriod = new Map<string, any[]>();
+  for (const m of facet.merchants as any[]) {
+    merchantsByPeriod.set(periodKey(m._id.y, m._id.s), m.list || []);
   }
 
   const buildPeriodStats = (year: number, semester: string, batch?: any) => {
     const key = periodKey(year, semester);
-    const scores = scoresByPeriod.get(key) || [];
-    const grades = emptyGrades();
-    let sum = 0;
+    const stats = statsByPeriod.get(key) || { n: 0, sum: 0, zero: 0, A: 0, B: 0, C: 0, r90: 0, r80: 0, r70: 0, r60: 0, r0: 0 };
+    const list = merchantsByPeriod.get(key) || [];
+    const evaluated = Number(stats.n) || 0;
+    const sum = Number(stats.sum) || 0;
+    const grades = {
+      A: Number(stats.A) || 0,
+      B: Number(stats.B) || 0,
+      C: Number(stats.C) || 0,
+      D: Math.max(0, evaluated - (Number(stats.A) || 0) - (Number(stats.B) || 0) - (Number(stats.C) || 0)),
+    };
     const ranges = [
-      { range: '90-100', count: 0 },
-      { range: '80-89', count: 0 },
-      { range: '70-79', count: 0 },
-      { range: '60-69', count: 0 },
-      { range: '0-59', count: 0 },
+      { range: '90-100', count: Number(stats.r90) || 0 },
+      { range: '80-89', count: Number(stats.r80) || 0 },
+      { range: '70-79', count: Number(stats.r70) || 0 },
+      { range: '60-69', count: Number(stats.r60) || 0 },
+      { range: '0-59', count: Number(stats.r0) || 0 },
     ];
+
     const catMap = new Map<string, { name: string; count: number; sum: number; grades: Record<string, number> }>();
     const merchantRows: any[] = [];
 
-    for (const s of scores) {
-      const score = Number(s.totalScore) || 0;
-      sum += score;
-      const grade = (GRADES as readonly string[]).includes(s.finalGrade) ? s.finalGrade : 'D';
-      grades[grade] += 1;
-      if (score >= 90) ranges[0].count++;
-      else if (score >= 80) ranges[1].count++;
-      else if (score >= 70) ranges[2].count++;
-      else if (score >= 60) ranges[3].count++;
-      else ranges[4].count++;
-
-      const snap: any = yearMap.get(`${key}:${s.merchantNumber}`) || {};
+    for (const s of list as any[]) {
+      const score = Number(s.score) || 0;
+      const grade = (GRADES as readonly string[]).includes(s.grade) ? s.grade : 'D';
+      const snap: any = yearMap.get(`${key}:${s.mn}`) || {};
       const category = snap.secondaryCategory || snap.primaryCategory || '其他';
       if (!catMap.has(category)) {
         catMap.set(category, { name: category, count: 0, sum: 0, grades: emptyGrades() });
@@ -96,8 +152,8 @@ async function buildDashboardData(): Promise<DashboardBase> {
       cat.grades[grade] += 1;
 
       merchantRows.push({
-        merchantNumber: s.merchantNumber,
-        name: s.merchantName || snap.name || snap.shortName || s.merchantNumber,
+        merchantNumber: s.mn,
+        name: s.name || snap.name || snap.shortName || s.mn,
         score: Number(score.toFixed(2)),
         grade,
         category,
@@ -106,7 +162,6 @@ async function buildDashboardData(): Promise<DashboardBase> {
       });
     }
 
-    const evaluated = scores.length;
     const avgScore = evaluated ? sum / evaluated : 0;
     const categories = Array.from(catMap.values())
       .map(c => ({
@@ -130,7 +185,7 @@ async function buildDashboardData(): Promise<DashboardBase> {
       evaluated,
       avgScore: Number(avgScore.toFixed(2)),
       excellentRate: evaluated ? Number((((grades.A + grades.B) / evaluated) * 100).toFixed(1)) : 0,
-      zeroCount: scores.filter((s: any) => Number(s.totalScore) === 0).length,
+      zeroCount: Number(stats.zero) || 0,
       grades,
       ranges,
       categories,
