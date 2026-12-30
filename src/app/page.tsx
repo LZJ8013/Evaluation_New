@@ -580,7 +580,7 @@ export default function Home() {
             sub={`占已评价商户 ${gradeTotal ? (((selected.grades.A || 0) / gradeTotal) * 100).toFixed(1) : '0.0'}%`}
           />
           <KpiCard
-            label="0分商户"
+            label="未评分商户"
             value={selected.zeroCount}
             unit="家"
             icon={<CircleAlert className="h-5 w-5" />}

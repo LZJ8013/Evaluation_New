@@ -303,7 +303,7 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
     entriesCol
       .find(
         { batchId: { $in: aliases } },
-        { projection: { merchantNumber: 1, status: 1, totalScore: 1, grade: 1 } }
+        { projection: { merchantNumber: 1, status: 1, totalScore: 1, grade: 1, isZeroScore: 1, zeroScoreReason: 1 } }
       )
       .toArray(),
     // 评分结果：先按批次精确匹配
@@ -323,10 +323,16 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
     } as any);
   }
 
+  const zeroScoreSet = new Set<string>();
   const evaluatedSet = new Set<string>();
   const completedSet = new Set<string>();
   for (const entry of entries) {
     if (!entry.merchantNumber) continue;
+    // 历史导入的 0 分占位（未评分）不计入“已评价”，避免拉低均分和等级分布
+    if ((entry as any).isZeroScore || (entry.totalScore === 0 && (entry as any).zeroScoreReason)) {
+      zeroScoreSet.add(entry.merchantNumber);
+      continue;
+    }
     evaluatedSet.add(entry.merchantNumber);
     if (entry.status === 'completed' || typeof entry.totalScore === 'number') {
       completedSet.add(entry.merchantNumber);
@@ -337,7 +343,12 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
   const scores = exactScores;
   const scoreByMerchant = new Map<string, any>();
   scores.forEach((score) => {
-    if (score.merchantNumber) scoreByMerchant.set(score.merchantNumber, score);
+    if (!score.merchantNumber) return;
+    if (score.isZeroScore) {
+      zeroScoreSet.add(score.merchantNumber);
+      return;
+    }
+    scoreByMerchant.set(score.merchantNumber, score);
   });
 
   const gradeDistribution: Record<string, number> = {};
@@ -355,7 +366,11 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
   let averageScore = scoreCount > 0 ? scoreSum / scoreCount : 0;
   if (scoreCount === 0 && completedSet.size > 0) {
     const completedScores = entries.filter(
-      (entry) => entry.merchantNumber && completedSet.has(entry.merchantNumber) && typeof entry.totalScore === 'number'
+      (entry) =>
+        entry.merchantNumber &&
+        completedSet.has(entry.merchantNumber) &&
+        typeof entry.totalScore === 'number' &&
+        !(entry as any).isZeroScore
     );
     const sum = completedScores.reduce((acc, entry) => acc + (entry.totalScore || 0), 0);
     averageScore = completedScores.length > 0 ? sum / completedScores.length : 0;
@@ -385,6 +400,7 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
     draftMerchants,
     unevaluatedMerchants,
     scoredMerchants: scoreByMerchant.size,
+    zeroScoreMerchants: zeroScoreSet.size,
     averageScore,
     completionRate,
     gradeDistribution,
