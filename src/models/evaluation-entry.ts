@@ -26,6 +26,16 @@ export interface EvaluationEntry {
   adminPenaltyCount?: number // 专业领域行政处罚数量
   businessOrderScore?: number // 商贸秩序日常检查得分（0-100）
   responsibleAccident?: boolean | string // 是否发生责任事故（直接评级 E）
+  foodInvolvement?: string // 是否涉及食品（是/否，决定监管问题计分口径）
+  // 评分基准值（评分表按二级分类给出的分母，测试录入时可从正式评分表带出）
+  baselineCapitalTotal?: number // 总公司注册资金基准（万元）
+  baselineCapitalProject?: number // 本项目注册资金基准（万元）
+  baselineArea?: number // 经营面积基准（㎡）
+  baselineCategoryVariety?: number // 品类（SKU/服务种类）基准
+  baselineEfficiency?: number // 坪效基准（万元/㎡）
+  baselineSocial?: number // 社保人数基准（人）
+  baselineSocialMax?: number // 社保项满分
+  baselinePriceMin?: number // 同类别最低均价基准
   campusBusinessStartDate: string // 在校内开始经营日期
   businessType: string // 企业性质（注：此字段与商户模型中的businessScope不同，表示企业性质而非经营项目）
   socialInsuranceCount: number // 社保缴纳人数(人)
@@ -132,6 +142,15 @@ export interface CreateEvaluationEntryInput {
   adminPenaltyCount?: number
   businessOrderScore?: number
   responsibleAccident?: boolean | string
+  foodInvolvement?: string
+  baselineCapitalTotal?: number
+  baselineCapitalProject?: number
+  baselineArea?: number
+  baselineCategoryVariety?: number
+  baselineEfficiency?: number
+  baselineSocial?: number
+  baselineSocialMax?: number
+  baselinePriceMin?: number
   campusBusinessStartDate: string
   businessType: string
   socialInsuranceCount: number
@@ -238,6 +257,21 @@ export interface UpdateEvaluationEntryInput {
   businessYears?: number
   brandName?: string
   brandScore?: number
+  brandRatingScore?: number
+  adminPenaltyCount?: number
+  businessOrderScore?: number
+  responsibleAccident?: boolean | string
+  foodInvolvement?: string
+  totalPaidInCapital?: number
+  paidInCapital?: number
+  baselineCapitalTotal?: number
+  baselineCapitalProject?: number
+  baselineArea?: number
+  baselineCategoryVariety?: number
+  baselineEfficiency?: number
+  baselineSocial?: number
+  baselineSocialMax?: number
+  baselinePriceMin?: number
   professionalTraining?: string
   categoryVarietyCount?: number
   timelinessCount?: number

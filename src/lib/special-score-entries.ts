@@ -11,7 +11,7 @@ import { resolveEvaluationYear } from './evaluation-year'
 let client: MongoClient | undefined
 let db: Db | undefined
 
-async function connectToDatabase() {
+async function connectToDatabase(): Promise<Db> {
   const uri = process.env.MONGODB_URI
   if (!uri) {
     throw new Error('请在环境变量中设置MONGODB_URI')
@@ -21,9 +21,11 @@ async function connectToDatabase() {
   if (!client) {
     client = new MongoClient(uri)
     await client.connect()
+  }
+  if (!db) {
     db = client.db(dbName)
   }
-  return db!
+  return db
 }
 
 export async function getSpecialScoreEntriesCollection(): Promise<Collection<SpecialScoreEntry>> {

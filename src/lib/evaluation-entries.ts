@@ -91,6 +91,17 @@ export async function createEvaluationEntry(data: CreateEvaluationEntryInput): P
     ...(data.adminPenaltyCount !== undefined ? { adminPenaltyCount: data.adminPenaltyCount } : {}),
     ...(data.businessOrderScore !== undefined ? { businessOrderScore: data.businessOrderScore } : {}),
     ...(data.responsibleAccident !== undefined ? { responsibleAccident: data.responsibleAccident } : {}),
+    ...(data.foodInvolvement !== undefined ? { foodInvolvement: data.foodInvolvement } : {}),
+    ...(data.baselineCapitalTotal !== undefined ? { baselineCapitalTotal: data.baselineCapitalTotal } : {}),
+    ...(data.baselineCapitalProject !== undefined ? { baselineCapitalProject: data.baselineCapitalProject } : {}),
+    ...(data.baselineArea !== undefined ? { baselineArea: data.baselineArea } : {}),
+    ...(data.baselineCategoryVariety !== undefined
+      ? { baselineCategoryVariety: data.baselineCategoryVariety }
+      : {}),
+    ...(data.baselineEfficiency !== undefined ? { baselineEfficiency: data.baselineEfficiency } : {}),
+    ...(data.baselineSocial !== undefined ? { baselineSocial: data.baselineSocial } : {}),
+    ...(data.baselineSocialMax !== undefined ? { baselineSocialMax: data.baselineSocialMax } : {}),
+    ...(data.baselinePriceMin !== undefined ? { baselinePriceMin: data.baselinePriceMin } : {}),
     ...(data.professionalTraining !== undefined ? { professionalTraining: data.professionalTraining } : {}),
     ...(data.categoryVarietyCount !== undefined ? { categoryVarietyCount: data.categoryVarietyCount } : {}),
     ...(data.timelinessCount !== undefined ? { timelinessCount: data.timelinessCount } : {}),

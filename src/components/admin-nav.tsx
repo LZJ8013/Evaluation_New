@@ -188,6 +188,10 @@ export default function AdminNav() {
               <Star size={16} />
               <span>专项分数录入</span>
             </Link>
+            <Link href="/admin/evaluations/compare" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <BarChart2 size={16} />
+              <span>录入结果对比</span>
+            </Link>
             <Link href="/admin/evaluations/archives" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />
               <span>评价归档备查</span>

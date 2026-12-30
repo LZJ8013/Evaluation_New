@@ -25,6 +25,7 @@ interface EvaluationEntry {
   totalRegisteredCapital: number // 总公司注册资金（万元）
   projectRegisteredCapital: number // 本项目注册资金（万元）
   campusBusinessStartDate: string // 在校内开始经营日期
+  businessYears?: number // 经营年限（年，无开始日期时按此计分）
   businessType: string // 企业性质
   socialInsuranceCount: number // 社保缴纳人数(人)
   missingDocuments: number // 缺少文件项目数量（项）
@@ -63,6 +64,26 @@ interface EvaluationEntry {
   generalViolations: number // 一般违规行为（个）
   foodSafetyScore: number // 食品安全评估分数百分比
   remarks: string // 备注
+  // 2026 秋季学期评分表口径字段
+  totalPaidInCapital?: number // 总公司实缴资金（万元）
+  paidInCapital?: number // 本项目实缴资金（万元）
+  brandName?: string // 商业品牌名称
+  brandRatingScore?: number // 商业品牌直接评分（0-3）
+  categoryVarietyCount?: number // 现场 SKU/服务品类数量
+  timelinessCount?: number // 24小时营业/小时达等措施计数
+  adminPenaltyCount?: number // 专业领域行政处罚次数
+  businessOrderScore?: number // 商贸秩序日常检查得分（0-100）
+  foodInvolvement?: string // 是否涉及食品（是/否）
+  responsibleAccident?: boolean | string // 是否发生责任事故（直接评级 E）
+  // 评分基准值（评分表分母）
+  baselineCapitalTotal?: number
+  baselineCapitalProject?: number
+  baselineArea?: number
+  baselineCategoryVariety?: number
+  baselineEfficiency?: number
+  baselineSocial?: number
+  baselineSocialMax?: number
+  entryInfo?: { entryPerson?: string }
   createdAt: Date
   updatedAt: Date
 }
@@ -118,13 +139,38 @@ export default function EvaluationEntryPage() {
     seriousViolations: 0, // 严重违规行为（个）
     generalViolations: 0, // 一般违规行为（个）
     foodSafetyScore: 0, // 食品安全评估分数百分比
-    remarks: '' // 备注
+    remarks: '', // 备注
+    // 2026 秋季学期评分表口径字段
+    totalPaidInCapital: 0,
+    paidInCapital: 0,
+    brandName: '',
+    brandRatingScore: 0,
+    categoryVarietyCount: 0,
+    timelinessCount: 0,
+    adminPenaltyCount: 0,
+    businessOrderScore: 100,
+    foodInvolvement: '',
+    responsibleAccident: false,
+    // 评分基准值（评分表分母，选商户时自动带出）
+    baselineCapitalTotal: 0,
+    baselineCapitalProject: 0,
+    baselineArea: 0,
+    baselineCategoryVariety: 0,
+    baselineEfficiency: 0,
+    baselineSocial: 0,
+    baselineSocialMax: 0
   })
+  const [baselineSource, setBaselineSource] = useState('') // 基准值来源提示
+  const [entryPersonName, setEntryPersonName] = useState('') // 录入人（人工填报核对用）
 
-  // 获取评价录入数据
-  const fetchEvaluationEntries = async () => {
+  // 获取评价录入数据（按当前批次过滤）
+  const fetchEvaluationEntries = async (batchId?: string | null) => {
     try {
-      const response = await fetch('/api/evaluations/entries')
+      const targetBatch = batchId === undefined ? selectedBatchId : batchId
+      const params = new URLSearchParams()
+      if (targetBatch) params.set('batchId', targetBatch)
+      params.set('limit', '500')
+      const response = await fetch(`/api/evaluations/entries?${params.toString()}`)
       if (response.ok) {
         const result = await response.json()
         if (result.success && result.data) {
@@ -135,6 +181,64 @@ export default function EvaluationEntryPage() {
       }
     } catch (error) {
       console.error('获取评价录入数据错误:', error)
+    }
+  }
+
+  // 载入该商户在本学期的评分基准值（优先沿用正式评分表录入的基准，保证与正式结果可比）
+  const loadScoringBaselines = async (merchant: Merchant, batch: any, currentBatchId: string) => {
+    const year = batch?.year
+    const semester = String(batch?.semester || '').toLowerCase() === 'autumn' ? 'autumn' : 'spring'
+    if (!year) return
+    try {
+      const [standardRes, entriesRes] = await Promise.all([
+        fetch(`/api/evaluations/standards?year=${year}&semester=${semester}`),
+        fetch(
+          `/api/evaluations/entries?merchantNumber=${encodeURIComponent(merchant.merchantNumber)}` +
+            `&year=${year}&semester=${semester}&limit=50`
+        )
+      ])
+      const standardJson = await standardRes.json()
+      const baselines = standardJson?.data?.baselines || {}
+      const entriesJson = await entriesRes.json()
+      const list: any[] = entriesJson?.data?.entries || []
+      // 同一学期其它批次（正式批次）的录入即为评分表基准来源
+      const reference = list.find((item: any) => String(item.batchId) !== String(currentBatchId))
+
+      if (reference && (reference.baselineCapitalProject || reference.baselineArea)) {
+        setForm(prev => ({
+          ...prev,
+          foodInvolvement: prev.foodInvolvement || reference.foodInvolvement || reference.merchantSnapshot?.foodInvolvement || '',
+          baselineCapitalTotal: reference.baselineCapitalTotal || baselines.registeredCapitalCap || 0,
+          baselineCapitalProject: reference.baselineCapitalProject || baselines.registeredCapitalCap || 0,
+          baselineArea: reference.baselineArea || baselines.area || 0,
+          baselineCategoryVariety: reference.baselineCategoryVariety || baselines.categoryVarietySku || 0,
+          baselineEfficiency: reference.baselineEfficiency || baselines.areaEfficiency || 0,
+          baselineSocial: reference.baselineSocial || baselines.socialInsuranceCap || 0,
+          baselineSocialMax: reference.baselineSocialMax || 1
+        }))
+        setBaselineSource(`已带出 ${year} 年${semester === 'autumn' ? '秋' : '春'}季正式评分表的基准值`)
+      } else {
+        setForm(prev => ({
+          ...prev,
+          foodInvolvement:
+            prev.foodInvolvement ||
+            (String(merchant.foodInvolvement) === '是'
+              ? '是'
+              : String(merchant.foodInvolvement) === '否'
+                ? '否'
+                : ''),
+          baselineCapitalTotal: baselines.registeredCapitalCap || 0,
+          baselineCapitalProject: baselines.registeredCapitalCap || 0,
+          baselineArea: baselines.area || 0,
+          baselineCategoryVariety: baselines.categoryVarietySku || 0,
+          baselineEfficiency: baselines.areaEfficiency || 0,
+          baselineSocial: baselines.socialInsuranceCap || 0,
+          baselineSocialMax: 1
+        }))
+        setBaselineSource('未找到同批次正式录入，基准值取评分标准默认值，可手动调整')
+      }
+    } catch (error) {
+      console.error('载入评分基准值失败:', error)
     }
   }
 
@@ -178,10 +282,12 @@ export default function EvaluationEntryPage() {
   const handleBatchChange = async (batchId: string) => {
     setSelectedBatchId(batchId)
     setSelectedMerchant(null)
+    setBaselineSource('')
     const batch = batches.find((b: any) => String(b._id) === batchId)
     if (!batch) return
     try {
       await loadMerchantsForBatch(batch)
+      await fetchEvaluationEntries(batchId)
     } catch (error) {
       console.error('切换批次加载商户失败:', error)
     }
@@ -214,6 +320,7 @@ export default function EvaluationEntryPage() {
           return
         }
         setSelectedBatchId(String(targetBatch._id))
+        await fetchEvaluationEntries(String(targetBatch._id))
 
         const formattedMerchants = await loadMerchantsForBatch(targetBatch)
 
@@ -237,7 +344,6 @@ export default function EvaluationEntryPage() {
     }
 
     init()
-    fetchEvaluationEntries()
   }, [])
 
   // 查看评价录入详情
@@ -250,7 +356,7 @@ export default function EvaluationEntryPage() {
       totalRegisteredCapital: entry.totalRegisteredCapital,
       projectRegisteredCapital: entry.projectRegisteredCapital,
       campusBusinessStartDate: entry.campusBusinessStartDate,
-      businessYears: 0, // 计算得出
+      businessYears: entry.businessYears || 0,
       businessType: entry.businessType,
       socialInsuranceCount: entry.socialInsuranceCount,
       missingDocuments: entry.missingDocuments,
@@ -283,8 +389,26 @@ export default function EvaluationEntryPage() {
       seriousViolations: entry.seriousViolations,
       generalViolations: entry.generalViolations,
       foodSafetyScore: entry.foodSafetyScore,
-      remarks: entry.remarks
+      remarks: entry.remarks,
+      totalPaidInCapital: entry.totalPaidInCapital || 0,
+      paidInCapital: entry.paidInCapital || 0,
+      brandName: entry.brandName || '',
+      brandRatingScore: entry.brandRatingScore || 0,
+      categoryVarietyCount: entry.categoryVarietyCount || 0,
+      timelinessCount: entry.timelinessCount || 0,
+      adminPenaltyCount: entry.adminPenaltyCount || 0,
+      businessOrderScore: entry.businessOrderScore ?? 100,
+      foodInvolvement: entry.foodInvolvement || '',
+      responsibleAccident: entry.responsibleAccident === true || entry.responsibleAccident === '是',
+      baselineCapitalTotal: entry.baselineCapitalTotal || 0,
+      baselineCapitalProject: entry.baselineCapitalProject || 0,
+      baselineArea: entry.baselineArea || 0,
+      baselineCategoryVariety: entry.baselineCategoryVariety || 0,
+      baselineEfficiency: entry.baselineEfficiency || 0,
+      baselineSocial: entry.baselineSocial || 0,
+      baselineSocialMax: entry.baselineSocialMax || 0
     })
+    setBaselineSource('来自该条录入记录')
     // 设置对应的商户
     const merchant = merchants.find(m => m.merchantNumber === entry.merchantNumber)
     if (merchant) {
@@ -396,8 +520,26 @@ export default function EvaluationEntryPage() {
       seriousViolations: 0,
       generalViolations: 0,
       foodSafetyScore: 0,
-      remarks: ''
+      remarks: '',
+      totalPaidInCapital: 0,
+      paidInCapital: 0,
+      brandName: '',
+      brandRatingScore: 0,
+      categoryVarietyCount: 0,
+      timelinessCount: 0,
+      adminPenaltyCount: 0,
+      businessOrderScore: 100,
+      foodInvolvement: '',
+      responsibleAccident: false,
+      baselineCapitalTotal: 0,
+      baselineCapitalProject: 0,
+      baselineArea: 0,
+      baselineCategoryVariety: 0,
+      baselineEfficiency: 0,
+      baselineSocial: 0,
+      baselineSocialMax: 0
     })
+    setBaselineSource('')
     setSelectedMerchant(null)
     setEditingEntry(null)
     setIsDialogOpen(false)
@@ -428,8 +570,8 @@ export default function EvaluationEntryPage() {
 
       // 获取当前用户信息作为录入人员
       const currentUser = localStorage.getItem('user')
-      let entryPerson = 'unknown'
-      if (currentUser) {
+      let entryPerson = entryPersonName.trim() || 'unknown'
+      if (!entryPersonName.trim() && currentUser) {
         try {
           const userData = JSON.parse(currentUser)
           entryPerson = userData.username || userData.email || 'unknown'
@@ -475,6 +617,23 @@ export default function EvaluationEntryPage() {
         generalViolations: form.generalViolations,
         foodSafetyScore: form.foodSafetyScore,
         remarks: form.remarks,
+        totalPaidInCapital: form.totalPaidInCapital,
+        paidInCapital: form.paidInCapital,
+        brandName: form.brandName,
+        brandRatingScore: form.brandRatingScore,
+        categoryVarietyCount: form.categoryVarietyCount,
+        timelinessCount: form.timelinessCount || (form.has24HourService ? 1 : 0),
+        adminPenaltyCount: form.adminPenaltyCount,
+        businessOrderScore: form.businessOrderScore,
+        foodInvolvement: form.foodInvolvement,
+        responsibleAccident: form.responsibleAccident,
+        baselineCapitalTotal: form.baselineCapitalTotal,
+        baselineCapitalProject: form.baselineCapitalProject,
+        baselineArea: form.baselineArea,
+        baselineCategoryVariety: form.baselineCategoryVariety,
+        baselineEfficiency: form.baselineEfficiency,
+        baselineSocial: form.baselineSocial,
+        baselineSocialMax: form.baselineSocialMax,
         entryPerson: entryPerson
       }
 
@@ -517,6 +676,10 @@ export default function EvaluationEntryPage() {
       merchantShortName: merchant.name // 使用商户名称作为简称
     }))
     setMerchantSearchValue('')
+    const batch = batches.find((b: any) => String(b._id) === selectedBatchId)
+    if (batch) {
+      loadScoringBaselines(merchant, batch, String(batch._id))
+    }
   }
 
   // 获取商户分类列表
@@ -580,6 +743,16 @@ export default function EvaluationEntryPage() {
           >
             导入数据
           </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                const params = new URLSearchParams()
+                if (selectedBatchId) params.set('testBatch', selectedBatchId)
+                window.location.href = `/admin/evaluations/compare${params.toString() ? `?${params.toString()}` : ''}`
+              }}
+            >
+              录入结果对比
+            </Button>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button onClick={() => { setEditingEntry(null); resetForm(); }}>
@@ -655,13 +828,24 @@ export default function EvaluationEntryPage() {
                     </div>
                   </div>
                 </div>
-                <div>
-                  <Label>商户编号</Label>
-                  <Input
-                    value={selectedMerchant?.merchantNumber || ''}
-                    disabled
-                    placeholder="自动填充"
-                  />
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="entryPersonName">录入人（填报核对追踪）</Label>
+                    <Input
+                      id="entryPersonName"
+                      value={entryPersonName}
+                      onChange={(e) => setEntryPersonName(e.target.value)}
+                      placeholder="填写录入人姓名"
+                    />
+                  </div>
+                  <div>
+                    <Label>商户编号</Label>
+                    <Input
+                      value={selectedMerchant?.merchantNumber || ''}
+                      disabled
+                      placeholder="自动填充"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -726,14 +910,36 @@ export default function EvaluationEntryPage() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="businessYears">经营年限（年）</Label>
+                    <Label htmlFor="businessYears">经营年限（年，填写日期自动计算）</Label>
                     <Input
                       id="businessYears"
                       type="number"
+                      step="0.1"
                       value={form.businessYears}
-                      readOnly
-                      className="bg-gray-50"
-                      placeholder="自动计算"
+                      onChange={(e) => setForm({ ...form, businessYears: Number(e.target.value) })}
+                      placeholder="无开始日期时按此年限计分"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="totalPaidInCapital">总公司实缴资金（万元）</Label>
+                    <Input
+                      id="totalPaidInCapital"
+                      type="number"
+                      step="0.01"
+                      value={form.totalPaidInCapital}
+                      onChange={(e) => setForm({ ...form, totalPaidInCapital: Number(e.target.value) })}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="paidInCapital">本项目实缴资金（万元）</Label>
+                    <Input
+                      id="paidInCapital"
+                      type="number"
+                      step="0.01"
+                      value={form.paidInCapital}
+                      onChange={(e) => setForm({ ...form, paidInCapital: Number(e.target.value) })}
+                      placeholder="0"
                     />
                   </div>
                 </div>
@@ -744,12 +950,67 @@ export default function EvaluationEntryPage() {
                       <SelectValue placeholder="选择企业性质" />
                     </SelectTrigger>
                     <SelectContent className="bg-white border border-gray-200 shadow-lg">
-                      <SelectItem value="个体工商户" className="hover:bg-gray-50">个体工商户</SelectItem>
-                      <SelectItem value="有限责任公司" className="hover:bg-gray-50">有限责任公司</SelectItem>
+                      <SelectItem value="国有企业" className="hover:bg-gray-50">国有企业</SelectItem>
                       <SelectItem value="股份有限公司" className="hover:bg-gray-50">股份有限公司</SelectItem>
+                      <SelectItem value="有限责任公司" className="hover:bg-gray-50">有限责任公司</SelectItem>
+                      <SelectItem value="个人独资企业" className="hover:bg-gray-50">个人独资企业</SelectItem>
                       <SelectItem value="合伙企业" className="hover:bg-gray-50">合伙企业</SelectItem>
+                      <SelectItem value="个体工商户" className="hover:bg-gray-50">个体工商户</SelectItem>
+                      <SelectItem value="免证照" className="hover:bg-gray-50">免证照</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+              </div>
+
+              {/* 品牌与品类 */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-gray-900">品牌与品类</h3>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="brandName">商业品牌名称</Label>
+                    <Input
+                      id="brandName"
+                      value={form.brandName}
+                      onChange={(e) => setForm({ ...form, brandName: e.target.value })}
+                      placeholder="如：麦当劳、瑞幸咖啡"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="brandRatingScore">商业品牌评分（0-3 分）</Label>
+                    <Input
+                      id="brandRatingScore"
+                      type="number"
+                      step="0.5"
+                      min={0}
+                      max={3}
+                      value={form.brandRatingScore}
+                      onChange={(e) => {
+                        const value = Math.min(3, Math.max(0, Number(e.target.value)))
+                        setForm({ ...form, brandRatingScore: value })
+                      }}
+                      placeholder="0-3"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="categoryVarietyCount">品类数量（现场 SKU/服务种类）</Label>
+                    <Input
+                      id="categoryVarietyCount"
+                      type="number"
+                      value={form.categoryVarietyCount}
+                      onChange={(e) => setForm({ ...form, categoryVarietyCount: Number(e.target.value) })}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="timelinessCount">时效措施项数（24小时营业/小时达等）</Label>
+                    <Input
+                      id="timelinessCount"
+                      type="number"
+                      value={form.timelinessCount}
+                      onChange={(e) => setForm({ ...form, timelinessCount: Number(e.target.value) })}
+                      placeholder="每项 1 分，封顶 1 分"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1104,7 +1365,7 @@ export default function EvaluationEntryPage() {
                 <h3 className="text-lg font-semibold text-gray-900">评分信息</h3>
                 <div className="grid grid-cols-4 gap-4">
                   <div>
-                    <Label htmlFor="publicSatisfactionScore">群众满意度调查分值</Label>
+                    <Label htmlFor="publicSatisfactionScore">群众满意度调查分值（2026 秋不计分）</Label>
                     <Input
                       id="publicSatisfactionScore"
                       type="number"
@@ -1115,7 +1376,7 @@ export default function EvaluationEntryPage() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="publicReviewScore">大众点评分值</Label>
+                    <Label htmlFor="publicReviewScore">大众点评分值（2026 秋不计分）</Label>
                     <Input
                       id="publicReviewScore"
                       type="number"
@@ -1126,7 +1387,7 @@ export default function EvaluationEntryPage() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="checkScore">清点评分值</Label>
+                    <Label htmlFor="checkScore">清点评分值（5 分制）</Label>
                     <Input
                       id="checkScore"
                       type="number"
@@ -1137,7 +1398,7 @@ export default function EvaluationEntryPage() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="departmentEvaluationScore">二级单位评价百分制分值</Label>
+                    <Label htmlFor="departmentEvaluationScore">二级单位评价分值（10 分制）</Label>
                     <Input
                       id="departmentEvaluationScore"
                       type="number"
@@ -1195,7 +1456,7 @@ export default function EvaluationEntryPage() {
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-4 gap-4">
                   <div>
                     <Label htmlFor="foodSafetyScore">食品安全评估分数百分比</Label>
                     <Input
@@ -1207,10 +1468,139 @@ export default function EvaluationEntryPage() {
                       placeholder="0.00"
                     />
                   </div>
-                  <div></div>
-                  <div></div>
+                  <div>
+                    <Label htmlFor="foodInvolvement">是否涉及食品</Label>
+                    <Select
+                      value={form.foodInvolvement || ''}
+                      onValueChange={(value) => setForm({ ...form, foodInvolvement: value })}
+                    >
+                      <SelectTrigger className="bg-white">
+                        <SelectValue placeholder="选择是否涉及食品" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white border border-gray-200 shadow-lg">
+                        <SelectItem value="是">是</SelectItem>
+                        <SelectItem value="否">否（非食品单位按另一口径计分）</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="adminPenaltyCount">专业领域行政处罚次数</Label>
+                    <Input
+                      id="adminPenaltyCount"
+                      type="number"
+                      value={form.adminPenaltyCount}
+                      onChange={(e) => setForm({ ...form, adminPenaltyCount: Number(e.target.value) })}
+                      placeholder="每次扣 4 分"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="businessOrderScore">商贸秩序日常检查得分（0-100）</Label>
+                    <Input
+                      id="businessOrderScore"
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      max={100}
+                      value={form.businessOrderScore}
+                      onChange={(e) => {
+                        const value = Math.min(100, Math.max(0, Number(e.target.value)))
+                        setForm({ ...form, businessOrderScore: value })
+                      }}
+                      placeholder="100"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="responsibleAccident">是否发生责任事故（直接评级 E）</Label>
+                    <Select
+                      value={form.responsibleAccident ? 'true' : 'false'}
+                      onValueChange={(value) => setForm({ ...form, responsibleAccident: value === 'true' })}
+                    >
+                      <SelectTrigger className="bg-white">
+                        <SelectValue placeholder="选择是否发生责任事故" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white border border-gray-200 shadow-lg">
+                        <SelectItem value="false">否</SelectItem>
+                        <SelectItem value="true">是（评级直接为 E）</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
+              {/* 评分基准值 */}
+              <div className="space-y-3 rounded-md border border-gray-200 bg-gray-50 p-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-semibold text-gray-900">评分基准值（评分表分母）</h3>
+                  <span className="text-xs text-gray-500">{baselineSource || '选择商户后自动带出'}</span>
+                </div>
+                <div className="grid grid-cols-4 gap-3">
+                  <div>
+                    <Label htmlFor="baselineCapitalTotal">总公司注册资金基准（万元）</Label>
+                    <Input
+                      id="baselineCapitalTotal"
+                      type="number"
+                      step="0.01"
+                      value={form.baselineCapitalTotal}
+                      onChange={(e) => setForm({ ...form, baselineCapitalTotal: Number(e.target.value) })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="baselineCapitalProject">本项目注册资金基准（万元）</Label>
+                    <Input
+                      id="baselineCapitalProject"
+                      type="number"
+                      step="0.01"
+                      value={form.baselineCapitalProject}
+                      onChange={(e) => setForm({ ...form, baselineCapitalProject: Number(e.target.value) })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="baselineArea">经营面积基准（㎡）</Label>
+                    <Input
+                      id="baselineArea"
+                      type="number"
+                      step="0.01"
+                      value={form.baselineArea}
+                      onChange={(e) => setForm({ ...form, baselineArea: Number(e.target.value) })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="baselineCategoryVariety">品类数量基准</Label>
+                    <Input
+                      id="baselineCategoryVariety"
+                      type="number"
+                      step="0.01"
+                      value={form.baselineCategoryVariety}
+                      onChange={(e) => setForm({ ...form, baselineCategoryVariety: Number(e.target.value) })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="baselineEfficiency">坪效基准（万元/㎡）</Label>
+                    <Input
+                      id="baselineEfficiency"
+                      type="number"
+                      step="0.01"
+                      value={form.baselineEfficiency}
+                      onChange={(e) => setForm({ ...form, baselineEfficiency: Number(e.target.value) })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="baselineSocial">社保人数基准（人）</Label>
+                    <Input
+                      id="baselineSocial"
+                      type="number"
+                      step="0.01"
+                      value={form.baselineSocial}
+                      onChange={(e) => setForm({ ...form, baselineSocial: Number(e.target.value) })}
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500">
+                  基准值来自评分表（按二级分类给定），人工填报时自动沿用同期正式录入的基准，保证与正式结果可比；如评分表调整可在此直接修改。
+                </p>
+              </div>
+
               {/* 备注 */}
               <div>
                 <Label htmlFor="remarks">备注</Label>
@@ -1242,7 +1632,9 @@ export default function EvaluationEntryPage() {
       <Card>
         <CardHeader>
           <CardTitle>基本情况录入记录</CardTitle>
-          <CardDescription>查看和管理所有基本情况录入记录</CardDescription>
+          <CardDescription>
+            当前批次已录入 {evaluationEntries.length} 条 / 名册商户 {merchants.length} 家
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -1256,7 +1648,7 @@ export default function EvaluationEntryPage() {
                 <TableHead>经营年限(年)</TableHead>
                 <TableHead>总面积(㎡)</TableHead>
                 <TableHead>近三年营业额(万元)</TableHead>
-                <TableHead>综合评价</TableHead>
+                <TableHead>录入人</TableHead>
                 <TableHead>录入时间</TableHead>
                 <TableHead>操作</TableHead>
               </TableRow>
@@ -1282,16 +1674,7 @@ export default function EvaluationEntryPage() {
                   </TableCell>
                   <TableCell>{entry.totalArea || 0}</TableCell>
                   <TableCell>{entry.averageRevenue3Years || 0}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center space-x-2">
-                      <span className="font-medium">{entry.departmentEvaluationScore || 0}</span>
-                <Badge variant={(entry.departmentEvaluationScore || 0) >= 90 ? 'default' :
-                  (entry.departmentEvaluationScore || 0) >= 80 ? 'secondary' : 'destructive'}>
-                  {(entry.departmentEvaluationScore || 0) >= 90 ? '优秀' :
-                    (entry.departmentEvaluationScore || 0) >= 80 ? '良好' : '待改进'}
-                      </Badge>
-                    </div>
-                  </TableCell>
+                  <TableCell>{entry.entryInfo?.entryPerson || '-'}</TableCell>
                   <TableCell>{new Date(entry.createdAt).toLocaleDateString()}</TableCell>
                   <TableCell>
                     <div className="flex space-x-2">
