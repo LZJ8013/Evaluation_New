@@ -16,6 +16,8 @@ export interface SaveMerchantScoreInput {
   batchId?: string;
   entryId?: string;
   result: ScoreCalculationResult;
+  /** 测试批次按批次单独存放分值，避免覆盖同年度同学期的正式批次结果 */
+  isolateByBatch?: boolean;
 }
 
 function normalizeSemester(value?: unknown): string {
@@ -69,7 +71,9 @@ export async function saveMerchantYearlyScore(
   };
 
   const saved = await collection.findOneAndUpdate(
-    { merchantNumber: input.merchantNumber, year: input.year, semester },
+    input.isolateByBatch && input.batchId
+      ? { merchantNumber: input.merchantNumber, year: input.year, semester, batchId: input.batchId }
+      : { merchantNumber: input.merchantNumber, year: input.year, semester },
     {
       $set: doc,
       $setOnInsert: { createdAt: now },

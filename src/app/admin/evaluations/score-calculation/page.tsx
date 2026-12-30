@@ -47,9 +47,19 @@ function ScoreCalculationContent() {
         }
       }
 
-      const entriesQuery = batchInfo
-        ? `merchantNumber=${encodeURIComponent(merchantNumber)}&year=${batchInfo.year}&semester=${batchInfo.semester || 'spring'}`
-        : `merchantNumber=${encodeURIComponent(merchantNumber)}${batchId ? `&batchId=${encodeURIComponent(batchId)}` : ''}`
+      // 录入记录必须按批次精确定位（兼容批次 ObjectId 与批次编号），
+      // 否则同年度同学期的测试批次会取到正式批次的录入，算分也会写错对象
+      const batchAliases = batchInfo
+        ? [String(batchInfo._id), batchInfo.batchId].filter(Boolean)
+        : batchId
+          ? [String(batchId)]
+          : []
+      const entriesQuery =
+        batchAliases.length > 0
+          ? `merchantNumber=${encodeURIComponent(merchantNumber)}&batchAliases=${encodeURIComponent(
+              batchAliases.join(',')
+            )}`
+          : `merchantNumber=${encodeURIComponent(merchantNumber)}`
 
       const [merchantRes, entriesByBatchRes, entriesByMerchantRes] = await Promise.all([
         fetch(`/api/merchants?code=${encodeURIComponent(merchantNumber)}`),
@@ -71,13 +81,11 @@ function ScoreCalculationContent() {
       let entries = pickEntries(await entriesByBatchRes.json())
       if (entries.length === 0) {
         const allEntries = pickEntries(await entriesByMerchantRes.json())
-        entries = batchInfo
-          ? allEntries.filter(
-              (e: any) =>
-                Number(e.year) === Number(batchInfo.year) &&
-                (e.semester || 'spring') === (batchInfo.semester || 'spring')
-            )
-          : allEntries
+        // 批次已明确时只接受本批次的录入，不再退化为按年度+学期匹配，避免串入正式批次数据
+        entries =
+          batchAliases.length > 0
+            ? allEntries.filter((e: any) => batchAliases.includes(String(e.batchId || '')))
+            : allEntries
       }
       if (entries.length === 0) {
         setEvaluationEntry(null)
@@ -90,14 +98,16 @@ function ScoreCalculationContent() {
       // 读取对应年度+学期的评分标准 + 专项分
       const standardYear = entry.year || batchInfo?.year
       const standardSemester = entry.semester || batchInfo?.semester || 'spring'
+      // 专项分页面按批次编号（BATCH_...）保存，优先用它查询，避免与批次 _id 不匹配
+      const specialBatchId = batchInfo?.batchId || batchId
       const [standardRes, specialRes] = await Promise.all([
         standardYear
           ? fetch(`/api/evaluations/standards?year=${standardYear}&semester=${standardSemester}`)
           : batchId
             ? fetch(`/api/evaluations/standards?batchId=${encodeURIComponent(batchId)}`)
             : fetch(`/api/evaluations/standards?year=2025`),
-        batchId
-          ? fetch(`/api/evaluations/special-scores?merchantNumber=${encodeURIComponent(merchantNumber)}&batchId=${encodeURIComponent(batchId)}`)
+        specialBatchId
+          ? fetch(`/api/evaluations/special-scores?merchantNumber=${encodeURIComponent(merchantNumber)}&batchId=${encodeURIComponent(specialBatchId)}`)
           : fetch(`/api/evaluations/special-scores?merchantNumber=${encodeURIComponent(merchantNumber)}`),
       ])
 

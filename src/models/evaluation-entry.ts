@@ -299,6 +299,7 @@ export interface ReviewEvaluationEntryInput {
 // 评价录入查询条件
 export interface EvaluationEntryQuery {
   batchId?: string;
+  batchIds?: string[]; // 批次别名（批次 _id 与批次编号）批量匹配
   year?: number;
   semester?: 'spring' | 'autumn';
   merchantNumber?: string;

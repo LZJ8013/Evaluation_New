@@ -331,7 +331,9 @@ export async function getEvaluationEntries(query: EvaluationEntryQuery = {}): Pr
   
   const filter: any = {};
   
-  if (query.batchId) {
+  if (query.batchIds && query.batchIds.length > 0) {
+    filter.batchId = { $in: query.batchIds };
+  } else if (query.batchId) {
     filter.batchId = query.batchId;
   }
 

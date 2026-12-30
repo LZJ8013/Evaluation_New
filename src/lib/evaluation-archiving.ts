@@ -85,15 +85,20 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
   specialsList.forEach(s => s.merchantNumber && merchantNumbers.add(s.merchantNumber));
 
   const batchSemester = batch.semester === 'autumn' ? 'autumn' : 'spring';
+  // 测试批次的分值独立存放，归档时只取本批次的分值，避免把正式批次结果归档进测试批次
   const scoresList = await scoresCol
-    .find({
-      year: batch.year,
-      $or: [
-        { semester: batchSemester },
-        { batchId: { $in: batchIdAliases } },
-        ...(batchSemester === 'spring' ? [{ semester: { $exists: false } }] : []),
-      ],
-    })
+    .find(
+      batch.isTest
+        ? { batchId: { $in: batchIdAliases } }
+        : {
+            year: batch.year,
+            $or: [
+              { semester: batchSemester },
+              { batchId: { $in: batchIdAliases } },
+              ...(batchSemester === 'spring' ? [{ semester: { $exists: false } }] : []),
+            ],
+          }
+    )
     .toArray();
   scoresList.forEach(s => s.merchantNumber && merchantNumbers.add(s.merchantNumber));
 

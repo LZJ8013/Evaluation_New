@@ -104,10 +104,18 @@ export async function getEvaluationBatches(): Promise<EvaluationBatch[]> {
 export async function getEvaluationBatchesWithStats(): Promise<EvaluationBatchWithStats[]> {
   const batches = await getEvaluationBatches();
   return Promise.all(
-    batches.map(async (batch) => ({
-      ...batch,
-      stats: await getEvaluationBatchStats(batch),
-    }))
+    batches.map(async (batch) => {
+      try {
+        return {
+          ...batch,
+          stats: await getEvaluationBatchStats(batch),
+        };
+      } catch (error) {
+        // 单个批次统计失败不应导致整个批次列表报错
+        console.error(`获取批次 ${batch.batchId} 统计失败:`, error);
+        return { ...batch };
+      }
+    })
   );
 }
 

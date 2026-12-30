@@ -23,8 +23,13 @@ export async function GET(request: NextRequest) {
     }
     
     // 获取评价录入列表
+    const batchAliases = (searchParams.get('batchAliases') || '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
     const query: EvaluationEntryQuery = {
       batchId: searchParams.get('batchId') || undefined,
+      batchIds: batchAliases.length > 0 ? batchAliases : undefined,
       year: searchParams.get('year') ? parseInt(searchParams.get('year')!) : undefined,
       semester: (searchParams.get('semester') as 'spring' | 'autumn' | null) || undefined,
       merchantNumber: searchParams.get('merchantNumber') || undefined,

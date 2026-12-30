@@ -1,13 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { connectToDatabase } from '@/lib/mongodb';
-import { getEvaluationEntryById, getEvaluationEntriesCollection } from '@/lib/evaluation-entries';
-import { resolveEvaluationYear } from '@/lib/evaluation-year';
+import { getMerchantYearlyScores } from '@/lib/evaluation-scores';
 import { getScoringStandard } from '@/lib/scoring/repository';
 import { calculateMerchantScore } from '@/lib/scoring/calculate';
-import { getMerchantYearlyScores, saveMerchantYearlyScore } from '@/lib/evaluation-scores';
-import { getMerchantsCollection } from '@/lib/merchants';
-import { assertBatchEditable, resolveBatchForEdit } from '@/lib/evaluation-archiving';
-import { normalizeSemester } from '@/lib/scoring/repository';
+import { calculateAndSaveEntryScore } from '@/lib/scoring/save-entry-score';
 
 /**
  * GET /api/evaluations/scores
@@ -60,117 +55,23 @@ export async function POST(request: NextRequest) {
     }
 
     // ===== 正式算分并保存 =====
-    const { db } = await connectToDatabase();
-
-    // 1. 定位评价录入
-    let entry: any = null;
-    if (body.entryId) {
-      entry = await getEvaluationEntryById(String(body.entryId));
-    } else if (body.merchantNumber) {
-      const entries = await getEvaluationEntriesCollection();
-      const filter: Record<string, any> = { merchantNumber: body.merchantNumber };
-      if (body.batchId) {
-        filter.$or = [{ batchId: body.batchId }, { batchId: String(body.batchId) }];
-      }
-      entry = await entries.find(filter).sort({ createdAt: -1 }).limit(1).next();
-    }
-
-    if (!entry) {
-      return NextResponse.json({ success: false, error: '未找到对应的评价录入记录' }, { status: 404 });
-    }
-
-    // 批次结束归档后禁止重新算分修改
-    await assertBatchEditable(entry.batchId, body.batchId);
-
-    // 2. 确定考核年度（请求指定 > 录入记录 > 批次解析）
-    const year =
-      (body.year ? Number(body.year) : null) ||
-      entry.year ||
-      (await resolveEvaluationYear(entry.batchId)) ||
-      (await resolveEvaluationYear(body.batchId));
-    if (!year || !Number.isFinite(year)) {
-      return NextResponse.json({ success: false, error: '无法确定考核年度' }, { status: 400 });
-    }
-
-    // 3. 解析批次学期，读取该年度+学期的评分标准
-    const batchDoc =
-      (await resolveBatchForEdit(entry.batchId)) ||
-      (await resolveBatchForEdit(body.batchId)) ||
-      (body.batchId ? await resolveBatchForEdit(String(body.batchId)) : null);
-    const semester = normalizeSemester(body.semester ?? batchDoc?.semester ?? 'spring');
-    const standard = await getScoringStandard(year, semester);
-
-    // 4. 读取该年度+学期的专项加减分记录（取最新一条，兼容批次 ObjectId 与批次编号两种关联）
-    const special = await db
-      .collection('evaluation_specialScore')
-      .find({
-        merchantNumber: entry.merchantNumber,
-        year,
-        semester,
-        $or: [
-          ...(entry.batchId ? [{ batchId: entry.batchId }] : []),
-          ...(body.batchId ? [{ batchId: body.batchId }] : []),
-          ...(batchDoc?.batchId ? [{ batchId: batchDoc.batchId }] : []),
-        ],
-      })
-      .sort({ updatedAt: -1, createdAt: -1 })
-      .limit(1)
-      .next();
-
-    // 5. 计算结果
-    const result = calculateMerchantScore(entry, standard, special as any);
-
-    // 6. 保存商户年度分值（merchantNumber + year 唯一）
-    const merchantsCollection = await getMerchantsCollection();
-    const merchant = await merchantsCollection.findOne({ merchantNumber: entry.merchantNumber });
-    const entryIdStr = entry.entryId || String(entry._id);
-    const scoreDoc = await saveMerchantYearlyScore({
-      merchantNumber: entry.merchantNumber,
-      merchantName: merchant?.name || entry.merchantShortName,
-      year,
-      semester,
-      batchId: entry.batchId,
-      entryId: entryIdStr,
-      result,
+    // 算分与落库逻辑与批次批量算分共用 save-entry-score，保证两处口径一致
+    const saved = await calculateAndSaveEntryScore({
+      entryId: body.entryId ? String(body.entryId) : undefined,
+      merchantNumber: body.merchantNumber,
+      batchId: body.batchId ? String(body.batchId) : undefined,
+      year: body.year,
+      semester: body.semester,
     });
-
-    // 7. 同步更新评价录入（商户快照在批次结束归档时统一冻结）
-    const entries = await getEvaluationEntriesCollection();
-    await entries.updateOne(
-      { _id: entry._id },
-      {
-        $set: {
-          year,
-          totalScore: result.totalScore,
-          grade: result.finalGrade,
-          status: 'completed',
-          scoreCalculationDetails: {
-            year,
-            semester,
-            standardVersion: result.standardVersion,
-            standardName: result.standardName,
-            baseScore: result.baseScore,
-            dimensions: result.dimensions,
-            special: result.special,
-            totalScore: result.totalScore,
-            baseGrade: result.baseGrade,
-            finalGrade: result.finalGrade,
-            gradeLabel: result.gradeLabel,
-          },
-          completedAt: result.calculatedAt,
-          updatedAt: new Date(),
-        },
-      }
-    );
 
     return NextResponse.json({
       success: true,
       data: {
-        result,
-        scoreId: scoreDoc?._id,
-        entryId: entryIdStr,
-        year,
-        semester,
+        result: saved.result,
+        scoreId: saved.scoreId,
+        entryId: saved.entryId,
+        year: saved.year,
+        semester: saved.semester,
         saved: true,
       },
     });

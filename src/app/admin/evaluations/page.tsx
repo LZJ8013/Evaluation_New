@@ -66,9 +66,10 @@ export default function AdminEvaluationsPage() {
   const fetchBatches = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const response = await fetch('/api/evaluations/batches');
       if (!response.ok) {
-        throw new Error('获取评价批次失败');
+        throw new Error(`获取评价批次失败（HTTP ${response.status}），请稍后重试`);
       }
       const data = await response.json();
       const batchList: EvaluationBatchWithStats[] = Array.isArray(data) ? data : data.data || [];
@@ -90,14 +91,37 @@ export default function AdminEvaluationsPage() {
     [batches, selectedBatchId]
   );
 
+  // 支持从导入页/其他页面带 ?batch=批次ID 直接打开批次详情
+  useEffect(() => {
+    if (batches.length === 0) return;
+    const param = new URLSearchParams(window.location.search).get('batch');
+    if (param && batches.some((batch) => String(batch._id) === param)) {
+      setSelectedBatchId(param);
+      setActiveTab('details');
+    }
+  }, [batches]);
+
   const loadBatchDetail = useCallback(async (batch: EvaluationBatchWithStats) => {
     try {
       setDetailLoading(true);
       setDetailNotice(null);
+      // 录入数据必须按批次精确过滤（兼容批次 ObjectId 与批次编号两种关联），
+      // 否则同一学期下测试批次会显示正式批次的已评价商户与分数
+      const batchAliases = [String(batch._id), batch.batchId].filter(Boolean) as string[];
       const [merchantsRes, entriesRes] = await Promise.all([
         fetch(`/api/merchants?year=${batch.year}&semester=${normalizeSemester(batch.semester)}`),
-        fetch(`/api/evaluations/entries?year=${batch.year}&semester=${normalizeSemester(batch.semester)}&limit=1000`),
+        fetch(
+          `/api/evaluations/entries?batchAliases=${encodeURIComponent(batchAliases.join(','))}&limit=1000`
+        ),
       ]);
+
+      if (!merchantsRes.ok) {
+        throw new Error(`获取该学期商户名册失败（HTTP ${merchantsRes.status}）`);
+      }
+      if (!entriesRes.ok) {
+        throw new Error(`获取该批次评价录入失败（HTTP ${entriesRes.status}）`);
+      }
+
       const merchantsJson = await merchantsRes.json();
       const entriesJson = await entriesRes.json();
 
@@ -148,7 +172,9 @@ export default function AdminEvaluationsPage() {
       }
     } catch (err) {
       console.error('获取批次详情失败:', err);
-      setDetailNotice('获取批次详情失败，请稍后重试');
+      setDetailNotice(
+        err instanceof Error ? `获取批次详情失败：${err.message}` : '获取批次详情失败，请稍后重试'
+      );
       setDetailMerchants([]);
     } finally {
       setDetailLoading(false);
@@ -195,6 +221,45 @@ export default function AdminEvaluationsPage() {
     } catch (err) {
       console.error('更新批次状态失败:', err);
       alert(err instanceof Error ? err.message : '操作失败');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  // 批次一键算分：对本批次全部已录入商户算分并落库
+  const calculateBatchScores = async (batch: EvaluationBatchWithStats) => {
+    if (
+      !confirm(
+        `将对「${batch.name}」下的全部已录入商户按该学期评分规则算分并保存分值，确定继续吗？`
+      )
+    ) {
+      return;
+    }
+    try {
+      setActionLoadingId(String(batch._id));
+      const response = await fetch('/api/evaluations/scores/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ batchId: String(batch._id) }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || '批量算分失败');
+      }
+      const summary = result.data || {};
+      const detail = Array.isArray(summary.errors) && summary.errors.length > 0
+        ? `\n未成功：\n${summary.errors.slice(0, 5).join('\n')}`
+        : '';
+      alert(
+        `批量算分完成：共 ${summary.total ?? 0} 条，成功 ${summary.saved ?? 0} 条，失败 ${
+          summary.failed ?? 0
+        } 条${detail}`
+      );
+      await fetchBatches();
+      await loadBatchDetail(batch);
+    } catch (err) {
+      console.error('批量算分失败:', err);
+      alert(err instanceof Error ? err.message : '批量算分失败');
     } finally {
       setActionLoadingId(null);
     }
@@ -265,9 +330,15 @@ export default function AdminEvaluationsPage() {
       <>
         <AdminNav />
         <div className="container mx-auto py-8">
-          <div className="flex items-center justify-center h-64">
-            <p className="text-red-500">错误：{error}</p>
-          </div>
+          <Card className="max-w-xl mx-auto">
+            <CardHeader>
+              <CardTitle>无法加载评价批次</CardTitle>
+              <CardDescription>{error}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button onClick={() => fetchBatches()}>重新加载</Button>
+            </CardContent>
+          </Card>
         </div>
       </>
     );
@@ -403,12 +474,7 @@ export default function AdminEvaluationsPage() {
                           <CardHeader>
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <CardTitle className="text-lg flex items-center gap-2">
-                                  {batch.name}
-                                  {batch.isTest && (
-                                    <Badge className="bg-amber-100 text-amber-800">测试</Badge>
-                                  )}
-                                </CardTitle>
+                                <CardTitle className="text-lg">{batch.name}</CardTitle>
                                 <CardDescription>
                                   {batch.year} 年 {getSemesterText(batch.semester)}
                                 </CardDescription>
@@ -603,6 +669,23 @@ export default function AdminEvaluationsPage() {
                                 编辑批次
                               </Button>
                             </Link>
+                            {!archived && (
+                              <Button
+                                size="sm"
+                                disabled={busy || !stats || stats.evaluatedMerchants === 0}
+                                onClick={() => calculateBatchScores(selectedBatch)}
+                              >
+                                <CalculatorIcon className="mr-1 h-3 w-3" />
+                                一键算分
+                              </Button>
+                            )}
+                            {!archived && (
+                              <Link href={`/admin/evaluations/import?batch=${selectedBatch._id}`}>
+                                <Button variant="outline" size="sm">
+                                  导入表格
+                                </Button>
+                              </Link>
+                            )}
                             {selectedBatch.status === 'draft' && (
                               <Button
                                 size="sm"

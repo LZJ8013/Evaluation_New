@@ -739,7 +739,7 @@ export default function EvaluationEntryPage() {
             </div>
             <Button 
             variant="outline" 
-            onClick={() => window.location.href = '/admin/evaluations/import'}
+            onClick={() => window.location.href = selectedBatchId ? `/admin/evaluations/import?batch=${selectedBatchId}` : '/admin/evaluations/import'}
           >
             导入数据
           </Button>
