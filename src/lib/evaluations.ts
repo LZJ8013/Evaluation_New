@@ -71,6 +71,18 @@ export async function createEvaluationBatch(input: CreateEvaluationBatchInput): 
   }
   
   const status = normalizedInput.status || 'draft';
+  // 同一时间只允许存在一个“进行中”的正式批次，历史批次全部结束封存
+  if (status === 'active' && !normalizedInput.isTest) {
+    const activeExisting = await collection.findOne({
+      status: 'active',
+      isTest: { $ne: true },
+    } as any);
+    if (activeExisting) {
+      throw new Error(
+        `当前已有进行中的批次「${activeExisting.name}」，请先结束该批次后再开始本批次`
+      );
+    }
+  }
   // 开始评价（active）时锁定该年度+学期评分规则；未配置规则则不允许开始
   // 测试批次不锁定规则，方便在线调整算法做对比
   if (status === 'active' && !normalizedInput.isTest) {
@@ -549,4 +561,40 @@ export async function getBatchStatistics(batchId: string) {
 // 生成评价批次ID（按年度+学期稳定唯一，如 BATCH_2026_AUTUMN）
 export function generateBatchId(year: number, semester: 'spring' | 'autumn'): string {
   return `BATCH_${year}_${normalizeBatchSemester(semester) === 'autumn' ? 'AUTUMN' : 'SPRING'}`;
+}
+
+/**
+ * 结束一个批次后，自动开始按时间顺序紧邻的下一个草稿批次；
+ * 没有待开始批次时返回空对象，由调用方提示新建下学期批次
+ */
+export async function activateNextDraftBatch(
+  completed: EvaluationBatch
+): Promise<{ activated?: string; error?: string }> {
+  const collection = await getEvaluationBatchesCollection();
+  const candidates = await collection
+    .find({ status: 'draft', isTest: { $ne: true }, _id: { $ne: completed._id } } as any)
+    .toArray();
+  if (candidates.length === 0) return {};
+
+  const base = completed.startDate ? new Date(completed.startDate).getTime() : 0;
+  const sorted = [...candidates].sort((a, b) => {
+    const ta = a.startDate ? new Date(a.startDate).getTime() : 0;
+    const tb = b.startDate ? new Date(b.startDate).getTime() : 0;
+    return ta - tb;
+  });
+  const next = sorted.find((batch) => (batch.startDate ? new Date(batch.startDate).getTime() : 0) > base) || sorted[0];
+
+  try {
+    await lockScoringStandard(next.year, normalizeBatchSemester(next.semester), {
+      batchId: next.batchId,
+      batchName: next.name,
+    });
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : '下一个批次无法开始（评分规则未配置）',
+    };
+  }
+
+  await collection.updateOne({ _id: next._id }, { $set: { status: 'active', updatedAt: new Date() } });
+  return { activated: next.name };
 }

@@ -18,6 +18,7 @@ import { SpecialScoreEntry, SpecialScoreItem, CreateSpecialScoreEntryInput } fro
 import { DeductionRule } from '@/models/deduction'
 import { Merchant } from '@/models/merchant'
 import { EvaluationBatch } from '@/models/evaluation'
+import { getBatchUiStateLabel, isBatchEditable } from '@/lib/evaluation-batch-state'
 
 // 加分规则接口（临时，后续可能需要创建专门的加分规则模型）
 interface BonusRule {
@@ -42,6 +43,9 @@ export default function SpecialScoresPage() {
   const [editingEntry, setEditingEntry] = useState<SpecialScoreEntry | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [searchField, setSearchField] = useState('name')
+  // 当前操作的批次：专项分录入必须落在具体批次下，历史批次只读
+  const [selectedBatchId, setSelectedBatchId] = useState('')
+  const [rosterMerchants, setRosterMerchants] = useState<Merchant[]>([])
 
   const [selectedStatus, setSelectedStatus] = useState('')
   const [selectedMerchant, setSelectedMerchant] = useState<Merchant | null>(null)
@@ -166,6 +170,42 @@ export default function SpecialScoresPage() {
     }
   }
 
+  // 默认选中当前进行中的批次；历史批次仍可在下拉中查看（只读）
+  useEffect(() => {
+    if (selectedBatchId || evaluationBatches.length === 0) return
+    const editable = evaluationBatches.filter((batch) => isBatchEditable(batch))
+    const pool = editable.length > 0 ? editable : evaluationBatches
+    const pick = [...pool].sort(
+      (a: any, b: any) =>
+        new Date(b.startDate || b.createdAt || 0).getTime() -
+        new Date(a.startDate || a.createdAt || 0).getTime()
+    )[0]
+    if (pick) setSelectedBatchId(String(pick._id))
+  }, [evaluationBatches, selectedBatchId])
+
+  // 按当前批次所属年度+学期加载名册，避免把其他学期商户选进来
+  useEffect(() => {
+    const batch = evaluationBatches.find((item) => String(item._id) === selectedBatchId)
+    if (!batch) {
+      setRosterMerchants([])
+      return
+    }
+    const semester = String(batch.semester || '') === 'autumn' ? 'autumn' : 'spring'
+    fetch(`/api/merchants?year=${batch.year}&semester=${semester}`)
+      .then((res) => res.json())
+      .then((json) => setRosterMerchants(json.data || []))
+      .catch((error) => console.error('加载批次名册失败:', error))
+  }, [selectedBatchId, evaluationBatches])
+
+  const currentBatch = evaluationBatches.find((batch) => String(batch._id) === selectedBatchId) || null
+  const readOnly = !!currentBatch && !isBatchEditable(currentBatch)
+  const batchAliases = currentBatch
+    ? [String(currentBatch._id), (currentBatch as any).batchId].filter(Boolean)
+    : []
+  const batchEntries = batchAliases.length
+    ? entries.filter((entry) => batchAliases.includes(String(entry.batchId || '')))
+    : entries
+
   // 添加分数项目
   const handleAddScoreItem = () => {
     if (!currentScoreItem.ruleId || !currentScoreItem.description) {
@@ -230,29 +270,12 @@ export default function SpecialScoresPage() {
 
   // 重置表单数据
   const resetFormData = () => {
-    // 获取最新的活跃批次
-    const activeBatches = evaluationBatches.filter(batch => batch.status === 'active')
-    let defaultBatchId = ''
-    let defaultEvaluationPeriod = ''
-    
-    if (activeBatches.length > 0) {
-      // 按创建时间排序，选择最新的批次
-      const latestBatch = activeBatches.sort((a, b) => {
-        const dateA = new Date(a.createdAt || a.startDate)
-        const dateB = new Date(b.createdAt || b.startDate)
-        return dateB.getTime() - dateA.getTime()
-      })[0]
-      
-      defaultBatchId = latestBatch.batchId
-      defaultEvaluationPeriod = latestBatch.name
-    }
-    
     setFormData({
-      batchId: defaultBatchId,
+      batchId: currentBatch ? (currentBatch as any).batchId : '',
       merchantNumber: '',
       merchantName: '',
       evaluationDate: new Date(),
-      evaluationPeriod: defaultEvaluationPeriod,
+      evaluationPeriod: currentBatch?.name || '',
       scoreItems: [],
       entryPerson: currentUser || '系统用户',
       remarks: ''
@@ -263,9 +286,12 @@ export default function SpecialScoresPage() {
   // 创建专项分数录入
   const handleCreateEntry = async () => {
     try {
-
+      if (readOnly) {
+        alert('该批次已结束或已归档，专项分只读，不能新增')
+        return
+      }
       if (!formData.batchId) {
-        alert('请选择评价批次')
+        alert('请先选择进行中的评价批次')
         return
       }
       if (!formData.merchantNumber) {
@@ -335,11 +361,17 @@ export default function SpecialScoresPage() {
     router.push(`/admin/evaluations/special-scores/new?merchantId=${merchant._id?.toString()}`)
   }
 
-  // 快速录入 - 选择商户后直接在当前页面录入
+  // 快速录入 - 选择商户后直接在当前页面录入（批次固定为当前所选批次）
   const handleQuickEntry = (merchant: Merchant) => {
+    if (readOnly) {
+      alert('该批次已结束或已归档，专项分只读，不能新增')
+      return
+    }
     setSelectedMerchant(merchant)
     setFormData(prev => ({
       ...prev,
+      batchId: currentBatch ? (currentBatch as any).batchId : prev.batchId,
+      evaluationPeriod: currentBatch?.name || prev.evaluationPeriod,
       merchantNumber: merchant.merchantNumber || '',
       merchantName: merchant.name || '',
       entryPerson: currentUser || '系统用户',
@@ -421,8 +453,9 @@ export default function SpecialScoresPage() {
 
 
   
-  // 计算过滤后的商户
-  const filteredMerchants = merchants.filter(merchant => {
+  // 计算过滤后的商户（只取当前批次名册，避免跨学期选错商户）
+  const merchantPool = currentBatch ? rosterMerchants : merchants
+  const filteredMerchants = merchantPool.filter(merchant => {
     let matchesSearch = true
     if (searchTerm) {
       const searchLower = searchTerm.toLowerCase()
@@ -448,8 +481,8 @@ export default function SpecialScoresPage() {
     return matchesSearch
   })
   
-  // 计算过滤后的录入记录
-  const filteredEntries = entries.filter(entry => {
+  // 计算过滤后的录入记录（只显示当前批次）
+  const filteredEntries = batchEntries.filter(entry => {
     const merchant = merchants.find(m => m.merchantNumber === entry.merchantNumber)
     const matchesSearch = !searchTerm || 
       entry.merchantNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -479,7 +512,53 @@ export default function SpecialScoresPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">专项分数录入管理</h1>
-            <p className="text-gray-600 mt-2">管理商户的加减分项录入</p>
+            <p className="text-gray-600 mt-2">
+              专项分按批次录入：进行中的批次可新增，历史批次只读查看
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Select value={selectedBatchId} onValueChange={setSelectedBatchId}>
+              <SelectTrigger className="w-[280px] bg-white">
+                <SelectValue placeholder="选择评价批次" />
+              </SelectTrigger>
+              <SelectContent className="bg-white border border-gray-200 shadow-lg">
+                {evaluationBatches.map((batch: any) => (
+                  <SelectItem key={String(batch._id)} value={String(batch._id)}>
+                    {batch.name}
+                    {isBatchEditable(batch) ? '（进行中）' : '（只读）'}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {currentBatch ? (
+          <div
+            className={
+              readOnly
+                ? 'mb-6 flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800'
+                : 'mb-6 flex items-center gap-2 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800'
+            }
+          >
+            <span className="font-medium">
+              当前批次：{currentBatch.name}（{getBatchUiStateLabel(currentBatch)}）
+            </span>
+            <span>
+              {readOnly
+                ? '历史批次只读：可查看历史专项分，不能新增、编辑或删除；如需录入请切换到进行中的批次'
+                : `本批次已记录 ${batchEntries.length} 条专项分`}
+            </span>
+          </div>
+        ) : (
+          <div className="mb-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            暂无可操作的批次，请先在「评价批次与录入」中创建/开始评价批次
+          </div>
+        )}
+
+        <div className="flex justify-between items-center mb-6">
+          <div className="text-sm text-gray-500">
+            {currentBatch ? `${currentBatch.year} 年${currentBatch.semester === 'autumn' ? '秋季' : '春季'}学期 · 名册 ${rosterMerchants.length} 家` : ''}
           </div>
           <div className="flex gap-2">
             <Dialog open={isMerchantSelectDialogOpen} onOpenChange={setIsMerchantSelectDialogOpen}>
@@ -570,10 +649,13 @@ export default function SpecialScoresPage() {
                               <TableCell>
                                 <Button 
                                   size="sm" 
+                                  disabled={readOnly}
                                   onClick={() => {
                                     setSelectedMerchant(merchant)
                                     setFormData(prev => ({
                       ...prev,
+                      batchId: currentBatch ? (currentBatch as any).batchId : prev.batchId,
+                      evaluationPeriod: currentBatch?.name || prev.evaluationPeriod,
                       merchantNumber: merchant.merchantNumber,
                       merchantName: merchant.name,
                       entryPerson: currentUser || '系统用户',
@@ -882,7 +964,14 @@ export default function SpecialScoresPage() {
           </Dialog>
         </div>
 
-        {/* 商户搜索选择 */}
+        {/* 商户搜索选择（仅进行中的批次允许录入） */}
+        {readOnly && (
+          <div className="mb-6 rounded-md border border-gray-200 bg-white px-4 py-3 text-sm text-gray-600">
+            当前为历史批次，只读查看专项分明细；如需录入请切换到进行中的批次。
+          </div>
+        )}
+        {!readOnly && (
+          <>
         <div className="flex items-center space-x-4 mb-6 p-4 bg-gray-50 rounded-lg">
           <div className="flex items-center space-x-2">
             <Search className="h-4 w-4 text-gray-500" />
@@ -963,6 +1052,8 @@ export default function SpecialScoresPage() {
             </CardContent>
           </Card>
         )}
+          </>
+        )}
 
         {/* 专项分数录入列表 */}
         <Card>
@@ -1033,22 +1124,26 @@ export default function SpecialScoresPage() {
                             <Eye className="h-4 w-4 mr-1" />
                             查看
                           </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleEditEntry(entry)}
-                          >
-                            <Edit className="h-4 w-4 mr-1" />
-                            编辑
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            onClick={() => handleDeleteEntry(entry._id!.toString())}
-                          >
-                            <Trash2 className="h-4 w-4 mr-1" />
-                            删除
-                          </Button>
+                          {!readOnly && (
+                            <>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleEditEntry(entry)}
+                              >
+                                <Edit className="h-4 w-4 mr-1" />
+                                编辑
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={() => handleDeleteEntry(entry._id!.toString())}
+                              >
+                                <Trash2 className="h-4 w-4 mr-1" />
+                                删除
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

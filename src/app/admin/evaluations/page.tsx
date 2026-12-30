@@ -201,7 +201,7 @@ export default function AdminEvaluationsPage() {
     const confirmMessage =
       status === 'active'
         ? `开始评价后将锁定 ${batch.year} 年${getSemesterText(batch.semester)}评分规则，锁定后不可再修改。确定开始评价吗？`
-        : '结束评价后将归档该批次全部商户的评价数据、评分结果与评分规则快照，归档后不可再修改。确定结束并归档吗？';
+        : '结束评价后将归档该批次全部商户的评价数据、评分结果与评分规则快照，归档后不可再新增或调整；如存在按时间顺序的下一个待开始批次，会自动开始该批次。确定结束并归档吗？';
     if (!confirm(confirmMessage)) return;
 
     try {

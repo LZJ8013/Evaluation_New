@@ -75,9 +75,11 @@ export async function PUT(
     })
   } catch (error) {
     console.error('更新专项分数录入失败:', error)
+    const message = error instanceof Error ? error.message : '更新专项分数录入失败'
+    const isBusinessError = /归档|已结束|不可修改/.test(message)
     return NextResponse.json(
-      { success: false, error: '更新专项分数录入失败' },
-      { status: 500 }
+      { success: false, error: isBusinessError ? message : '更新专项分数录入失败' },
+      { status: isBusinessError ? 400 : 500 }
     )
   }
 }
@@ -110,9 +112,11 @@ export async function DELETE(
     })
   } catch (error) {
     console.error('删除专项分数录入失败:', error)
+    const message = error instanceof Error ? error.message : '删除专项分数录入失败'
+    const isBusinessError = /归档|已结束|不可修改/.test(message)
     return NextResponse.json(
-      { success: false, error: '删除专项分数录入失败' },
-      { status: 500 }
+      { success: false, error: isBusinessError ? message : '删除专项分数录入失败' },
+      { status: isBusinessError ? 400 : 500 }
     )
   }
 }

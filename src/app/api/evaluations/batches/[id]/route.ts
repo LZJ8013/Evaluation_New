@@ -4,11 +4,13 @@ import {
   getEvaluationBatchStats,
   updateEvaluationBatch,
   deleteEvaluationBatch,
+  activateNextDraftBatch,
   normalizeBatchSemester
 } from '@/lib/evaluations';
 import { UpdateEvaluationBatchInput } from '@/models/evaluation';
 import { lockScoringStandard } from '@/lib/scoring/repository';
 import { archiveEvaluationBatch } from '@/lib/evaluation-archiving';
+import { connectToDatabase } from '@/lib/mongodb';
 
 export const runtime = 'nodejs';
 export const preferredRegion = 'auto';
@@ -141,6 +143,23 @@ export async function PUT(
         }
 
         if (status === 'active') {
+          // 同一时间只允许一个进行中的正式批次
+          if (!existing.isTest) {
+            const { db } = await connectToDatabase();
+            const otherActive = await db.collection('evaluation_batches').findOne({
+              _id: { $ne: existing._id },
+              status: 'active',
+              isTest: { $ne: true },
+            } as any);
+            if (otherActive) {
+              return NextResponse.json(
+                {
+                  error: `当前已有进行中的批次「${otherActive.name}」，请先结束该批次后再开始本批次`,
+                },
+                { status: 400 }
+              );
+            }
+          }
           // 开始评价：锁定该年度+学期评价规则，锁定后不可再修改公式/分值配置
           const updatedName = updateData.name || existing.name;
           await lockScoringStandard(existing.year, normalizeBatchSemester(existing.semester), {
@@ -169,11 +188,24 @@ export async function PUT(
 
     await updateEvaluationBatch(id, updateData);
     const updated = await getEvaluationBatchById(id);
-    
+
+    // 结束并归档后，自动开始按时间顺序紧邻的下一个草稿批次（正式批次）
+    let nextMessage = '';
+    if (status === 'completed') {
+      const next = await activateNextDraftBatch(existing);
+      if (next.activated) {
+        nextMessage = `，已自动开始下一个批次「${next.activated}」`;
+      } else if (next.error) {
+        nextMessage = `；下一个批次未能自动开始：${next.error}`;
+      } else {
+        nextMessage = '；当前没有待开始的批次，请新建下学期评价批次';
+      }
+    }
+
     return NextResponse.json({
       success: true,
       message: archiveCount !== undefined
-        ? `更新成功，已结束评价并归档 ${archiveCount} 家商户`
+        ? `更新成功，已结束评价并归档 ${archiveCount} 家商户${nextMessage}`
         : '更新成功',
       archiveCount,
       data: updated,
