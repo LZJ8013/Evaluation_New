@@ -85,9 +85,7 @@ export default function EvaluationArchivesPage() {
                       <div className="text-xs text-gray-500">{item.batchName} ｜ {item.year} 年度 ｜ 批次 {item.batchId}</div>
                     </div>
                     <div className="flex items-center gap-2">
-                      {item.scoreSnapshot?.isZeroScore ? (
-                        <Badge variant="secondary">未评分</Badge>
-                      ) : item.scoreSnapshot && (
+                      {item.scoreSnapshot && (
                         <Badge>{item.scoreSnapshot.totalScore ?? '-'} 分 / {item.scoreSnapshot.finalGrade ?? '-'} 级</Badge>
                       )}
                       <span className="text-xs text-gray-500">归档：{new Date(item.archivedAt).toLocaleString()}</span>
@@ -109,22 +107,14 @@ export default function EvaluationArchivesPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-gray-700">最终得分 / 等级</span>
                     <span className="text-lg font-bold text-blue-700">
-                      {selected.scoreSnapshot?.isZeroScore
-                        ? '未评分'
-                        : `${selected.scoreSnapshot?.totalScore ?? '-'} 分 · ${selected.scoreSnapshot?.finalGrade ?? '-'} 级`}
+                      {selected.scoreSnapshot?.totalScore ?? '-'} 分 · {selected.scoreSnapshot?.finalGrade ?? '-'} 级
                     </span>
                   </div>
-                  {selected.scoreSnapshot?.isZeroScore ? (
-                    <div className="text-xs text-amber-700 mt-1">
-                      历史空评价（0 分占位）：{selected.scoreSnapshot?.zeroScoreReason || '未评分'}
-                    </div>
-                  ) : (
-                    <div className="text-xs text-gray-600 mt-1">
-                      基础分 {selected.scoreSnapshot?.baseScore ?? '-'}（{selected.scoreSnapshot?.baseGrade ?? '-'} 级）
-                      ｜ 加减分 {selected.scoreSnapshot?.specialPoints ?? 0}
-                      {selected.scoreSnapshot?.gradeLabel ? `｜ ${selected.scoreSnapshot.gradeLabel}` : ''}
-                    </div>
-                  )}
+                  <div className="text-xs text-gray-600 mt-1">
+                    基础分 {selected.scoreSnapshot?.baseScore ?? '-'}（{selected.scoreSnapshot?.baseGrade ?? '-'} 级）
+                    ｜ 加减分 {selected.scoreSnapshot?.specialPoints ?? 0}
+                    {selected.scoreSnapshot?.gradeLabel ? `｜ ${selected.scoreSnapshot.gradeLabel}` : ''}
+                  </div>
                   {selected.scoreSnapshot?.breakdown?.scoreAdjustNote && (
                     <div className="text-xs text-amber-700 mt-1">
                       调整说明：{selected.scoreSnapshot.breakdown.scoreAdjustNote}

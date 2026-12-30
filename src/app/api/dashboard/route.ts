@@ -62,104 +62,29 @@ async function buildDashboardData(): Promise<DashboardBase> {
             {
               $group: {
                 _id: { y: '$year', s: '$semester' },
-                // 历史 0 分占位（未评分）不计入评价数、均分、等级分布
-                n: { $sum: { $cond: [{ $ne: ['$isZeroScore', true] }, 1, 0] } },
-                sum: {
-                  $sum: {
-                    $cond: [{ $ne: ['$isZeroScore', true] }, { $ifNull: ['$totalScore', 0] }, 0],
-                  },
-                },
-                zero: { $sum: { $cond: [{ $eq: ['$isZeroScore', true] }, 1, 0] } },
-                A: {
-                  $sum: {
-                    $cond: [
-                      { $and: [{ $ne: ['$isZeroScore', true] }, { $eq: ['$finalGrade', 'A'] }] },
-                      1,
-                      0,
-                    ],
-                  },
-                },
-                B: {
-                  $sum: {
-                    $cond: [
-                      { $and: [{ $ne: ['$isZeroScore', true] }, { $eq: ['$finalGrade', 'B'] }] },
-                      1,
-                      0,
-                    ],
-                  },
-                },
-                C: {
-                  $sum: {
-                    $cond: [
-                      { $and: [{ $ne: ['$isZeroScore', true] }, { $eq: ['$finalGrade', 'C'] }] },
-                      1,
-                      0,
-                    ],
-                  },
-                },
-                r90: {
-                  $sum: {
-                    $cond: [
-                      { $and: [{ $ne: ['$isZeroScore', true] }, { $gte: ['$totalScore', 90] }] },
-                      1,
-                      0,
-                    ],
-                  },
-                },
+                n: { $sum: 1 },
+                sum: { $sum: { $ifNull: ['$totalScore', 0] } },
+                zero: { $sum: { $cond: [{ $eq: ['$totalScore', 0] }, 1, 0] } },
+                A: { $sum: { $cond: [{ $eq: ['$finalGrade', 'A'] }, 1, 0] } },
+                B: { $sum: { $cond: [{ $eq: ['$finalGrade', 'B'] }, 1, 0] } },
+                C: { $sum: { $cond: [{ $eq: ['$finalGrade', 'C'] }, 1, 0] } },
+                r90: { $sum: { $cond: [{ $gte: ['$totalScore', 90] }, 1, 0] } },
                 r80: {
                   $sum: {
-                    $cond: [
-                      {
-                        $and: [
-                          { $ne: ['$isZeroScore', true] },
-                          { $gte: ['$totalScore', 80] },
-                          { $lt: ['$totalScore', 90] },
-                        ],
-                      },
-                      1,
-                      0,
-                    ],
+                    $cond: [{ $and: [{ $gte: ['$totalScore', 80] }, { $lt: ['$totalScore', 90] }] }, 1, 0],
                   },
                 },
                 r70: {
                   $sum: {
-                    $cond: [
-                      {
-                        $and: [
-                          { $ne: ['$isZeroScore', true] },
-                          { $gte: ['$totalScore', 70] },
-                          { $lt: ['$totalScore', 80] },
-                        ],
-                      },
-                      1,
-                      0,
-                    ],
+                    $cond: [{ $and: [{ $gte: ['$totalScore', 70] }, { $lt: ['$totalScore', 80] }] }, 1, 0],
                   },
                 },
                 r60: {
                   $sum: {
-                    $cond: [
-                      {
-                        $and: [
-                          { $ne: ['$isZeroScore', true] },
-                          { $gte: ['$totalScore', 60] },
-                          { $lt: ['$totalScore', 70] },
-                        ],
-                      },
-                      1,
-                      0,
-                    ],
+                    $cond: [{ $and: [{ $gte: ['$totalScore', 60] }, { $lt: ['$totalScore', 70] }] }, 1, 0],
                   },
                 },
-                r0: {
-                  $sum: {
-                    $cond: [
-                      { $and: [{ $ne: ['$isZeroScore', true] }, { $lt: ['$totalScore', 60] }] },
-                      1,
-                      0,
-                    ],
-                  },
-                },
+                r0: { $sum: { $cond: [{ $lt: ['$totalScore', 60] }, 1, 0] } },
               },
             },
           ],
@@ -174,7 +99,6 @@ async function buildDashboardData(): Promise<DashboardBase> {
                     name: '$merchantName',
                     score: '$totalScore',
                     grade: '$finalGrade',
-                    zero: '$isZeroScore',
                   },
                 },
               },
@@ -234,8 +158,6 @@ async function buildDashboardData(): Promise<DashboardBase> {
     const merchantRows: any[] = [];
 
     for (const s of list as any[]) {
-      // 历史 0 分占位（未评分）不进榜单与分类统计
-      if (s.zero === true) continue;
       const score = Number(s.score) || 0;
       const grade = (GRADES as readonly string[]).includes(s.grade) ? s.grade : 'D';
       const snap: any = yearMap.get(`${key}:${s.mn}`) || {};

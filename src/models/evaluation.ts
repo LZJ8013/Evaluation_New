@@ -199,7 +199,6 @@ export interface EvaluationBatchStats {
   draftMerchants: number; // 仅录入未算分的商户数
   unevaluatedMerchants: number; // 未评价商户数
   scoredMerchants: number; // 已生成评分结果的商户数
-  zeroScoreMerchants?: number; // 历史 0 分占位（未评分）商户数，不计入平均分与等级分布
   averageScore: number; // 已算分商户平均分
   completionRate: number; // 评价完成率（已评价/名册总数）
   gradeDistribution: Record<string, number>; // 等级分布

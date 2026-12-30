@@ -561,11 +561,6 @@ export default function AdminEvaluationsPage() {
                                   已归档 {stats?.archiveCount ?? batch.archiveCount ?? 0} 家商户
                                 </div>
                               )}
-                              {stats && (stats.zeroScoreMerchants || 0) > 0 && (
-                                <div className="text-amber-700">
-                                  历史空评价 {stats.zeroScoreMerchants} 家（0 分占位，未计入平均分与等级分布）
-                                </div>
-                              )}
                               {stats && !stats.rosterReady && (
                                 <div className="text-amber-700">该学期商户名册尚未导入</div>
                               )}
@@ -794,11 +789,6 @@ export default function AdminEvaluationsPage() {
                                 <div className="text-sm text-gray-500">已完成算分</div>
                               </div>
                             </div>
-                            {(stats.zeroScoreMerchants || 0) > 0 && (
-                              <div className="text-sm text-amber-700">
-                                另有 {stats.zeroScoreMerchants} 家历史空评价（0 分占位），未计入平均分与等级分布
-                              </div>
-                            )}
                             <div>
                               <div className="flex items-center justify-between mb-2">
                                 <span className="text-sm font-medium">完成进度</span>
