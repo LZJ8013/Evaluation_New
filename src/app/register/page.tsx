@@ -76,8 +76,8 @@ export default function RegisterPage() {
       localStorage.setItem('authToken', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
 
-      // 注册成功，重定向到用户页面
-      router.push('/users');
+      // 注册成功，进入后台用户管理
+      router.push('/admin/users');
     } catch (err) {
       setError(err instanceof Error ? err.message : '注册过程中发生错误');
     } finally {

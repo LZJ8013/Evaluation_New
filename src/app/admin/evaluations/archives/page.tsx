@@ -102,8 +102,112 @@ export default function EvaluationArchivesPage() {
                 <CardTitle className="text-base">归档详情</CardTitle>
                 <CardDescription>{selected.merchantName}（{selected.merchantNumber}）</CardDescription>
               </CardHeader>
-              <CardContent>
-                <TextareaPreview title="完整归档 JSON" value={selected} />
+              <CardContent className="space-y-4 text-sm max-h-[70vh] overflow-auto">
+                <section className="rounded-md bg-blue-50 border border-blue-100 p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-700">最终得分 / 等级</span>
+                    <span className="text-lg font-bold text-blue-700">
+                      {selected.scoreSnapshot?.totalScore ?? '-'} 分 · {selected.scoreSnapshot?.finalGrade ?? '-'} 级
+                    </span>
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">
+                    基础分 {selected.scoreSnapshot?.baseScore ?? '-'}（{selected.scoreSnapshot?.baseGrade ?? '-'} 级）
+                    ｜ 加减分 {selected.scoreSnapshot?.specialPoints ?? 0}
+                    ｜ 降级 {selected.scoreSnapshot?.downgradeLevel ?? 0} 级
+                    {selected.scoreSnapshot?.gradeLabel ? `｜ ${selected.scoreSnapshot.gradeLabel}` : ''}
+                  </div>
+                </section>
+
+                <section>
+                  <h3 className="font-semibold text-gray-800 mb-1">批次与规则</h3>
+                  <div className="grid grid-cols-2 gap-1 text-gray-700">
+                    <div>批次：{selected.batchName}（{selected.batchId}）</div>
+                    <div>学期：{selected.year} 年{selected.semester === 'autumn' ? '秋季' : '春季'}</div>
+                    <div className="col-span-2">评分规则：{selected.standardSnapshot?.name || selected.standardVersion}（版本 {selected.standardVersion}）</div>
+                    <div className="col-span-2 text-gray-500 text-xs">归档时间：{new Date(selected.archivedAt).toLocaleString()}</div>
+                  </div>
+                </section>
+
+                <section>
+                  <h3 className="font-semibold text-gray-800 mb-1">维度得分</h3>
+                  <div className="space-y-2">
+                    {Object.values(selected.scoreSnapshot?.breakdown?.dimensions || {}).map((dim: any) => (
+                      <div key={dim.key} className="border rounded p-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium">{dim.name}</span>
+                          <span>{dim.subtotal} / {dim.maxScore}</span>
+                        </div>
+                        <div className="mt-1 space-y-1">
+                          {(dim.items || []).map((item: any) => (
+                            <div key={item.key} className="text-xs text-gray-600">
+                              <span>{item.name}：{item.score} / {item.maxScore}</span>
+                              {item.detail && <div className="text-gray-400">{item.detail}</div>}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section>
+                  <h3 className="font-semibold text-gray-800 mb-1">加减分与降级</h3>
+                  {(selected.scoreSnapshot?.breakdown?.special?.items || []).length === 0 ? (
+                    <div className="text-gray-500 text-xs">无加减分</div>
+                  ) : (
+                    <div className="space-y-1">
+                      {(selected.scoreSnapshot.breakdown.special.items as any[]).map((item, i) => (
+                        <div key={i} className="flex items-center justify-between text-xs">
+                          <span>
+                            {item.ruleName}
+                            {item.officialRule ? `（${item.officialRule}）` : ''}
+                            {item.downgradeLevel ? ` · 降 ${item.downgradeLevel} 级` : ''}
+                          </span>
+                          <span className={Number(item.points) >= 0 ? 'text-green-600' : 'text-red-600'}>
+                            {Number(item.points) >= 0 ? '+' : ''}{item.points}
+                          </span>
+                        </div>
+                      ))}
+                      <div className="text-xs text-gray-500">
+                        加分 {selected.scoreSnapshot.breakdown.special.totalBonus} ｜ 扣分 {selected.scoreSnapshot.breakdown.special.totalDeduction}
+                        {selected.scoreSnapshot.breakdown.special.downgradeLevel ? ` ｜ 降级 ${selected.scoreSnapshot.breakdown.special.downgradeLevel} 级` : ''}
+                      </div>
+                    </div>
+                  )}
+                  {(selected.specialScoreSnapshots || []).length > 0 && (
+                    <div className="mt-2 text-xs text-gray-600">
+                      专项分：{(selected.specialScoreSnapshots as any[]).map((s) => `${s.name || s.type || '专项'} ${s.score ?? ''}`).join('；')}
+                    </div>
+                  )}
+                </section>
+
+                <section>
+                  <h3 className="font-semibold text-gray-800 mb-1">录入摘要</h3>
+                  <div className="grid grid-cols-2 gap-1 text-xs text-gray-700">
+                    <div>营业面积：{selected.entrySnapshot?.totalArea ?? '-'} ㎡</div>
+                    <div>社保人数：{selected.entrySnapshot?.socialInsuranceCount ?? '-'}</div>
+                    <div>投诉件数：{selected.entrySnapshot?.complaintsCount ?? '-'}</div>
+                    <div>检查得分：{selected.entrySnapshot?.checkScore ?? '-'}</div>
+                    <div>部门评价：{selected.entrySnapshot?.departmentEvaluationScore ?? '-'}</div>
+                    <div>官方汇总：{selected.entrySnapshot?.officialSummaryScore ?? '-'} 分 / {selected.entrySnapshot?.officialSummaryGrade ?? '-'} 级</div>
+                    {selected.entrySnapshot?.remarks && <div className="col-span-2">备注：{selected.entrySnapshot.remarks}</div>}
+                  </div>
+                </section>
+
+                <section>
+                  <h3 className="font-semibold text-gray-800 mb-1">商户快照</h3>
+                  <div className="text-xs text-gray-700">
+                    {selected.merchantSnapshot?.location || '-'} ｜ {selected.merchantSnapshot?.department || '-'} ｜
+                    {selected.merchantSnapshot?.primaryCategory || '-'}
+                  </div>
+                </section>
+
+                <details>
+                  <summary className="cursor-pointer text-xs text-blue-600 select-none">查看完整归档 JSON（技术人员核对）</summary>
+                  <div className="mt-2">
+                    <TextareaPreview title="完整归档 JSON" value={selected} />
+                  </div>
+                </details>
               </CardContent>
             </Card>
           )}

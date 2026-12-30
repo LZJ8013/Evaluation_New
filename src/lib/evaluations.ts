@@ -277,6 +277,25 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
           ],
         });
 
+  // 规则查询区分正式/测试：测试批次未单独配置规则时继承正式规则
+  const standardPromise = (async () => {
+    if (batch.isTest) {
+      const testDoc = await standardsCol.findOne({ year: batch.year, semester, variant: 'test' });
+      if (testDoc) return testDoc as any;
+      const formalDoc = await standardsCol.findOne({
+        year: batch.year,
+        semester,
+        $or: [{ variant: 'formal' }, { variant: { $exists: false } }],
+      } as any);
+      return formalDoc ? ({ ...formalDoc, __inherited: true } as any) : null;
+    }
+    return (await standardsCol.findOne({
+      year: batch.year,
+      semester,
+      $or: [{ variant: 'formal' }, { variant: { $exists: false } }],
+    } as any)) as any;
+  })();
+
   const [exactMerchantCount, exactEntries, exactScores, exactStandard, resolvedArchiveCount] = await Promise.all([
     // 该学期商户名册总数（兼容早期无 semester 字段的春季快照）
     merchantYearsCol.countDocuments({ year: batch.year, semester }),
@@ -289,7 +308,7 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
       .toArray(),
     // 评分结果：先按批次精确匹配
     scoresCol.find({ batchId: { $in: aliases } }).toArray(),
-    standardsCol.findOne({ year: batch.year, semester }),
+    standardPromise,
     archiveCountPromise,
   ]);
 
@@ -369,7 +388,7 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
     averageScore,
     completionRate,
     gradeDistribution,
-    ruleStatus: standard?.status === 'locked' ? 'locked' : 'draft',
+    ruleStatus: standard?.__inherited ? 'draft' : standard?.status === 'locked' ? 'locked' : 'draft',
     ruleVersion: standard?.version,
     ruleName: standard?.name,
     archiveCount,
