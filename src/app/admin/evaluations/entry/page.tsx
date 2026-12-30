@@ -100,6 +100,7 @@ export default function EvaluationEntryPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null)
   const [batches, setBatches] = useState<any[]>([])
+  const [initDone, setInitDone] = useState(false)
   
   // 表单状态 - 与CSV文件字段完全匹配
   const [form, setForm] = useState({
@@ -351,6 +352,8 @@ export default function EvaluationEntryPage() {
         }
       } catch (error) {
         console.error('获取商户数据错误:', error)
+      } finally {
+        setInitDone(true)
       }
     }
 
@@ -718,6 +721,16 @@ export default function EvaluationEntryPage() {
     }
     
     return filtered
+  }
+
+  // 批次上下文尚未解析完成时先显示加载态，避免闪出“请从批次管理进入”的提示
+  if (!initDone) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <AdminNav />
+        <div className="container mx-auto py-16 text-center text-gray-500">正在加载批次与名册…</div>
+      </div>
+    )
   }
 
   // 没有批次上下文时，不猜测批次，引导回批次管理统一入口
