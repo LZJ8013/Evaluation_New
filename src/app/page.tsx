@@ -374,6 +374,13 @@ export default function Home() {
     { key: 'compare', label: '批次对比', icon: <TrendingUp className="h-4 w-4" /> },
   ];
 
+  const periodRangeLabel = useMemo(() => {
+    if (!periods.length) return '';
+    const first = periods[0].shortName;
+    const last = periods[periods.length - 1].shortName;
+    return first === last ? first : `${first} — ${last}`;
+  }, [periods]);
+
   const trendChartData = useMemo(() => ({
     labels: periods.map(p => p.shortName.replace('年', ' ').replace('季', '')),
     datasets: [
@@ -614,7 +621,7 @@ export default function Home() {
           <div className="col-span-6 flex min-h-0 flex-col gap-3">
             <Panel
               title="学期平均得分趋势"
-              subtitle="2025春 — 2026秋"
+              subtitle={periodRangeLabel}
               icon={<TrendingUp className="h-4 w-4" />}
               className="flex-[5]"
               right={
@@ -839,7 +846,7 @@ export default function Home() {
     return (
       <div className="grid h-full min-h-0 grid-cols-12 gap-3">
         <div className="col-span-7 flex min-h-0 flex-col gap-3">
-          <Panel title="四学期平均得分趋势" subtitle="2025春 — 2026秋" icon={<TrendingUp className="h-4 w-4" />} className="flex-[6]">
+          <Panel title="学期平均得分趋势" subtitle={periodRangeLabel} icon={<TrendingUp className="h-4 w-4" />} className="flex-[6]">
             <div className="h-full min-h-0 w-full">
               <Line data={trendChartData} options={trendOptions} />
             </div>

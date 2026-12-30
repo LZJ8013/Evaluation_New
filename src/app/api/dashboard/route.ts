@@ -35,10 +35,13 @@ async function buildDashboardData(): Promise<DashboardBase> {
   // 统计全部在数据库端聚合完成，只回传少量汇总数据，
   // 避免把整张评分表（含 breakdown）拉到应用端造成几十秒的传输耗时
   // 测试批次不参与大屏统计：先取正式批次，再用其 batchId 限定评分范围
-  const batchesRaw = await db
+  // 大屏只统计已结束（completed）的批次，进行中批次尚未出分，计入曲线会失真
+  const officialBatches = await db
     .collection('evaluation_batches')
     .find({ isTest: { $ne: true } })
     .toArray();
+  const finishedBatches = officialBatches.filter((b: any) => b?.status === 'completed');
+  const batchesRaw = finishedBatches.length > 0 ? finishedBatches : officialBatches;
   const officialBatchIds = new Set<string>();
   for (const b of batchesRaw as any[]) {
     if (b?._id) officialBatchIds.add(String(b._id));
