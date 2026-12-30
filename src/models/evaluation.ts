@@ -13,6 +13,7 @@ export interface EvaluationBatch {
   description?: string; // 批次描述
   evaluator?: string; // 评价员
   targetMerchants?: string[]; // 目标商户
+  isTest?: boolean; // 是否为测试批次（测试批次不占用学期唯一名额，也不进入数据大屏统计）
   archivedAt?: Date; // 批次结束统一归档时间
   archiveCount?: number; // 已归档商户数量
   createdAt: Date;
@@ -177,6 +178,7 @@ export interface CreateEvaluationBatchInput {
   evaluator?: string;
   status?: 'active' | 'completed' | 'draft';
   targetMerchants?: string[];
+  isTest?: boolean; // 测试批次：允许与正式批次同一学期共存
 }
 
 // 更新评价批次的输入类型

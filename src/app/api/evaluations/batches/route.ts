@@ -63,6 +63,7 @@ export async function POST(request: NextRequest) {
       endDate,
       status,
       targetMerchants,
+      isTest,
       year: yearParam,
       semester: semesterParam
     } = body;
@@ -108,15 +109,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '新批次不能直接创建为已完成状态' }, { status: 400 });
     }
 
-    // 同一考核年度 + 学期只允许存在一个批次
-    const existingPeriod = await getEvaluationBatchByPeriod(year, semester);
-    if (existingPeriod) {
-      return NextResponse.json(
-        {
-          error: `${year} 年${batchSemesterLabel(semester)}学期评价批次已存在（${existingPeriod.name}，批次编号 ${existingPeriod.batchId}）`
-        },
-        { status: 409 }
-      );
+    // 同一考核年度 + 学期只允许存在一个正式批次；测试批次可以共存
+    if (!isTest) {
+      const existingPeriod = await getEvaluationBatchByPeriod(year, semester);
+      if (existingPeriod) {
+        return NextResponse.json(
+          {
+            error: `${year} 年${batchSemesterLabel(semester)}学期评价批次已存在（${existingPeriod.name}，批次编号 ${existingPeriod.batchId}）`
+          },
+          { status: 409 }
+        );
+      }
     }
 
     const batchId = generateBatchId(year, semester);
@@ -132,14 +135,19 @@ export async function POST(request: NextRequest) {
       description: description || '',
       evaluator: String(evaluator || '').trim(),
       status: status || 'draft',
-      targetMerchants: targetMerchants || []
+      targetMerchants: targetMerchants || [],
+      ...(isTest ? { isTest: true } : {})
     };
 
     const batch = await createEvaluationBatch(createData);
     return NextResponse.json(
       {
         success: true,
-        message: status === 'active' ? '评价批次创建成功，已开始评价并锁定该学期规则' : '评价批次创建成功',
+        message: isTest
+          ? '测试批次创建成功（不锁定规则，不进入数据大屏统计）'
+          : status === 'active'
+            ? '评价批次创建成功，已开始评价并锁定该学期规则'
+            : '评价批次创建成功',
         batch
       },
       { status: 201 }

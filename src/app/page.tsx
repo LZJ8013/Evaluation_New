@@ -26,8 +26,8 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
-  ExternalLink,
   History,
+  LayoutDashboard,
   LayoutGrid,
   RefreshCw,
   Sparkles,
@@ -1070,18 +1070,18 @@ export default function Home() {
               <Link
                 href="/merchants-list"
                 title="商户列表"
-                aria-label="商户列表"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-cyan-400/20 bg-white/[0.04] text-slate-300 transition hover:border-cyan-300/40 hover:text-cyan-200"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-cyan-400/20 bg-white/[0.04] px-3 text-[12px] font-medium text-slate-300 transition hover:border-cyan-300/40 hover:text-cyan-200"
               >
                 <Store className="h-4 w-4" />
+                商户列表
               </Link>
               <Link
                 href="/admin"
-                title="管理后台"
-                aria-label="管理后台"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-cyan-400/20 bg-white/[0.04] text-slate-300 transition hover:border-cyan-300/40 hover:text-cyan-200"
+                title="进入管理后台"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-cyan-300/50 bg-cyan-400/15 px-3 text-[12px] font-semibold text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.18)] transition hover:border-cyan-300/80 hover:bg-cyan-400/25"
               >
-                <ExternalLink className="h-4 w-4" />
+                <LayoutDashboard className="h-4 w-4" />
+                管理后台
               </Link>
             </div>
           </header>

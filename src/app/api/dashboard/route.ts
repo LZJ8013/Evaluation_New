@@ -34,9 +34,28 @@ async function buildDashboardData(): Promise<DashboardBase> {
 
   // 统计全部在数据库端聚合完成，只回传少量汇总数据，
   // 避免把整张评分表（含 breakdown）拉到应用端造成几十秒的传输耗时
-  const [batchesRaw, facetRaw, yearsRaw] = await Promise.all([
-    db.collection('evaluation_batches').find({}).toArray(),
+  // 测试批次不参与大屏统计：先取正式批次，再用其 batchId 限定评分范围
+  const batchesRaw = await db
+    .collection('evaluation_batches')
+    .find({ isTest: { $ne: true } })
+    .toArray();
+  const officialBatchIds = new Set<string>();
+  for (const b of batchesRaw as any[]) {
+    if (b?._id) officialBatchIds.add(String(b._id));
+    if (b?.batchId) officialBatchIds.add(String(b.batchId));
+  }
+
+  const [facetRaw, yearsRaw] = await Promise.all([
     db.collection('evaluation_scores').aggregate([
+      {
+        $match: {
+          $or: [
+            { batchId: { $in: Array.from(officialBatchIds) } },
+            { batchId: { $exists: false } },
+            { batchId: null },
+          ],
+        },
+      },
       {
         $facet: {
           stats: [

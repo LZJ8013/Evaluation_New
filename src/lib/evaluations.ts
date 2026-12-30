@@ -54,12 +54,14 @@ export async function createEvaluationBatch(input: CreateEvaluationBatchInput): 
   const semester = normalizeBatchSemester(input.semester);
   const normalizedInput: CreateEvaluationBatchInput = { ...input, semester };
 
-  // 同一考核年度 + 学期只允许存在一个评价批次
-  const periodExisting = await getEvaluationBatchByPeriod(normalizedInput.year, semester);
-  if (periodExisting) {
-    throw new Error(
-      `${normalizedInput.year} 年${batchSemesterLabel(semester)}学期评价批次已存在（${periodExisting.name}，批次编号 ${periodExisting.batchId}）`
-    );
+  // 同一考核年度 + 学期只允许存在一个正式评价批次（测试批次不受此限制）
+  if (!normalizedInput.isTest) {
+    const periodExisting = await getEvaluationBatchByPeriod(normalizedInput.year, semester);
+    if (periodExisting) {
+      throw new Error(
+        `${normalizedInput.year} 年${batchSemesterLabel(semester)}学期评价批次已存在（${periodExisting.name}，批次编号 ${periodExisting.batchId}）`
+      );
+    }
   }
 
   // 检查批次ID是否已存在
@@ -70,7 +72,8 @@ export async function createEvaluationBatch(input: CreateEvaluationBatchInput): 
   
   const status = normalizedInput.status || 'draft';
   // 开始评价（active）时锁定该年度+学期评分规则；未配置规则则不允许开始
-  if (status === 'active') {
+  // 测试批次不锁定规则，方便在线调整算法做对比
+  if (status === 'active' && !normalizedInput.isTest) {
     await lockScoringStandard(normalizedInput.year, semester, {
       batchId: normalizedInput.batchId,
       batchName: normalizedInput.name
@@ -80,6 +83,7 @@ export async function createEvaluationBatch(input: CreateEvaluationBatchInput): 
   const now = new Date();
   const batch: EvaluationBatch = {
     ...normalizedInput,
+    isTest: !!normalizedInput.isTest,
     status,
     createdAt: now,
     updatedAt: now
@@ -131,7 +135,7 @@ export async function getEvaluationBatchByPeriod(
 ): Promise<EvaluationBatch | null> {
   const collection = await getEvaluationBatchesCollection();
   const semester = normalizeBatchSemester(semesterInput);
-  const filter: Record<string, any> = { year, semester };
+  const filter: Record<string, any> = { year, semester, isTest: { $ne: true } };
   if (excludeId && ObjectId.isValid(excludeId)) {
     filter._id = { $ne: new ObjectId(excludeId) };
   }
@@ -142,6 +146,7 @@ export async function getEvaluationBatchByPeriod(
     return await collection.findOne({
       year,
       semester: { $exists: false },
+      isTest: { $ne: true },
       ...(filter._id ? { _id: filter._id } : {}),
     } as any);
   }

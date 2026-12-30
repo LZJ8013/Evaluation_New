@@ -34,13 +34,15 @@ function getSemesterText(semester?: unknown) {
 }
 
 function getBatchStatusText(batch: EvaluationBatchWithStats) {
-  if (batch.status === 'completed' || batch.archivedAt) return '已归档';
+  if (batch.archivedAt) return '已归档';
+  if (batch.status === 'completed') return '已完成';
   if (batch.status === 'active') return '进行中';
   return '草稿';
 }
 
 function getBatchStatusColor(batch: EvaluationBatchWithStats) {
-  if (batch.status === 'completed' || batch.archivedAt) return 'bg-blue-100 text-blue-800';
+  if (batch.archivedAt) return 'bg-slate-100 text-slate-700';
+  if (batch.status === 'completed') return 'bg-blue-100 text-blue-800';
   if (batch.status === 'active') return 'bg-green-100 text-green-800';
   return 'bg-gray-100 text-gray-800';
 }
@@ -401,7 +403,12 @@ export default function AdminEvaluationsPage() {
                           <CardHeader>
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <CardTitle className="text-lg">{batch.name}</CardTitle>
+                                <CardTitle className="text-lg flex items-center gap-2">
+                                  {batch.name}
+                                  {batch.isTest && (
+                                    <Badge className="bg-amber-100 text-amber-800">测试</Badge>
+                                  )}
+                                </CardTitle>
                                 <CardDescription>
                                   {batch.year} 年 {getSemesterText(batch.semester)}
                                 </CardDescription>
