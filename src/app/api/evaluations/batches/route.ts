@@ -9,6 +9,7 @@ import {
   batchSemesterLabel
 } from '@/lib/evaluations';
 import { CreateEvaluationBatchInput } from '@/models/evaluation';
+import { copyLatestStandardToPeriod } from '@/lib/scoring/repository';
 
 export const runtime = 'nodejs';
 export const preferredRegion = 'auto';
@@ -125,6 +126,19 @@ export async function POST(request: NextRequest) {
     const batchId = generateBatchId(year, semester);
     const batchName = String(name || '').trim() || `${year}年${batchSemesterLabel(semester)}学期`;
 
+    // 新学期默认沿用上一学期规则（复制为草稿，后续可在规则页调整）；测试批次直接复用正式规则，无需复制
+    let ruleCopyMessage = '';
+    if (!isTest && body.copyPreviousRule !== false) {
+      try {
+        const copyResult = await copyLatestStandardToPeriod(year, semester);
+        if (copyResult.copied) {
+          ruleCopyMessage = `，已照抄 ${copyResult.sourceLabel} 规则为本学期草稿`;
+        }
+      } catch (copyError) {
+        console.error('沿用上一学期规则失败（不影响批次创建）:', copyError);
+      }
+    }
+
     const createData: CreateEvaluationBatchInput = {
       batchId,
       name: batchName,
@@ -144,11 +158,12 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         message: isTest
-          ? '测试批次创建成功（不锁定规则，不进入数据大屏统计）'
+          ? '测试批次创建成功（使用自己的测试规则，不影响正式规则）'
           : status === 'active'
-            ? '评价批次创建成功，已开始评价并锁定该学期规则'
-            : '评价批次创建成功',
-        batch
+            ? `评价批次创建成功，已开始评价并锁定该学期规则${ruleCopyMessage}`
+            : `评价批次创建成功${ruleCopyMessage}`,
+        batch,
+        ruleCopied: ruleCopyMessage ? true : false
       },
       { status: 201 }
     );

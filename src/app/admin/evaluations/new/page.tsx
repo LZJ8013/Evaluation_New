@@ -35,6 +35,7 @@ export default function NewEvaluationBatchPage() {
   const [existingBatches, setExistingBatches] = useState<EvaluationBatch[]>([]);
   const [standards, setStandards] = useState<any[]>([]);
   const [nameTouched, setNameTouched] = useState(false);
+  const [copyPreviousRule, setCopyPreviousRule] = useState(true);
 
   const [formData, setFormData] = useState({
     name: `${defaultYear}年${semesterLabel(defaultSemester)}学期`,
@@ -130,6 +131,7 @@ export default function NewEvaluationBatchPage() {
           ...formData,
           year: Number(formData.year),
           endDate: formData.endDate || undefined,
+          copyPreviousRule,
         }),
       });
 
@@ -229,9 +231,27 @@ export default function NewEvaluationBatchPage() {
                       {currentStandard.status === 'locked' ? '已锁定' : '草稿（开始评价时自动锁定）'}
                     </span>
                   ) : (
-                    <span>未找到该学期评分规则，请先在系统设置中配置该学期评分标准后再开始评价。</span>
+                    <span>
+                      该学期还没有单独规则：创建时会{formData.status === 'draft' ? '照抄上一学期规则为新学期草稿' : '按上一学期规则生成并锁定'}。
+                    </span>
                   )}
                 </div>
+
+                <label className="flex items-start gap-2 text-sm text-gray-700 rounded-md border border-blue-100 bg-blue-50 p-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4"
+                    checked={copyPreviousRule}
+                    disabled={!!currentStandard}
+                    onChange={(e) => setCopyPreviousRule(e.target.checked)}
+                  />
+                  <span>
+                    <span className="font-medium">沿用上一学期规则</span>
+                    <span className="block text-xs text-gray-500 mt-0.5">
+                      默认照抄最近一个学期的规则（名称、版本、生效日期自动换成新学期），创建后可在「评价规则设置」里微调；该学期已有规则时不覆盖。
+                    </span>
+                  </span>
+                </label>
 
                 <div className="space-y-2">
                   <Label htmlFor="name">批次名称 *</Label>

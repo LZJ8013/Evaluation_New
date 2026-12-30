@@ -202,9 +202,6 @@ export default function AnnualRulesPage() {
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [unlockReason, setUnlockReason] = useState('');
   const [unlockConfirmed, setUnlockConfirmed] = useState(false);
-  const [newYear, setNewYear] = useState('');
-  const [newSemester, setNewSemester] = useState<'spring' | 'autumn'>('spring');
-  const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
 
   const periodKey = (
     year: number,
@@ -264,7 +261,6 @@ export default function AnnualRulesPage() {
       const data = json.data as RuleDraft;
       setDraft(data);
       setSavedJson(JSON.stringify(data));
-      setCopiedTarget(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : '加载学期规则失败');
     } finally {
@@ -308,17 +304,22 @@ export default function AnnualRulesPage() {
       alert('该学期评价规则已锁定，如需调整请由最高管理员先解锁');
       return;
     }
-    if (!draft.name?.trim() || !draft.version?.trim()) {
-      alert('请填写规则名称与版本号');
+    if (!draft.name?.trim()) {
+      alert('请填写规则名称');
       return;
     }
     try {
       setSaving(true);
       const { _id, createdAt, updatedAt, status, lockedAt, lockedByBatchId, lockedByBatchName, unlockedAt, unlockedBy, auditLog, inherited, ...editablePart } = draft as any;
+      const autoVersion = `${draft.year}-${draft.semester === 'autumn' ? 'autumn' : 'spring'}${draftVariant === 'test' ? '-test' : ''}.${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
       const res = await fetch('/api/evaluations/standards', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...editablePart, variant: draftVariant }),
+        body: JSON.stringify({
+          ...editablePart,
+          variant: draftVariant,
+          version: String(draft.version || '').trim() || autoVersion,
+        }),
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.error || '保存失败');
@@ -399,32 +400,6 @@ export default function AnnualRulesPage() {
     } finally {
       setLockBusy(false);
     }
-  };
-
-  const handleCopyToNewYear = () => {
-    const y = Number(newYear);
-    if (!Number.isInteger(y) || y < 2000 || y > 2100) {
-      alert('请输入有效的新年度（如 2027）');
-      return;
-    }
-    if (!draft) return;
-    const key = periodKey(y, newSemester, draftVariant);
-    if (summaries.some((s) => periodKey(s.year, s.semester, s.variant) === key)) {
-      alert(`${y} 年${SEMESTER_LABEL[newSemester]}季${VARIANT_LABEL[draftVariant]}已存在，请直接选择编辑`);
-      setSelectedPeriod(key);
-      return;
-    }
-    const copy: RuleDraft = JSON.parse(JSON.stringify(draft));
-    copy.year = y;
-    copy.semester = newSemester;
-    copy.variant = draftVariant;
-    copy.status = 'draft';
-    copy.inherited = false;
-    copy.version = `${y}-${newSemester}.1`;
-    copy.name = String(copy.name || '').replace(String(draft.year), String(y));
-    setDraft(copy);
-    setCopiedTarget(key);
-    alert(`已复制为 ${y} 年${SEMESTER_LABEL[newSemester]}季草稿，请按新学期要求调整后点击“保存规则”`);
   };
 
   /**
@@ -514,17 +489,7 @@ export default function AnnualRulesPage() {
   const summary = useMemo(() => {
     if (!draft) return [] as Array<{ title: string; lines: string[] }>;
     const d = draft;
-    const semLabel = d.semester === 'autumn' ? '秋季' : '春季';
     const sections: Array<{ title: string; lines: string[] }> = [];
-
-    sections.push({
-      title: '适用范围',
-      lines: [
-        `${d.year} 年${semLabel}学期校园商贸服务项目考核`,
-        `规则名称：${d.name || '未命名'}（版本 ${d.version || '-'}）`,
-        `依据文件：${d.sourceDocument || '未填写'}；生效日期：${d.effectiveFrom || '未填写'}`,
-      ],
-    });
 
     sections.push({
       title: '分数构成',
@@ -719,13 +684,6 @@ export default function AnnualRulesPage() {
           <div className="text-center py-10 text-gray-500">请选择需要设置的年度学期规则</div>
         ) : (
           <div className="space-y-4">
-            {copiedTarget && (
-              <div className="p-3 rounded bg-blue-50 text-blue-800 text-sm">
-                正在编辑复制出的 {draft.year} 年{SEMESTER_LABEL[draft.semester === 'autumn' ? 'autumn' : 'spring']}季草稿，
-                保存后才会正式生成该学期规则（目标：{copiedTarget}）。
-              </div>
-            )}
-
             {/* 规则说明：直接放在参数上方，随参数实时联动，不再单独放在页面底部 */}
             <Card className="border-slate-200 bg-white">
               <CardHeader className="pb-2">
@@ -791,13 +749,15 @@ export default function AnnualRulesPage() {
                   />
                 </div>
                 <div>
-                  <Label>版本号</Label>
+                  <Label>规则版本号</Label>
                   <Input
                     className="mt-1"
                     value={draft.version || ''}
                     disabled={!editable}
+                    placeholder="留空保存时自动生成"
                     onChange={(e) => update((d) => { d.version = e.target.value; })}
                   />
+                  <p className="text-xs text-gray-500 mt-1">仅用于标识版本，可留空自动生成。</p>
                 </div>
                 <div>
                   <Label>生效日期</Label>
@@ -818,21 +778,6 @@ export default function AnnualRulesPage() {
                     placeholder="如：学校年度考核办法"
                     onChange={(e) => update((d) => { d.sourceDocument = e.target.value; })}
                   />
-                </div>
-                <div>
-                  <Label>评分算法版本</Label>
-                  <Select
-                    value={draft.calculatorVersion || 'v2025'}
-                    onValueChange={(v) => update((d) => { d.calculatorVersion = v; })}
-                    disabled={!editable}
-                  >
-                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="v2025">v2025（2025 版算法）</SelectItem>
-                      <SelectItem value="v2026-autumn">v2026-autumn（2026 秋季版算法）</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-gray-500 mt-1">每个学期独立选择，互不影响。</p>
                 </div>
               </div>
             </SectionCard>
@@ -1399,7 +1344,7 @@ export default function AnnualRulesPage() {
               )}
             </SectionCard>
 
-            <SectionCard title="一票否决条款" description="触发后不计算总分，直接判定等级" collapsible defaultOpen={false}>
+            <SectionCard title="一票否决条款" description="触发后不计算总分，直接判定等级">
               <div className="rounded border overflow-x-auto">
                 <div className="grid grid-cols-12 gap-2 px-3 py-2 bg-gray-50 text-xs text-gray-600 min-w-[760px]">
                   <div className="col-span-1">编号</div>
@@ -1485,7 +1430,7 @@ export default function AnnualRulesPage() {
               )}
             </SectionCard>
 
-            <SectionCard title="高级参数（管理制度、价格、监管细则）" description="不常用，默认收起；一般学期调整无需修改" collapsible defaultOpen={false}>
+            <SectionCard title="高级参数（管理制度、价格、监管细则）" description="需要时直接调整，与上方参数同等生效">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8">
                 <div>
                   <div className="text-xs font-semibold text-gray-500 mt-1 mb-1">管理制度 · 文件资料</div>
@@ -1690,24 +1635,6 @@ export default function AnnualRulesPage() {
   2
 )}
               </pre>
-            </SectionCard>
-
-            <SectionCard title="复制规则到新年度学期" description="新学期沿用本学期规则时，先复制再微调" collapsible defaultOpen={false}>
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span>新年度</span>
-                <Input className="w-28" placeholder="如 2027" value={newYear} onChange={(e) => setNewYear(e.target.value)} />
-                <Select value={newSemester} onValueChange={(v) => setNewSemester(v as 'spring' | 'autumn')}>
-                  <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="spring">春季</SelectItem>
-                    <SelectItem value="autumn">秋季</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button variant="outline" onClick={handleCopyToNewYear} disabled={!editable}>
-                  <Plus className="mr-1 h-4 w-4" />复制当前规则
-                </Button>
-                <span className="text-xs text-gray-500">复制后不会立即生效，需保存才会生成该学期规则</span>
-              </div>
             </SectionCard>
 
             {draft.auditLog && draft.auditLog.length > 0 && (

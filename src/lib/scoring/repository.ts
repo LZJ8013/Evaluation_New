@@ -42,6 +42,55 @@ function cleanDoc(doc: any): ScoringStandard {
   return standard as ScoringStandard;
 }
 
+interface BatchStateRow {
+  year: number;
+  semester: string;
+  isTest?: boolean;
+  status?: string;
+  archivedAt?: unknown;
+  name?: string;
+}
+
+/** 查询各班次当前状态：用于判断规则是否应视为“已结束封存” */
+async function loadBatchStates(): Promise<BatchStateRow[]> {
+  const { db } = await connectToDatabase();
+  return (await db
+    .collection('evaluation_batches')
+    .find({}, { projection: { year: 1, semester: 1, isTest: 1, status: 1, archivedAt: 1, name: 1 } })
+    .toArray()) as any[];
+}
+
+function matchesBatch(
+  batch: BatchStateRow,
+  year: number,
+  semester: Semester,
+  variant: StandardVariant
+): boolean {
+  return (
+    Number(batch.year) === year &&
+    normalizeSemester(batch.semester) === semester &&
+    (variant === 'test' ? batch.isTest === true : batch.isTest !== true)
+  );
+}
+
+function isFinishedBatch(batch: BatchStateRow): boolean {
+  return !!batch.archivedAt || batch.status === 'completed';
+}
+
+/**
+ * 该学期（正式/测试）是否已经有结束归档的批次：有则规则应锁定只读。
+ * 兼容尚未落库的历史规则（如 2026 秋季正式规则曾是草稿）。
+ */
+async function hasFinishedBatch(
+  year: number,
+  semester: Semester,
+  variant: StandardVariant,
+  preset?: BatchStateRow[]
+): Promise<boolean> {
+  const batches = preset ?? (await loadBatchStates());
+  return batches.some((b) => matchesBatch(b, year, semester, variant) && isFinishedBatch(b));
+}
+
 /**
  * 获取指定年度 + 学期（+ 规则归属）的评分标准。
  * - 正式规则：优先精确匹配，没有时回退同年度旧版年度规则（兼容 2025 历史数据），再回退内置算法文件
@@ -62,22 +111,39 @@ export async function getScoringStandard(
   const exact = variant === 'formal'
     ? await collection.findOne(formalMatch)
     : await collection.findOne({ year, semester, variant });
-  if (exact) return { ...cleanDoc(exact), semester, variant };
-  if (variant === 'formal') {
+
+  let result: ScoringStandard | null = null;
+  if (exact) {
+    result = { ...cleanDoc(exact), semester, variant };
+  } else if (variant === 'formal') {
     // 兼容旧版按年存储、没有 semester 字段的标准（如迁移前的 2025 规则）
     const legacy = await collection.findOne({ year, semester: { $exists: false } } as any);
-    if (legacy) return { ...cleanDoc(legacy), semester, variant };
+    if (legacy) result = { ...cleanDoc(legacy), semester, variant };
   } else {
     // 测试规则未配置：继承正式规则，便于测试批次直接跑通
     const formal = await collection.findOne(formalMatch);
-    if (formal) return { ...cleanDoc(formal), semester, variant, inherited: true };
-    const legacy = await collection.findOne({ year, semester: { $exists: false } } as any);
-    if (legacy) return { ...cleanDoc(legacy), semester, variant, inherited: true };
+    if (formal) {
+      result = { ...cleanDoc(formal), semester, variant, inherited: true };
+    } else {
+      const legacy = await collection.findOne({ year, semester: { $exists: false } } as any);
+      if (legacy) result = { ...cleanDoc(legacy), semester, variant, inherited: true };
+    }
   }
 
-  const builtin = getBuiltinStandard(year, semester);
-  if (builtin) return { ...builtin, semester, variant, ...(variant === 'test' ? { inherited: true } : {}) };
-  throw new Error(`未找到 ${periodLabel(year, semester, variant)} 的评分标准，请先配置该学期算法文件`);
+  if (!result) {
+    const builtin = getBuiltinStandard(year, semester);
+    if (!builtin) {
+      throw new Error(`未找到 ${periodLabel(year, semester, variant)} 的评分标准，请先配置该学期算法文件`);
+    }
+    result = { ...builtin, semester, variant, ...(variant === 'test' ? { inherited: true } : {}) };
+  }
+
+  // 该学期批次已结束归档时，规则一律视为锁定，避免历史学期继续被编辑
+  // 例外：最高管理员通过解锁流程后（存在 unlockedAt），允许临时调整
+  if (result.status !== 'locked' && !result.unlockedAt && (await hasFinishedBatch(year, semester, variant))) {
+    result = { ...result, status: 'locked' };
+  }
+  return result;
 }
 
 /**
@@ -117,8 +183,16 @@ export interface StandardPeriodSummary {
 export async function listStandardPeriods(): Promise<StandardPeriodSummary[]> {
   const { db } = await connectToDatabase();
   const docs = await db.collection<StandardDocument>(SCORING_STANDARDS_COLLECTION).find({}).toArray();
+  const batchStates = await loadBatchStates();
   const map = new Map<string, StandardPeriodSummary>();
   const keyOf = (year: number, semester: Semester, variant: StandardVariant) => `${year}-${semester}-${variant}`;
+
+  /** 该学期批次是否全部结束（用于把历史规则显示为只读） */
+  const finished = (year: number, semester: Semester, variant: StandardVariant) =>
+    batchStates.some((b) => matchesBatch(b, year, semester, variant) && isFinishedBatch(b));
+  /** 该学期是否存在未结束的批次（用于测试规则继承时判断能否编辑） */
+  const running = (year: number, semester: Semester, variant: StandardVariant) =>
+    batchStates.some((b) => matchesBatch(b, year, semester, variant) && !isFinishedBatch(b));
 
   for (const key of listBuiltinStandardKeys()) {
     const builtin = getBuiltinStandard(key.year, key.semester);
@@ -130,7 +204,7 @@ export async function listStandardPeriods(): Promise<StandardPeriodSummary[]> {
       version: builtin.version,
       name: builtin.name,
       effectiveFrom: builtin.effectiveFrom,
-      status: 'draft',
+      status: finished(key.year, key.semester, 'formal') ? 'locked' : 'draft',
       calculatorVersion: builtin.calculatorVersion || 'v2025',
     });
   }
@@ -139,6 +213,9 @@ export async function listStandardPeriods(): Promise<StandardPeriodSummary[]> {
     const semester = doc.semester ? normalizeSemester(doc.semester) : 'spring';
     const variant = normalizeVariant(doc.variant);
     const standard = cleanDoc(doc);
+    const derivedLocked =
+      standard.status === 'locked' ||
+      (!standard.unlockedAt && finished(standard.year, semester, variant));
     map.set(keyOf(standard.year, semester, variant), {
       year: standard.year,
       semester,
@@ -146,7 +223,7 @@ export async function listStandardPeriods(): Promise<StandardPeriodSummary[]> {
       version: standard.version,
       name: standard.name,
       effectiveFrom: standard.effectiveFrom,
-      status: standard.status || 'draft',
+      status: derivedLocked ? 'locked' : 'draft',
       lockedAt: standard.lockedAt,
       lockedByBatchId: standard.lockedByBatchId,
       lockedByBatchName: standard.lockedByBatchName,
@@ -157,31 +234,32 @@ export async function listStandardPeriods(): Promise<StandardPeriodSummary[]> {
   }
 
   // 存在测试批次的学期，即使还没单独保存测试规则，也列出来（继承正式规则）
-  const testBatches = await db
-    .collection('evaluation_batches')
-    .find({ isTest: true } as any)
-    .project({ year: 1, semester: 1, name: 1 })
-    .toArray();
+  const testBatches = batchStates.filter((b) => b.isTest === true);
   for (const batch of testBatches) {
-    const semester = normalizeSemester((batch as any).semester);
-    const key = keyOf(Number((batch as any).year), semester, 'test');
-    if (map.has(key)) {
-      const entry = map.get(key)!;
-      entry.batchName = (batch as any).name;
+    const testYear = Number(batch.year);
+    const semester = normalizeSemester(batch.semester);
+    const key = keyOf(testYear, semester, 'test');
+    const entry = map.get(key);
+    if (entry) {
+      entry.batchName = batch.name;
+      entry.inherited = false;
+      // 测试批次仍在进行/待开始时，测试规则可编辑
+      if (!finished(testYear, semester, 'test')) entry.status = 'draft';
+      else entry.status = 'locked';
       continue;
     }
-    const formal = map.get(keyOf(Number((batch as any).year), semester, 'formal'));
+    const formal = map.get(keyOf(testYear, semester, 'formal'));
     map.set(key, {
-      year: Number((batch as any).year),
+      year: testYear,
       semester,
       variant: 'test',
       version: formal?.version || '',
-      name: formal?.name || `${(batch as any).year} 年${semesterLabel(semester)}学期（测试）`,
+      name: formal?.name || `${testYear} 年${semesterLabel(semester)}学期（测试）`,
       effectiveFrom: formal?.effectiveFrom || '',
-      status: formal?.status === 'locked' ? 'locked' : 'draft',
+      status: running(testYear, semester, 'test') ? 'draft' : 'locked',
       calculatorVersion: formal?.calculatorVersion || 'v2025',
       inherited: true,
-      batchName: (batch as any).name,
+      batchName: batch.name,
     });
   }
 
@@ -248,6 +326,12 @@ export async function saveScoringStandard(standard: ScoringStandard): Promise<Sc
       `${periodLabel(normalized.year, semester, variant)}${variantLabel(variant)}已锁定${
         existing.lockedByBatchId ? `（批次 ${existing.lockedByBatchId} 开始评价后不可修改）` : ''
       }，如需调整请由最高管理员先解锁`
+    );
+  }
+  // 该学期批次已结束归档（且未经过管理员解锁）时，历史规则不允许再修改
+  if (!existing?.unlockedAt && (await hasFinishedBatch(normalized.year, semester, variant))) {
+    throw new Error(
+      `${periodLabel(normalized.year, semester, variant)}${variantLabel(variant)}对应的批次已结束归档，规则已锁定，不能修改`
     );
   }
 
@@ -420,4 +504,85 @@ export async function unlockScoringStandard(
     unlockedAt: auditEntry.at,
     unlockedBy: options.operator,
   } as ScoringStandard;
+}
+
+function periodSeq(year: number, semester: Semester): number {
+  return year * 2 + (semester === 'autumn' ? 1 : 0);
+}
+
+export interface CopyStandardResult {
+  copied: boolean;
+  sourceLabel?: string;
+  reason?: string;
+}
+
+/**
+ * 新学期规则默认沿用：把目标学期之前最近一个学期的正式规则复制成新学期草稿。
+ * 目标学期已有规则时不覆盖；复制后仍需在规则页按新学期要求调整并保存。
+ */
+export async function copyLatestStandardToPeriod(
+  year: number,
+  semesterInput: unknown
+): Promise<CopyStandardResult> {
+  const semester = normalizeSemester(semesterInput);
+  const { db } = await connectToDatabase();
+  const collection = db.collection<StandardDocument>(SCORING_STANDARDS_COLLECTION);
+  const formalMatch = { year, semester, $or: [{ variant: 'formal' }, { variant: { $exists: false } }] } as any;
+  if (await collection.findOne(formalMatch)) {
+    return { copied: false, reason: '该学期已有规则，未覆盖' };
+  }
+
+  const docs = await collection
+    .find({ $or: [{ variant: 'formal' }, { variant: { $exists: false } }] } as any)
+    .toArray();
+  const targetSeq = periodSeq(year, semester);
+  const candidates = docs
+    .map((doc) => {
+      const docSemester = normalizeSemester(doc.semester);
+      return { doc, semester: docSemester, seq: periodSeq(Number(doc.year), docSemester) };
+    })
+    .filter((item) => item.seq < targetSeq)
+    .sort((a, b) => b.seq - a.seq);
+  if (candidates.length === 0) {
+    return { copied: false, reason: '没有可沿用的上一学期规则' };
+  }
+
+  const { doc: source, semester: sourceSemester } = candidates[0];
+  const {
+    _id, createdAt, updatedAt, status, lockedAt, lockedByBatchId, lockedByBatchName,
+    unlockedAt, unlockedBy, auditLog, inherited, ...editable
+  } = cleanDoc(source) as any;
+
+  const now = new Date();
+  const sameSemester = sourceSemester === semester;
+  const effectiveSuffix = sameSemester && /^\d{4}-\d{2}-\d{2}$/.test(String(editable.effectiveFrom || ''))
+    ? String(editable.effectiveFrom).slice(5)
+    : semester === 'autumn' ? '09-01' : '02-01';
+  const sourceName = String(editable.name || '');
+  let copiedName = sourceName.includes(String(source.year))
+    ? sourceName.replace(String(source.year), String(year))
+    : `${year} 年${semesterLabel(semester)}学期校园商贸服务项目考核评定标准`;
+  if (!sameSemester) {
+    // 跨学期沿用：名称中的“春季/秋季”同步换成目标学期
+    copiedName = copiedName
+      .replace(sourceSemester === 'autumn' ? '秋季' : '春季', semesterLabel(semester));
+  }
+  const copied: StandardDocument = {
+    ...editable,
+    year,
+    semester,
+    variant: 'formal',
+    name: copiedName,
+    version: `${year}-${semester}.1`,
+    effectiveFrom: `${year}-${effectiveSuffix}`,
+    status: 'draft',
+    calculatorVersion: editable.calculatorVersion || 'v2025',
+    createdAt: now,
+    updatedAt: now,
+  };
+  await collection.insertOne(copied);
+  return {
+    copied: true,
+    sourceLabel: `${source.year} 年${semesterLabel(sourceSemester)}学期`,
+  };
 }

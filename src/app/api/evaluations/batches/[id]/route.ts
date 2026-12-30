@@ -178,6 +178,18 @@ export async function PUT(
               { status: 400 }
             );
           }
+          // 结束评价：先锁定该学期规则（若尚未锁定），再统一归档
+          try {
+            await lockScoringStandard(existing.year, normalizeBatchSemester(existing.semester), {
+              batchId: existing.batchId,
+              batchName: updateData.name || existing.name,
+              variant: existing.isTest ? 'test' : 'formal',
+              operator: '批次结束归档',
+              reason: '批次结束归档自动锁定规则',
+            });
+          } catch (lockError) {
+            console.error('批次结束时锁定规则失败（继续归档）:', lockError);
+          }
           // 结束评价：统一归档商户快照、评价数据、评分结果与学期标准快照
           const archiveResult = await archiveEvaluationBatch({
             ...existing,
