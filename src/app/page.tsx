@@ -109,16 +109,16 @@ type TabKey = 'overview' | 'category' | 'rank' | 'compare';
 
 const GRADE_KEYS = ['A', 'B', 'C', 'D'] as const;
 const GRADE_COLORS: Record<string, { color: string; glow: string; label: string }> = {
-  A: { color: '#22d3ee', glow: 'rgba(34,211,238,0.45)', label: 'A 优秀' },
-  B: { color: '#60a5fa', glow: 'rgba(96,165,250,0.45)', label: 'B 良好' },
-  C: { color: '#c084fc', glow: 'rgba(192,132,252,0.45)', label: 'C 合格' },
+  A: { color: '#fbbf24', glow: 'rgba(251,191,36,0.55)', label: 'A 优秀' },
+  B: { color: '#38bdf8', glow: 'rgba(56,189,248,0.45)', label: 'B 良好' },
+  C: { color: '#a78bfa', glow: 'rgba(167,139,250,0.45)', label: 'C 合格' },
   D: { color: '#fb7185', glow: 'rgba(251,113,133,0.45)', label: 'D 待提升' },
 };
 
 function scoreColor(score: number) {
-  if (score >= 90) return '#22d3ee';
-  if (score >= 75) return '#60a5fa';
-  if (score >= 60) return '#c084fc';
+  if (score >= 90) return '#fbbf24';
+  if (score >= 75) return '#38bdf8';
+  if (score >= 60) return '#a78bfa';
   return '#fb7185';
 }
 
@@ -126,7 +126,7 @@ function GradePill({ grade }: { grade: string }) {
   const meta = GRADE_COLORS[grade] || GRADE_COLORS.D;
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-sm px-2 py-0.5 text-[11px] font-semibold leading-none"
+      className="inline-flex shrink-0 items-center justify-center rounded-sm px-2 py-0.5 text-[12px] font-semibold leading-none"
       style={{ color: meta.color, backgroundColor: `${meta.color}18`, border: `1px solid ${meta.color}45` }}
     >
       {grade}
@@ -163,8 +163,8 @@ function Panel({
         <div className="flex min-w-0 items-center gap-2">
           <span className="h-3.5 w-1 shrink-0 rounded-full bg-cyan-300 shadow-[0_0_8px_#22d3ee]" />
           {icon && <span className="shrink-0 text-cyan-300">{icon}</span>}
-          <h2 className="truncate text-[16px] font-semibold tracking-wide text-cyan-50">{title}</h2>
-          {subtitle && <span className="truncate text-[11px] text-slate-500">{subtitle}</span>}
+          <h2 className="truncate text-[17px] font-semibold tracking-wide text-cyan-50">{title}</h2>
+          {subtitle && <span className="truncate text-[12px] text-slate-400">{subtitle}</span>}
         </div>
         {right}
       </div>
@@ -192,17 +192,17 @@ function KpiCard({
     <div className="relative flex min-h-0 items-center justify-between gap-3 overflow-hidden rounded-md border border-cyan-400/20 bg-[linear-gradient(135deg,rgba(12,42,78,0.92),rgba(5,20,40,0.94))] px-4 py-3 shadow-[inset_0_0_22px_rgba(34,211,238,0.04)]">
       <span className="absolute left-0 top-0 h-full w-[2px]" style={{ backgroundColor: accent, boxShadow: `0 0 10px ${accent}` }} />
       <div className="min-w-0">
-        <div className="truncate text-[13px] text-slate-400">{label}</div>
+        <div className="truncate text-[14px] text-slate-300">{label}</div>
         <div className="mt-1.5 flex items-baseline gap-2">
           <span
-            className="font-mono text-[42px] font-bold leading-none"
+            className="font-mono text-[44px] font-bold leading-none"
             style={{ color: accent, textShadow: `0 0 18px ${accent}55` }}
           >
             {value}
           </span>
-          {unit && <span className="text-[12px] text-slate-500">{unit}</span>}
+          {unit && <span className="text-[13px] text-slate-400">{unit}</span>}
         </div>
-        <div className="mt-2 truncate text-[11px] text-slate-500">{sub}</div>
+        <div className="mt-2 truncate text-[12px] text-slate-400">{sub}</div>
       </div>
       <span
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border"
@@ -230,7 +230,7 @@ function MerchantList({ rows, tone }: { rows: MerchantRow[]; tone: 'top' | 'bott
           }`}
         >
           <span
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded font-mono text-xs font-bold ${
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded font-mono text-[13px] font-bold ${
               tone === 'top'
                 ? i === 0
                   ? 'bg-gradient-to-br from-cyan-300 to-blue-500 text-slate-950'
@@ -241,13 +241,13 @@ function MerchantList({ rows, tone }: { rows: MerchantRow[]; tone: 'top' | 'bott
             {i + 1}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium text-slate-100">{m.name}</p>
-            <p className="truncate text-[10px] text-slate-500">
+            <p className="truncate text-[14px] font-medium text-slate-100">{m.name}</p>
+            <p className="truncate text-[12px] text-slate-400">
               {m.category}
               {m.location ? ` · ${m.location}` : ''}
             </p>
           </div>
-          <span className="shrink-0 font-mono text-sm font-bold" style={{ color: scoreColor(m.score) }}>
+          <span className="shrink-0 font-mono text-[15px] font-bold" style={{ color: scoreColor(m.score) }}>
             {m.score.toFixed(1)}
           </span>
           <GradePill grade={m.grade} />
@@ -256,6 +256,37 @@ function MerchantList({ rows, tone }: { rows: MerchantRow[]; tone: 'top' | 'bott
     </div>
   );
 }
+
+// 趋势图点位数值标签：为平均分、优良率两条折线补上具体数值，提升单图信息密度
+const trendValuePlugin = {
+  id: 'trendValueLabels',
+  afterDatasetsDraw(chart: any) {
+    const { ctx } = chart;
+    const series = [
+      { index: 0, suffix: '', last: '#67e8f9', normal: '#a5f3fc', size: 13, lastSize: 15, offset: 14 },
+      { index: 1, suffix: '%', last: '#fcd34d', normal: '#f4c96b', size: 12, lastSize: 14, offset: 13 },
+    ];
+    for (const s of series) {
+      const dataset = chart.data.datasets[s.index];
+      if (!dataset) continue;
+      const meta = chart.getDatasetMeta(s.index);
+      meta.data.forEach((point: any, i: number) => {
+        const value = dataset.data[i];
+        if (value == null) return;
+        const isLast = i === dataset.data.length - 1;
+        ctx.save();
+        ctx.font = `600 ${isLast ? s.lastSize : s.size}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.fillStyle = isLast ? s.last : s.normal;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.shadowColor = 'rgba(3,11,26,0.92)';
+        ctx.shadowBlur = 6;
+        ctx.fillText(`${Number(value).toFixed(1)}${s.suffix}`, point.x, point.y - s.offset);
+        ctx.restore();
+      });
+    }
+  },
+};
 
 export default function Home() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -381,38 +412,73 @@ export default function Home() {
     return first === last ? first : `${first} — ${last}`;
   }, [periods]);
 
+  // 历史全部批次加权均分，作为趋势图的水平参考线，避免只看折线不知道整体水位
+  const overallAvg = data?.overall?.avgScore || 0;
+
   const trendChartData = useMemo(() => ({
     labels: periods.map(p => p.shortName.replace('年', ' ').replace('季', '')),
     datasets: [
       {
-        label: '平均得分',
+        label: '平均分',
         data: periods.map(p => p.avgScore),
+        yAxisID: 'y',
         borderColor: '#22d3ee',
         backgroundColor: (ctx: any) => {
           const chart = ctx.chart;
           const { ctx: c, chartArea } = chart;
           if (!chartArea) return 'rgba(34,211,238,0.12)';
           const gradient = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-          gradient.addColorStop(0, 'rgba(34,211,238,0.32)');
+          gradient.addColorStop(0, 'rgba(34,211,238,0.34)');
           gradient.addColorStop(1, 'rgba(34,211,238,0.01)');
           return gradient;
         },
         fill: true,
         tension: 0.4,
         borderWidth: 3,
-        pointRadius: 5,
-        pointHoverRadius: 7,
-        pointBackgroundColor: '#071a33',
+        pointRadius: periods.map((_, i) => (i === periods.length - 1 ? 7 : 5)),
+        pointHoverRadius: 9,
+        pointBackgroundColor: periods.map((_, i) => (i === periods.length - 1 ? '#22d3ee' : '#071a33')),
         pointBorderColor: '#22d3ee',
         pointBorderWidth: 3,
       },
+      {
+        label: '优良率',
+        data: periods.map(p => p.excellentRate),
+        yAxisID: 'y1',
+        borderColor: '#fbbf24',
+        backgroundColor: 'transparent',
+        borderDash: [6, 4],
+        fill: false,
+        tension: 0.35,
+        borderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        pointStyle: 'rectRot',
+        pointBackgroundColor: '#fbbf24',
+        pointBorderColor: '#fbbf24',
+        pointBorderWidth: 1,
+      },
+      {
+        // 历史均值参考线：只做背景基准，不参与 tooltip
+        label: '历史均值',
+        data: periods.map(() => overallAvg),
+        yAxisID: 'y',
+        borderColor: 'rgba(148,163,184,0.5)',
+        borderDash: [3, 5],
+        borderWidth: 1.5,
+        fill: false,
+        tension: 0,
+        pointRadius: 0,
+        pointHoverRadius: 0,
+      },
     ],
-  }), [periods]);
+  }), [periods, overallAvg]);
 
   const trendOptions: any = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: false,
     animation: { duration: 600 },
+    layout: { padding: { top: 18, right: 6 } },
     interaction: { mode: 'index', intersect: false },
     plugins: {
       legend: { display: false },
@@ -421,23 +487,42 @@ export default function Home() {
         borderColor: 'rgba(34,211,238,0.4)',
         borderWidth: 1,
         titleColor: '#e2e8f0',
-        bodyColor: '#67e8f9',
+        bodyColor: '#e2e8f0',
         padding: 12,
-        displayColors: false,
-        callbacks: { label: (ctx: any) => ` 平均分 ${Number(ctx.raw).toFixed(2)}` },
+        displayColors: true,
+        filter: (item: any) => item.datasetIndex < 2,
+        callbacks: {
+          label: (ctx: any) =>
+            ctx.datasetIndex === 0
+              ? ` 平均分 ${Number(ctx.raw).toFixed(2)}`
+              : ` 优良率 ${Number(ctx.raw).toFixed(1)}%`,
+        },
       },
     },
     scales: {
       x: {
-        ticks: { color: '#94a3b8', font: { size: 12 } },
+        ticks: { color: '#dbe7f5', font: { size: 14, weight: 500 } },
         grid: { display: false },
         border: { display: false },
       },
       y: {
         suggestedMin: 50,
         suggestedMax: 100,
-        ticks: { color: '#64748b', font: { size: 11 }, stepSize: 10 },
-        grid: { color: 'rgba(148,163,184,0.09)' },
+        ticks: { color: '#9ad8e6', font: { size: 13 }, stepSize: 10 },
+        grid: { color: 'rgba(148,163,184,0.1)' },
+        border: { display: false },
+      },
+      y1: {
+        position: 'right',
+        min: 0,
+        max: 100,
+        ticks: {
+          color: '#e0b968',
+          font: { size: 13, weight: 600 },
+          stepSize: 25,
+          callback: (value: any) => `${value}%`,
+        },
+        grid: { display: false },
         border: { display: false },
       },
     },
@@ -454,6 +539,8 @@ export default function Home() {
           borderColor: 'rgba(5,20,40,0.9)',
           borderWidth: 3,
           hoverOffset: 5,
+          // A 级扇区外扩，视觉上第一时间突出“优秀”
+          offset: GRADE_KEYS.map(g => (g === 'A' ? 7 : 0)),
         },
       ],
     };
@@ -478,6 +565,20 @@ export default function Home() {
     },
   }), []);
 
+  const renderTrendLegend = () => (
+    <div className="flex shrink-0 items-center gap-3">
+      <span className="inline-flex items-center gap-1.5 text-[12px] text-cyan-200">
+        <span className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_8px_#22d3ee]" />平均分
+      </span>
+      <span className="inline-flex items-center gap-1.5 text-[12px] text-amber-300">
+        <span className="h-2 w-2 rotate-45 bg-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.6)]" />优良率
+      </span>
+      <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-400">
+        <span className="h-px w-4 border-t border-dashed border-slate-400" />历史均值 {overallAvg.toFixed(1)}
+      </span>
+    </div>
+  );
+
   const renderGradeLegend = () => (
     <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
       {GRADE_KEYS.map(g => {
@@ -485,14 +586,22 @@ export default function Home() {
         const pct = gradeTotal ? (count / gradeTotal) * 100 : 0;
         const meta = GRADE_COLORS[g];
         return (
-          <div key={g} className="flex items-center gap-2">
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: meta.color, boxShadow: `0 0 6px ${meta.glow}` }} />
-            <span className="w-12 shrink-0 text-[12px] text-slate-400">{meta.label}</span>
-            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: meta.color }} />
+          <div
+            key={g}
+            className={`flex items-center gap-2 ${g === 'A' ? '-mx-1.5 rounded bg-amber-400/[0.08] px-1.5 py-1' : ''}`}
+          >
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: meta.color, boxShadow: `0 0 8px ${meta.glow}` }} />
+            <span
+              className={`w-14 shrink-0 text-[13px] ${g === 'A' ? 'font-semibold' : ''}`}
+              style={{ color: g === 'A' ? meta.color : '#cbd5e1' }}
+            >
+              {meta.label}
+            </span>
+            <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: meta.color, boxShadow: g === 'A' ? `0 0 8px ${meta.glow}` : undefined }} />
             </div>
-            <span className="w-12 shrink-0 text-right font-mono text-[12px] text-slate-200">{count}家</span>
-            <span className="w-10 shrink-0 text-right font-mono text-[11px] text-slate-500">{pct.toFixed(0)}%</span>
+            <span className={`w-14 shrink-0 text-right font-mono text-[13px] ${g === 'A' ? 'font-semibold text-amber-200' : 'text-slate-100'}`}>{count}家</span>
+            <span className="w-11 shrink-0 text-right font-mono text-[12px] text-slate-400">{pct.toFixed(0)}%</span>
           </div>
         );
       })}
@@ -503,11 +612,11 @@ export default function Home() {
     <div className="flex h-full min-h-0 items-end gap-3">
       {(selected?.ranges || []).map((r, i) => {
         const height = Math.max(5, (r.count / maxRangeCount) * 100);
-        const colors = ['#22d3ee', '#60a5fa', '#c084fc', '#fb7185', '#f43f5e'];
-        const color = colors[i] || '#60a5fa';
+        const colors = ['#fbbf24', '#38bdf8', '#a78bfa', '#fb7185', '#e11d48'];
+        const color = colors[i] || '#38bdf8';
         return (
           <div key={r.range} className="flex h-full min-h-0 flex-1 flex-col items-center justify-end gap-1.5">
-            <span className="font-mono text-[13px] font-semibold text-slate-100">{r.count}</span>
+            <span className="font-mono text-[14px] font-semibold text-slate-100">{r.count}</span>
             <div className="flex min-h-0 w-full flex-1 items-end justify-center">
               <div
                 className="w-full max-w-[44px] rounded-t transition-all duration-700"
@@ -518,7 +627,7 @@ export default function Home() {
                 }}
               />
             </div>
-            <span className="text-[10px] text-slate-400">{r.range}</span>
+            <span className="text-[12px] text-slate-300">{r.range}</span>
           </div>
         );
       })}
@@ -604,8 +713,8 @@ export default function Home() {
                 <div className="relative h-[190px] w-[190px] shrink-0">
                   <Doughnut data={doughnutData} options={doughnutOptions} />
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="font-mono text-[28px] font-bold text-white">{selected.evaluated}</span>
-                    <span className="text-[11px] text-slate-400">已评价</span>
+                    <span className="font-mono text-[32px] font-bold leading-none text-white">{selected.evaluated}</span>
+                    <span className="mt-1 text-[12px] text-slate-400">已评价</span>
                   </div>
                 </div>
                 {renderGradeLegend()}
@@ -623,15 +732,18 @@ export default function Home() {
               title="学期平均得分趋势"
               subtitle={periodRangeLabel}
               icon={<TrendingUp className="h-4 w-4" />}
-              className="flex-[5]"
+              className="flex-[6]"
               right={
-                <span className="shrink-0 rounded-sm border border-cyan-300/25 bg-cyan-400/10 px-2 py-0.5 text-[11px] text-cyan-200">
-                  当前：{selected.shortName}
-                </span>
+                <div className="flex shrink-0 items-center gap-3">
+                  {renderTrendLegend()}
+                  <span className="rounded-sm border border-cyan-300/25 bg-cyan-400/10 px-2 py-0.5 text-[12px] text-cyan-200">
+                    当前：{selected.shortName}
+                  </span>
+                </div>
               }
             >
               <div className="h-full min-h-0 w-full">
-                <Line data={trendChartData} options={trendOptions} />
+                <Line data={trendChartData} options={trendOptions} plugins={[trendValuePlugin]} />
               </div>
             </Panel>
 
@@ -639,19 +751,19 @@ export default function Home() {
               title="业态平均得分排行"
               subtitle="按二级业态 · 前 7 名"
               icon={<LayoutGrid className="h-4 w-4" />}
-              className="flex-[5]"
+              className="flex-[4]"
             >
               <div className="flex h-full min-h-0 flex-col justify-between gap-1.5">
                 {selected.categories.slice(0, 7).map((cat, index) => {
                   const color = scoreColor(cat.avgScore);
                   return (
                     <div key={cat.name} className="flex min-h-0 flex-1 items-center gap-3">
-                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm font-mono text-[11px] font-bold ${
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm font-mono text-[12px] font-bold ${
                         index < 3 ? 'bg-cyan-400/20 text-cyan-200' : 'bg-white/5 text-slate-400'
                       }`}>
                         {index + 1}
                       </span>
-                      <span className="w-[170px] shrink-0 truncate text-[13px] text-slate-200">{cat.name}</span>
+                      <span className="w-[170px] shrink-0 truncate text-[14px] text-slate-200">{cat.name}</span>
                       <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
                         <div
                           className="h-full rounded-full transition-all duration-700"
@@ -662,8 +774,8 @@ export default function Home() {
                           }}
                         />
                       </div>
-                      <span className="w-10 shrink-0 text-right text-[11px] text-slate-500">{cat.count}家</span>
-                      <span className="w-12 shrink-0 text-right font-mono text-[13px] font-semibold" style={{ color }}>
+                      <span className="w-11 shrink-0 text-right text-[12px] text-slate-400">{cat.count}家</span>
+                      <span className="w-12 shrink-0 text-right font-mono text-[14px] font-semibold" style={{ color }}>
                         {cat.avgScore.toFixed(1)}
                       </span>
                     </div>
@@ -704,12 +816,12 @@ export default function Home() {
               const color = scoreColor(cat.avgScore);
               return (
                 <div key={cat.name} className="flex min-h-0 flex-1 items-center gap-3">
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm font-mono text-[11px] font-bold ${
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm font-mono text-[12px] font-bold ${
                     index < 3 ? 'bg-cyan-400/20 text-cyan-200' : 'bg-white/5 text-slate-400'
                   }`}>
                     {index + 1}
                   </span>
-                  <span className="w-[180px] shrink-0 truncate text-[13px] text-slate-200">{cat.name}</span>
+                  <span className="w-[180px] shrink-0 truncate text-[14px] text-slate-200">{cat.name}</span>
                   <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
                     <div
                       className="h-full rounded-full transition-all duration-700"
@@ -720,8 +832,8 @@ export default function Home() {
                       }}
                     />
                   </div>
-                  <span className="w-10 shrink-0 text-right text-[11px] text-slate-500">{cat.count}家</span>
-                  <span className="w-12 shrink-0 text-right font-mono text-[13px] font-semibold" style={{ color }}>
+                  <span className="w-11 shrink-0 text-right text-[12px] text-slate-400">{cat.count}家</span>
+                  <span className="w-12 shrink-0 text-right font-mono text-[14px] font-semibold" style={{ color }}>
                     {cat.avgScore.toFixed(1)}
                   </span>
                 </div>
@@ -739,7 +851,7 @@ export default function Home() {
           icon={<BarChart3 className="h-4 w-4" />}
           className="col-span-4"
           right={
-            <span className="flex shrink-0 items-center gap-2 text-[10px] text-slate-400">
+            <span className="flex shrink-0 items-center gap-2 text-[12px] text-slate-300">
               {GRADE_KEYS.map(g => (
                 <span key={g} className="inline-flex items-center gap-1">
                   <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: GRADE_COLORS[g].color }} />
@@ -754,9 +866,9 @@ export default function Home() {
               const total = GRADE_KEYS.reduce((sum, g) => sum + (cat.grades[g] || 0), 0) || 1;
               return (
                 <div key={cat.name} className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
-                  <div className="flex items-center justify-between text-[12px]">
-                    <span className="truncate text-slate-300">{cat.name}</span>
-                    <span className="ml-2 shrink-0 font-mono text-slate-500">{total}家</span>
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span className="truncate text-slate-200">{cat.name}</span>
+                    <span className="ml-2 shrink-0 font-mono text-slate-400">{total}家</span>
                   </div>
                   <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/[0.06]">
                     {GRADE_KEYS.map(g => {
@@ -788,25 +900,25 @@ export default function Home() {
           <Panel title="业态概览" icon={<Building2 className="h-4 w-4" />} className="flex-[4]">
             <div className="grid h-full grid-cols-2 grid-rows-2 gap-3">
               <div className="flex min-h-0 flex-col justify-center rounded border border-cyan-400/10 bg-white/[0.025] px-3">
-                <span className="whitespace-nowrap text-[11px] text-slate-500">覆盖业态</span>
-                <span className="mt-1.5 font-mono text-[26px] font-bold leading-none text-cyan-300">{selected.categories.length}</span>
+                <span className="whitespace-nowrap text-[12px] text-slate-400">覆盖业态</span>
+                <span className="mt-1.5 font-mono text-[28px] font-bold leading-none text-cyan-300">{selected.categories.length}</span>
               </div>
               <div className="flex min-h-0 flex-col justify-center rounded border border-cyan-400/10 bg-white/[0.025] px-3">
-                <span className="whitespace-nowrap text-[11px] text-slate-500">平均每业态</span>
-                <span className="mt-1.5 font-mono text-[26px] font-bold leading-none text-blue-300">
+                <span className="whitespace-nowrap text-[12px] text-slate-400">平均每业态</span>
+                <span className="mt-1.5 font-mono text-[28px] font-bold leading-none text-blue-300">
                   {selected.categories.length ? (selected.evaluated / selected.categories.length).toFixed(1) : '0'}
-                  <span className="ml-1 text-[11px] font-normal text-slate-500">家</span>
+                  <span className="ml-1 text-[12px] font-normal text-slate-400">家</span>
                 </span>
               </div>
               <div className="flex min-h-0 flex-col justify-center rounded border border-cyan-400/10 bg-white/[0.025] px-3">
-                <span className="whitespace-nowrap text-[11px] text-slate-500">最高分业态</span>
-                <span className="mt-1 truncate text-[12px] text-slate-200">{best ? best.name : '-'}</span>
-                <span className="font-mono text-[15px] font-bold text-cyan-300">{best ? best.avgScore.toFixed(1) : '-'}</span>
+                <span className="whitespace-nowrap text-[12px] text-slate-400">最高分业态</span>
+                <span className="mt-1 truncate text-[13px] text-slate-200">{best ? best.name : '-'}</span>
+                <span className="font-mono text-[16px] font-bold text-cyan-300">{best ? best.avgScore.toFixed(1) : '-'}</span>
               </div>
               <div className="flex min-h-0 flex-col justify-center rounded border border-rose-400/10 bg-white/[0.025] px-3">
-                <span className="whitespace-nowrap text-[11px] text-slate-500">最低分业态</span>
-                <span className="mt-1 truncate text-[12px] text-slate-200">{worst ? worst.name : '-'}</span>
-                <span className="font-mono text-[15px] font-bold text-rose-300">{worst ? worst.avgScore.toFixed(1) : '-'}</span>
+                <span className="whitespace-nowrap text-[12px] text-slate-400">最低分业态</span>
+                <span className="mt-1 truncate text-[13px] text-slate-200">{worst ? worst.name : '-'}</span>
+                <span className="font-mono text-[16px] font-bold text-rose-300">{worst ? worst.avgScore.toFixed(1) : '-'}</span>
               </div>
             </div>
           </Panel>
@@ -824,7 +936,7 @@ export default function Home() {
           subtitle={`${selected.shortName} · 平均得分前 10 名`}
           icon={<Trophy className="h-4 w-4" />}
           className="col-span-6"
-          right={<span className="rounded-sm border border-cyan-300/25 bg-cyan-400/10 px-2 py-0.5 text-[11px] text-cyan-200">TOP 10</span>}
+          right={<span className="rounded-sm border border-cyan-300/25 bg-cyan-400/10 px-2 py-0.5 text-[12px] text-cyan-200">TOP 10</span>}
         >
           <MerchantList rows={selected.topMerchants.slice(0, 10)} tone="top" />
         </Panel>
@@ -833,7 +945,7 @@ export default function Home() {
           subtitle={`${selected.shortName} · 平均得分后 10 名`}
           icon={<Target className="h-4 w-4" />}
           className="col-span-6"
-          right={<span className="rounded-sm border border-rose-300/25 bg-rose-400/10 px-2 py-0.5 text-[11px] text-rose-200">重点关注</span>}
+          right={<span className="rounded-sm border border-rose-300/25 bg-rose-400/10 px-2 py-0.5 text-[12px] text-rose-200">重点关注</span>}
         >
           <MerchantList rows={selected.bottomMerchants.slice(0, 10)} tone="bottom" />
         </Panel>
@@ -846,9 +958,15 @@ export default function Home() {
     return (
       <div className="grid h-full min-h-0 grid-cols-12 gap-3">
         <div className="col-span-7 flex min-h-0 flex-col gap-3">
-          <Panel title="学期平均得分趋势" subtitle={periodRangeLabel} icon={<TrendingUp className="h-4 w-4" />} className="flex-[6]">
+          <Panel
+            title="学期平均得分趋势"
+            subtitle={periodRangeLabel}
+            icon={<TrendingUp className="h-4 w-4" />}
+            className="flex-[6]"
+            right={renderTrendLegend()}
+          >
             <div className="h-full min-h-0 w-full">
-              <Line data={trendChartData} options={trendOptions} />
+              <Line data={trendChartData} options={trendOptions} plugins={[trendValuePlugin]} />
             </div>
           </Panel>
           <Panel title="各批次等级构成" subtitle="A / B / C / D 家数占比" icon={<BarChart3 className="h-4 w-4" />} className="flex-[5]">
@@ -857,7 +975,7 @@ export default function Home() {
                 const total = GRADE_KEYS.reduce((sum, g) => sum + (p.grades[g] || 0), 0) || 1;
                 return (
                   <div key={p.key} className="flex min-h-0 flex-1 items-center gap-4">
-                    <span className={`w-[110px] shrink-0 text-[13px] ${p.key === selectedKey ? 'font-semibold text-cyan-200' : 'text-slate-400'}`}>
+                    <span className={`w-[110px] shrink-0 text-[14px] ${p.key === selectedKey ? 'font-semibold text-cyan-200' : 'text-slate-400'}`}>
                       {p.shortName}
                     </span>
                     <div className="flex h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
@@ -874,8 +992,8 @@ export default function Home() {
                         );
                       })}
                     </div>
-                    <span className="w-16 shrink-0 text-right font-mono text-[12px] text-slate-500">{p.evaluated}家</span>
-                    <span className="w-16 shrink-0 text-right font-mono text-[14px] font-semibold text-cyan-200">
+                    <span className="w-16 shrink-0 text-right font-mono text-[13px] text-slate-400">{p.evaluated}家</span>
+                    <span className="w-16 shrink-0 text-right font-mono text-[15px] font-semibold text-cyan-200">
                       {p.avgScore.toFixed(1)}
                     </span>
                   </div>
@@ -912,13 +1030,13 @@ export default function Home() {
                         {p.shortName}
                       </span>
                       {p.key === data?.latestKey && (
-                        <span className="rounded-sm bg-cyan-300/15 px-1.5 py-0.5 text-[10px] text-cyan-200">最新</span>
+                        <span className="rounded-sm bg-cyan-300/15 px-1.5 py-0.5 text-[12px] text-cyan-200">最新</span>
                       )}
                       {active && <Check className="h-4 w-4 text-cyan-300" />}
                     </span>
-                    <span className="font-mono text-[24px] font-bold text-cyan-300">{p.avgScore.toFixed(2)}</span>
+                    <span className="font-mono text-[26px] font-bold text-cyan-300">{p.avgScore.toFixed(2)}</span>
                   </div>
-                  <div className="flex items-center gap-4 text-[12px] text-slate-500">
+                  <div className="flex items-center gap-4 text-[13px] text-slate-400">
                     <span>已评价 <span className="font-mono text-slate-300">{p.evaluated}/{p.totalMerchants}</span></span>
                     <span>优良率 <span className="font-mono text-emerald-300">{p.excellentRate.toFixed(1)}%</span></span>
                     <span>A级 <span className="font-mono text-cyan-300">{p.grades.A || 0}</span></span>
@@ -988,9 +1106,9 @@ export default function Home() {
               </span>
               <div className="min-w-0 leading-tight">
                 <div className="font-mono text-[22px] font-semibold tracking-wider text-cyan-100">{currentTime}</div>
-                <div className="truncate text-[12px] text-slate-500">{currentDate} · {currentWeekday}</div>
+                <div className="truncate text-[13px] text-slate-400">{currentDate} · {currentWeekday}</div>
               </div>
-              <span className="ml-2 inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-emerald-300/25 bg-emerald-400/10 px-2 py-1 text-[11px] text-emerald-300">
+              <span className="ml-2 inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-emerald-300/25 bg-emerald-400/10 px-2 py-1 text-[12px] text-emerald-300">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
@@ -1009,27 +1127,27 @@ export default function Home() {
                 <span className="h-2 w-2 rotate-45 border border-cyan-300/70 bg-cyan-400/30" />
                 <span className="h-px w-[120px] bg-gradient-to-l from-transparent to-cyan-300/60" />
               </div>
-              <p className="mt-1.5 text-[9px] tracking-[0.32em] text-cyan-200/45">
+              <p className="mt-1.5 text-[12px] tracking-[0.28em] text-cyan-200/60">
                 CAMPUS COMMERCE EVALUATION · DATA CENTER
               </p>
             </div>
 
             <div className="flex min-w-0 flex-1 items-center justify-end gap-2.5">
               <Menu as="div" className="relative">
-                <MenuButton className="inline-flex min-w-[210px] items-center justify-between gap-3 whitespace-nowrap rounded-md border border-cyan-300/35 bg-cyan-400/10 px-3 py-2 text-[12px] font-medium text-cyan-50 shadow-[0_0_18px_rgba(34,211,238,0.10)] outline-none transition hover:border-cyan-300/60 hover:bg-cyan-400/15 data-[open]:border-cyan-300/70">
+                <MenuButton className="inline-flex min-w-[210px] items-center justify-between gap-3 whitespace-nowrap rounded-md border border-cyan-300/35 bg-cyan-400/10 px-3 py-2 text-[13px] font-medium text-cyan-50 shadow-[0_0_18px_rgba(34,211,238,0.10)] outline-none transition hover:border-cyan-300/60 hover:bg-cyan-400/15 data-[open]:border-cyan-300/70">
                   <span className="flex items-center gap-2">
                     <span className="font-semibold">{selected?.shortName || '选择批次'}</span>
                     {selectedKey && selectedKey === data?.latestKey && (
-                      <span className="rounded-sm bg-cyan-300/20 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">最新</span>
+                      <span className="rounded-sm bg-cyan-300/20 px-1.5 py-0.5 text-[12px] font-semibold text-cyan-200">最新</span>
                     )}
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="font-mono text-[11px] text-cyan-200/90">{selected ? `${selected.avgScore.toFixed(1)}分` : ''}</span>
+                    <span className="font-mono text-[12px] text-cyan-200/90">{selected ? `${selected.avgScore.toFixed(1)}分` : ''}</span>
                     <ChevronDown className="h-4 w-4 text-cyan-200" />
                   </span>
                 </MenuButton>
                 <MenuItems className="absolute right-0 z-50 mt-2 w-[330px] origin-top-right rounded-lg border border-cyan-400/25 bg-[#071a33]/95 p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.6)] backdrop-blur-xl focus:outline-none">
-                  <div className="px-3 pb-1.5 pt-1 text-[11px] text-slate-500">选择要查看的评价批次</div>
+                  <div className="px-3 pb-1.5 pt-1 text-[12px] text-slate-400">选择要查看的评价批次</div>
                   {periodsDesc.map(p => {
                     const active = p.key === selectedKey;
                     return (
@@ -1038,7 +1156,7 @@ export default function Home() {
                           <button
                             type="button"
                             onClick={() => setSelectedKey(p.key)}
-                            className={`flex w-full items-center justify-between gap-3 rounded-md px-3 py-2.5 text-left text-[12px] transition ${
+                            className={`flex w-full items-center justify-between gap-3 rounded-md px-3 py-2.5 text-left text-[13px] transition ${
                               active ? 'bg-cyan-400/15 text-cyan-100' : focus ? 'bg-white/[0.07] text-slate-100' : 'text-slate-300'
                             }`}
                           >
@@ -1050,11 +1168,11 @@ export default function Home() {
                               </span>
                               <span className="font-medium">{p.shortName}</span>
                               {p.key === data?.latestKey && (
-                                <span className="rounded-sm bg-cyan-300/15 px-1.5 py-0.5 text-[10px] text-cyan-200">最新</span>
+                                <span className="rounded-sm bg-cyan-300/15 px-1.5 py-0.5 text-[12px] text-cyan-200">最新</span>
                               )}
                             </span>
-                            <span className="flex items-center gap-2 font-mono text-[11px]">
-                              <span className="text-slate-500">{p.evaluated}/{p.totalMerchants}家</span>
+                            <span className="flex items-center gap-2 font-mono text-[12px]">
+                              <span className="text-slate-400">{p.evaluated}/{p.totalMerchants}家</span>
                               <span className={active ? 'text-cyan-200' : 'text-slate-300'}>{p.avgScore.toFixed(1)}分</span>
                             </span>
                           </button>
@@ -1077,7 +1195,7 @@ export default function Home() {
               <Link
                 href="/merchants-list"
                 title="商户列表"
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-cyan-400/20 bg-white/[0.04] px-3 text-[12px] font-medium text-slate-300 transition hover:border-cyan-300/40 hover:text-cyan-200"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-cyan-400/20 bg-white/[0.04] px-3 text-[13px] font-medium text-slate-300 transition hover:border-cyan-300/40 hover:text-cyan-200"
               >
                 <Store className="h-4 w-4" />
                 商户列表
@@ -1085,7 +1203,7 @@ export default function Home() {
               <Link
                 href="/admin"
                 title="进入管理后台"
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-cyan-300/50 bg-cyan-400/15 px-3 text-[12px] font-semibold text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.18)] transition hover:border-cyan-300/80 hover:bg-cyan-400/25"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-cyan-300/50 bg-cyan-400/15 px-3 text-[13px] font-semibold text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.18)] transition hover:border-cyan-300/80 hover:bg-cyan-400/25"
               >
                 <LayoutDashboard className="h-4 w-4" />
                 管理后台
@@ -1103,7 +1221,7 @@ export default function Home() {
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveTab(tab.key)}
-                    className={`relative flex h-full shrink-0 items-center gap-2 whitespace-nowrap px-5 text-[14px] font-medium transition ${
+                    className={`relative flex h-full shrink-0 items-center gap-2 whitespace-nowrap px-5 text-[15px] font-medium transition ${
                       active ? 'text-cyan-100' : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -1116,7 +1234,7 @@ export default function Home() {
                 );
               })}
             </div>
-            <div className="flex shrink-0 items-center gap-2 text-[12px] text-slate-500">
+            <div className="flex shrink-0 items-center gap-2 text-[13px] text-slate-400">
               <span>当前批次</span>
               <span className="font-medium text-cyan-200">{selected?.shortName}</span>
               <span>·</span>
@@ -1135,7 +1253,7 @@ export default function Home() {
                 type="button"
                 onClick={() => loadDashboard(selectedKey, true)}
                 disabled={loading}
-                className="ml-1 rounded border border-amber-300/40 px-2 py-0.5 text-[11px] text-amber-100 hover:bg-amber-300/10 disabled:opacity-50"
+                className="ml-1 rounded border border-amber-300/40 px-2 py-0.5 text-[12px] text-amber-100 hover:bg-amber-300/10 disabled:opacity-50"
               >
                 {loading ? '加载中...' : '重试'}
               </button>
@@ -1174,7 +1292,7 @@ export default function Home() {
           </main>
 
           {/* 底部信息栏 */}
-          <footer className="flex h-[26px] shrink-0 items-center justify-between border-t border-cyan-400/10 bg-[#03101f]/70 px-6 text-[11px] text-slate-600">
+          <footer className="flex h-[30px] shrink-0 items-center justify-between border-t border-cyan-400/10 bg-[#03101f]/70 px-6 text-[12px] text-slate-400">
             <span>数据口径：各业态评分表评分结果（含 0 分商户）</span>
             <span>
               最近更新：{data ? new Date(data.updatedAt).toLocaleString('zh-CN', { hour12: false }) : '-'} · © 2026 清华大学校园商贸评价系统
