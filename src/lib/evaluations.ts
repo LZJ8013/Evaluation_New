@@ -238,7 +238,8 @@ export async function deleteEvaluationBatch(id: string): Promise<void> {
     db.collection('evaluation_scores').countDocuments({
       $or: [
         { batchId: { $in: aliases } },
-        { year: batch.year, semester: normalizeBatchSemester(batch.semester) },
+        // 兼容极早期没有 batchId 的分数记录；不能按年度+学期泛匹配，否则会误伤同学期正式批次
+        { batchId: { $exists: false }, year: batch.year, semester: normalizeBatchSemester(batch.semester) },
       ],
     }),
     db.collection('evaluation_specialScore').countDocuments({ batchId: { $in: aliases } }),
