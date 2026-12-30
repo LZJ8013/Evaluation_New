@@ -6,6 +6,7 @@ import {
   lockScoringStandard,
   unlockScoringStandard,
   normalizeSemester,
+  normalizeVariant,
 } from '@/lib/scoring/repository';
 
 export const runtime = 'nodejs';
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const year = Number(body.year);
     const semester = normalizeSemester(body.semester);
+    const variant = normalizeVariant(body.variant);
     const action = String(body.action || '');
 
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
@@ -61,6 +63,7 @@ export async function POST(request: NextRequest) {
       const data = await unlockScoringStandard(year, semester, {
         reason: String(body.reason || ''),
         operator: admin.operator,
+        variant,
       });
       return NextResponse.json({
         success: true,
@@ -71,7 +74,8 @@ export async function POST(request: NextRequest) {
 
     if (action === 'lock') {
       const data = await lockScoringStandard(year, semester, {
-        batchName: '管理员手动锁定',
+        variant,
+        batchName: variant === 'test' ? '管理员手动锁定（测试规则）' : '管理员手动锁定',
         operator: admin.operator,
         reason: String(body.reason || '管理员手动锁定规则'),
       });

@@ -84,11 +84,12 @@ export async function createEvaluationBatch(input: CreateEvaluationBatchInput): 
     }
   }
   // 开始评价（active）时锁定该年度+学期评分规则；未配置规则则不允许开始
-  // 测试批次不锁定规则，方便在线调整算法做对比
-  if (status === 'active' && !normalizedInput.isTest) {
+  // 测试批次锁定自己的测试规则（未配置时自动继承正式规则），不影响正式规则
+  if (status === 'active') {
     await lockScoringStandard(normalizedInput.year, semester, {
       batchId: normalizedInput.batchId,
-      batchName: normalizedInput.name
+      batchName: normalizedInput.name,
+      variant: normalizedInput.isTest ? 'test' : 'formal',
     });
   }
 

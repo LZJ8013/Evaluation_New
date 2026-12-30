@@ -49,7 +49,11 @@ export async function POST(request: NextRequest) {
       if (!body.entry || typeof body.entry !== 'object') {
         return NextResponse.json({ success: false, error: '缺少评价录入数据 entry' }, { status: 400 });
       }
-      const standard = await getScoringStandard(year, body.semester);
+      const standard = await getScoringStandard(
+        year,
+        body.semester,
+        body.variant ?? (body.isTest ? 'test' : 'formal')
+      );
       const result = calculateMerchantScore(body.entry, standard, body.specialScore || null);
       return NextResponse.json({ success: true, data: result });
     }

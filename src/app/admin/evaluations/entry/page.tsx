@@ -200,7 +200,7 @@ export default function EvaluationEntryPage() {
     if (!year) return
     try {
       const [standardRes, entriesRes] = await Promise.all([
-        fetch(`/api/evaluations/standards?year=${year}&semester=${semester}`),
+        fetch(`/api/evaluations/standards?year=${year}&semester=${semester}&variant=${batch?.isTest ? 'test' : 'formal'}`),
         fetch(
           `/api/evaluations/entries?merchantNumber=${encodeURIComponent(merchant.merchantNumber)}` +
             `&year=${year}&semester=${semester}&limit=50`

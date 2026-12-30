@@ -102,7 +102,7 @@ function ScoreCalculationContent() {
       const specialBatchId = batchInfo?.batchId || batchId
       const [standardRes, specialRes] = await Promise.all([
         standardYear
-          ? fetch(`/api/evaluations/standards?year=${standardYear}&semester=${standardSemester}`)
+          ? fetch(`/api/evaluations/standards?year=${standardYear}&semester=${standardSemester}&variant=${batchInfo?.isTest ? 'test' : 'formal'}`)
           : batchId
             ? fetch(`/api/evaluations/standards?batchId=${encodeURIComponent(batchId)}`)
             : fetch(`/api/evaluations/standards?year=2025`),

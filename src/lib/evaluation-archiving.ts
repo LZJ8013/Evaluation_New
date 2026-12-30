@@ -114,10 +114,19 @@ export async function archiveEvaluationBatch(batch: EvaluationBatch & { _id?: an
     .toArray();
   const masterMap = new Map<string, any>(masters.map(m => [m.merchantNumber, m]));
 
-  let standardDoc = await db.collection(SCORING_STANDARDS_COLLECTION).findOne({
-    year: batch.year,
-    semester: batchSemester,
-  });
+  const standardVariant = (batch as any).isTest ? 'test' : 'formal';
+  const standardMatch = standardVariant === 'formal'
+    ? { year: batch.year, semester: batchSemester, $or: [{ variant: 'formal' }, { variant: { $exists: false } }] }
+    : { year: batch.year, semester: batchSemester, variant: 'test' };
+  let standardDoc = await db.collection(SCORING_STANDARDS_COLLECTION).findOne(standardMatch as any);
+  if (!standardDoc && standardVariant === 'test') {
+    // 测试规则未单独保存时归档继承的正式规则
+    standardDoc = await db.collection(SCORING_STANDARDS_COLLECTION).findOne({
+      year: batch.year,
+      semester: batchSemester,
+      $or: [{ variant: 'formal' }, { variant: { $exists: false } }],
+    } as any);
+  }
   if (!standardDoc && batchSemester === 'spring') {
     standardDoc = await db.collection(SCORING_STANDARDS_COLLECTION).findOne({
       year: batch.year,

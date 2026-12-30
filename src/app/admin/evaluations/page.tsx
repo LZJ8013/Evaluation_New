@@ -203,7 +203,7 @@ export default function AdminEvaluationsPage() {
       let ruleHint = '';
       try {
         const res = await fetch(
-          `/api/evaluations/standards?year=${batch.year}&semester=${normalizeSemester(batch.semester)}`
+          `/api/evaluations/standards?year=${batch.year}&semester=${normalizeSemester(batch.semester)}&variant=${batch.isTest ? 'test' : 'formal'}`
         );
         const json = await res.json();
         if (json.success && json.data) {
@@ -211,14 +211,14 @@ export default function AdminEvaluationsPage() {
           ruleHint =
             rule.status === 'locked'
               ? `当前规则：${rule.version}（已锁定，将沿用现有规则）\n`
-              : `当前规则：${rule.version}（草稿，将按此规则锁定）\n如需先调整规则，请点“取消”，到「评价规则设置」修改并保存后再开始。\n`;
+              : `当前规则：${rule.version}（${rule.inherited ? '暂按正式规则执行，' : ''}草稿，将按此规则锁定）\n如需先调整规则，请点“取消”，到「评价规则设置」修改并保存后再开始。\n`;
         }
       } catch {
         // 规则状态查询失败不影响开始评价，仅少一句提示
       }
       const confirmMessage = batch.isTest
-        ? `开始测试批次「${batch.name}」？\n${ruleHint}测试批次不锁定正式学期评价规则。`
-        : `开始评价「${batch.name}」后将自动锁定 ${batch.year} 年${getSemesterText(batch.semester)}评价规则，\n锁定后录入期间不可修改规则（特殊情况需最高管理员解锁）。\n${ruleHint}确定开始评价吗？`;
+        ? `开始测试批次「${batch.name}」？\n${ruleHint}测试批次使用独立的测试规则（未单独配置时继承正式规则），不会改动正式规则。`
+        : `开始评价「${batch.name}」后将自动锁定 ${batch.year} 年${getSemesterText(batch.semester)}正式评价规则，\n锁定后录入期间不可修改规则（特殊情况需最高管理员解锁）。\n${ruleHint}确定开始评价吗？`;
       if (!confirm(confirmMessage)) return;
     } else {
       if (
@@ -809,9 +809,9 @@ export default function AdminEvaluationsPage() {
                                 {stats.ruleVersion ? `（${stats.ruleVersion}）` : ''}
                                 <Link
                                   className="ml-2 text-blue-600 underline"
-                                  href={`/admin/evaluations/parameters?year=${selectedBatch.year}&semester=${normalizeSemester(selectedBatch.semester)}`}
+                                  href={`/admin/evaluations/parameters?year=${selectedBatch.year}&semester=${normalizeSemester(selectedBatch.semester)}&variant=${selectedBatch.isTest ? 'test' : 'formal'}`}
                                 >
-                                  查看/设置本学期规则
+                                  查看/设置本学期{selectedBatch.isTest ? '测试' : '正式'}规则
                                 </Link>
                               </div>
                               <div>开始日期：{selectedBatch.startDate ? new Date(selectedBatch.startDate).toLocaleDateString() : '-'}</div>

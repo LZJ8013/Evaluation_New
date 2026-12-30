@@ -63,6 +63,10 @@ export interface ScoringBaselines {
 export interface ScoringStandard {
   year: number;
   semester?: Semester; // 学期：spring 春季 / autumn 秋季；规则按（年度 + 学期）管理
+  /** 规则归属：formal 正式评价 / test 测试批次专用；两套规则互不影响 */
+  variant?: 'formal' | 'test';
+  /** 测试规则尚未单独保存时，当前继承正式规则（仅查询返回，不入库） */
+  inherited?: boolean;
   calculatorVersion?: string; // 计算器版本：v2025 / v2026-autumn
   version: string;
   status?: 'draft' | 'locked'; // 规则状态：草稿可编辑；对应学期批次开始评价时锁定

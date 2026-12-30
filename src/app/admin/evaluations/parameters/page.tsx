@@ -38,6 +38,7 @@ type RuleDraft = ScoringStandard & { [key: string]: any };
 interface StandardSummary {
   year: number;
   semester: 'spring' | 'autumn';
+  variant: 'formal' | 'test';
   version: string;
   name: string;
   effectiveFrom: string;
@@ -47,9 +48,12 @@ interface StandardSummary {
   unlockedAt?: string;
   unlockedBy?: string;
   calculatorVersion?: string;
+  inherited?: boolean;
+  batchName?: string;
 }
 
 const SEMESTER_LABEL: Record<'spring' | 'autumn', string> = { spring: '春季', autumn: '秋季' };
+const VARIANT_LABEL: Record<'formal' | 'test', string> = { formal: '正式规则', test: '测试批次规则' };
 const GRADE_OPTIONS: Grade[] = ['A', 'B', 'C', 'D', 'E'];
 
 const BASELINE_FIELDS: Array<{ key: string; label: string; hint?: string; step?: number }> = [
@@ -202,10 +206,23 @@ export default function AnnualRulesPage() {
   const [newSemester, setNewSemester] = useState<'spring' | 'autumn'>('spring');
   const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
 
-  const periodKey = (year: number, semester: 'spring' | 'autumn') => `${year}-${semester}`;
+  const periodKey = (
+    year: number,
+    semester: 'spring' | 'autumn',
+    variant: 'formal' | 'test' = 'formal'
+  ) => `${year}-${semester}-${variant}`;
+  const parseKey = (key: string) => {
+    const [yearStr, semester, variant] = key.split('-');
+    return {
+      year: Number(yearStr),
+      semester: (semester === 'autumn' ? 'autumn' : 'spring') as 'spring' | 'autumn',
+      variant: (variant === 'test' ? 'test' : 'formal') as 'formal' | 'test',
+    };
+  };
   const isLocked = draft?.status === 'locked';
   const editable = !!draft && !isLocked;
   const dirty = !!draft && savedJson !== JSON.stringify(draft);
+  const draftVariant = (draft?.variant === 'test' ? 'test' : 'formal') as 'formal' | 'test';
 
   const update = useCallback((fn: (d: RuleDraft) => void) => {
     setDraft((prev) => {
@@ -223,19 +240,25 @@ export default function AnnualRulesPage() {
     const list: StandardSummary[] = json.data?.standards || [];
     setSummaries(list);
     const target = preferred ?? selectedPeriod;
-    const found = list.find((s) => periodKey(s.year, s.semester) === target);
-    const next = found ? target : list[0] ? periodKey(list[0].year, list[0].semester) : '';
+    const found = list.find((s) => periodKey(s.year, s.semester, s.variant) === target);
+    const next = found
+      ? target
+      : list[0]
+        ? periodKey(list[0].year, list[0].semester, list[0].variant)
+        : '';
     if (next) setSelectedPeriod(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPeriod]);
 
   const loadStandard = useCallback(async (period: string) => {
     if (!period) return;
-    const [yearStr, semester] = period.split('-');
+    const { year, semester, variant } = parseKey(period);
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/evaluations/standards?year=${yearStr}&semester=${semester}`);
+      const res = await fetch(
+        `/api/evaluations/standards?year=${year}&semester=${semester}&variant=${variant}`
+      );
       const json = await res.json();
       if (!json.success) throw new Error(json.error || '加载学期规则失败');
       const data = json.data as RuleDraft;
@@ -258,8 +281,9 @@ export default function AnnualRulesPage() {
     const params = new URLSearchParams(window.location.search);
     const y = params.get('year');
     const sem = params.get('semester');
+    const variant = params.get('variant') === 'test' ? 'test' : 'formal';
     if (y && sem) {
-      const key = periodKey(Number(y), sem === 'autumn' ? 'autumn' : 'spring');
+      const key = periodKey(Number(y), sem === 'autumn' ? 'autumn' : 'spring', variant);
       setSelectedPeriod(key);
       loadSummaries(key);
     } else {
@@ -274,7 +298,7 @@ export default function AnnualRulesPage() {
 
   const handlePeriodChange = (next: string) => {
     if (next === selectedPeriod) return;
-    if (dirty && !confirm('当前修改尚未保存，切换学期后修改会丢失，确定切换吗？')) return;
+    if (dirty && !confirm('当前修改尚未保存，切换规则后修改会丢失，确定切换吗？')) return;
     setSelectedPeriod(next);
   };
 
@@ -290,15 +314,15 @@ export default function AnnualRulesPage() {
     }
     try {
       setSaving(true);
-      const { _id, createdAt, updatedAt, status, lockedAt, lockedByBatchId, lockedByBatchName, unlockedAt, unlockedBy, auditLog, ...editablePart } = draft as any;
+      const { _id, createdAt, updatedAt, status, lockedAt, lockedByBatchId, lockedByBatchName, unlockedAt, unlockedBy, auditLog, inherited, ...editablePart } = draft as any;
       const res = await fetch('/api/evaluations/standards', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(editablePart),
+        body: JSON.stringify({ ...editablePart, variant: draftVariant }),
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.error || '保存失败');
-      const key = periodKey(draft.year, draft.semester === 'autumn' ? 'autumn' : 'spring');
+      const key = periodKey(draft.year, draft.semester === 'autumn' ? 'autumn' : 'spring', draftVariant);
       await loadSummaries(key);
       setSelectedPeriod(key);
       await loadStandard(key);
@@ -312,7 +336,7 @@ export default function AnnualRulesPage() {
 
   const handleLock = async () => {
     if (!draft) return;
-    if (!confirm(`确定锁定 ${draft.year} 年${SEMESTER_LABEL[draft.semester === 'autumn' ? 'autumn' : 'spring']}学期评价规则吗？锁定后录入期间不可修改。`)) {
+    if (!confirm(`确定锁定 ${draft.year} 年${SEMESTER_LABEL[draft.semester === 'autumn' ? 'autumn' : 'spring']}学期${VARIANT_LABEL[draftVariant]}吗？锁定后录入期间不可修改。`)) {
       return;
     }
     try {
@@ -324,12 +348,13 @@ export default function AnnualRulesPage() {
           action: 'lock',
           year: draft.year,
           semester: draft.semester,
+          variant: draftVariant,
           reason: '管理员在规则设置页手动锁定',
         }),
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.error || '锁定失败');
-      await loadStandard(periodKey(draft.year, draft.semester === 'autumn' ? 'autumn' : 'spring'));
+      await loadStandard(periodKey(draft.year, draft.semester === 'autumn' ? 'autumn' : 'spring', draftVariant));
       alert('评价规则已锁定');
     } catch (e) {
       alert('锁定失败：' + (e instanceof Error ? e.message : '未知错误'));
@@ -357,6 +382,7 @@ export default function AnnualRulesPage() {
           action: 'unlock',
           year: draft.year,
           semester: draft.semester,
+          variant: draftVariant,
           reason: unlockReason.trim(),
         }),
       });
@@ -365,7 +391,7 @@ export default function AnnualRulesPage() {
       setUnlockOpen(false);
       setUnlockReason('');
       setUnlockConfirmed(false);
-      await loadStandard(periodKey(draft.year, draft.semester === 'autumn' ? 'autumn' : 'spring'));
+      await loadStandard(periodKey(draft.year, draft.semester === 'autumn' ? 'autumn' : 'spring', draftVariant));
       await loadSummaries(selectedPeriod);
       alert('评价规则已解锁，调整完成后请重新锁定');
     } catch (e) {
@@ -382,21 +408,96 @@ export default function AnnualRulesPage() {
       return;
     }
     if (!draft) return;
-    const key = periodKey(y, newSemester);
-    if (summaries.some((s) => periodKey(s.year, s.semester) === key)) {
-      alert(`${y} 年${SEMESTER_LABEL[newSemester]}季规则已存在，请直接选择编辑`);
+    const key = periodKey(y, newSemester, draftVariant);
+    if (summaries.some((s) => periodKey(s.year, s.semester, s.variant) === key)) {
+      alert(`${y} 年${SEMESTER_LABEL[newSemester]}季${VARIANT_LABEL[draftVariant]}已存在，请直接选择编辑`);
       setSelectedPeriod(key);
       return;
     }
     const copy: RuleDraft = JSON.parse(JSON.stringify(draft));
     copy.year = y;
     copy.semester = newSemester;
+    copy.variant = draftVariant;
     copy.status = 'draft';
+    copy.inherited = false;
     copy.version = `${y}-${newSemester}.1`;
     copy.name = String(copy.name || '').replace(String(draft.year), String(y));
     setDraft(copy);
     setCopiedTarget(key);
     alert(`已复制为 ${y} 年${SEMESTER_LABEL[newSemester]}季草稿，请按新学期要求调整后点击“保存规则”`);
+  };
+
+  /**
+   * 一键重置：照抄上一批次（或同批次正式规则）的全部参数，覆盖当前草稿。
+   * 只改当前页面草稿，不点保存不会落库；名称、版本、生效日期保持当前学期不变。
+   */
+  const handleResetFromPrevious = async () => {
+    if (!draft) return;
+    const currentSemester = draft.semester === 'autumn' ? 'autumn' : 'spring';
+    const seq = (s: { year: number; semester: string }) =>
+      s.year * 2 + (s.semester === 'autumn' ? 1 : 0);
+
+    let source: StandardSummary | undefined;
+    if (draftVariant === 'test') {
+      // 测试规则优先照抄同批次正式规则
+      source = summaries.find(
+        (s) => s.variant === 'formal' && s.year === draft.year && s.semester === currentSemester
+      );
+    }
+    if (!source) {
+      const currentSeq = seq({ year: draft.year, semester: currentSemester });
+      const candidates = summaries
+        .filter((s) => s.variant === 'formal' && seq(s) < currentSeq)
+        .sort((a, b) => seq(b) - seq(a));
+      source = candidates[0];
+    }
+    if (!source) {
+      alert('没有找到可照抄的上一批次规则');
+      return;
+    }
+    const sourceLabel = `${source.year} 年${SEMESTER_LABEL[source.semester]}学期${VARIANT_LABEL[source.variant]}`;
+    if (
+      !confirm(
+        `将把「${sourceLabel}（${source.version}）」的全部参数照抄到当前规则，覆盖当前页面上的未保存修改。\n名称、版本号、生效日期保持当前学期不变；照抄后请检查并点击“保存规则”才会生效。\n确定重置吗？`
+      )
+    ) {
+      return;
+    }
+    try {
+      setLoading(true);
+      const res = await fetch(
+        `/api/evaluations/standards?year=${source.year}&semester=${source.semester}&variant=${source.variant}`
+      );
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || '读取上一批次规则失败');
+      const src = json.data as RuleDraft;
+      const next: RuleDraft = {
+        ...src,
+        year: draft.year,
+        semester: currentSemester,
+        variant: draftVariant,
+        name: draft.name,
+        version: draft.version,
+        effectiveFrom: draft.effectiveFrom,
+        status: 'draft',
+        inherited: false,
+      };
+      delete (next as any)._id;
+      delete (next as any).createdAt;
+      delete (next as any).updatedAt;
+      delete (next as any).auditLog;
+      delete (next as any).lockedAt;
+      delete (next as any).lockedByBatchId;
+      delete (next as any).lockedByBatchName;
+      delete (next as any).unlockedAt;
+      delete (next as any).unlockedBy;
+      setDraft(next);
+      alert(`已照抄「${sourceLabel}」的参数，请检查后保存`);
+    } catch (e) {
+      alert('重置失败：' + (e instanceof Error ? e.message : '未知错误'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   // 三大维度合计
@@ -510,19 +611,24 @@ export default function AnnualRulesPage() {
               评价规则设置
             </h1>
             <p className="text-sm text-gray-600 mt-1">
-              按「年度 + 学期」设置评分规则：直接调参数即可，系统自动生成对应算法配置，无需看懂程序代码。
+              按「年度 + 学期 + 规则归属」设置评分规则：正式批次与测试批次各用一套规则，互不影响；直接调参数即可，系统自动生成算法配置。
             </p>
           </div>
           <div className="flex items-center gap-2">
             <Select value={selectedPeriod} onValueChange={handlePeriodChange}>
-              <SelectTrigger className="w-64">
+              <SelectTrigger className="w-80">
                 <SelectValue placeholder="选择年度学期" />
               </SelectTrigger>
               <SelectContent>
                 {summaries.map((s) => (
-                  <SelectItem key={`${s.year}-${s.semester}`} value={`${s.year}-${s.semester}`}>
-                    {s.year} 年{SEMESTER_LABEL[s.semester]}学期（{s.version}
-                    {s.status === 'locked' ? ' · 已锁定' : ' · 可编辑'}）
+                  <SelectItem
+                    key={periodKey(s.year, s.semester, s.variant)}
+                    value={periodKey(s.year, s.semester, s.variant)}
+                  >
+                    {s.year} 年{SEMESTER_LABEL[s.semester]}学期 · {VARIANT_LABEL[s.variant]}
+                    {s.variant === 'test' && s.batchName ? `（${s.batchName}）` : ''}
+                    {s.inherited ? ' · 继承正式规则' : ''}
+                    {s.status === 'locked' ? ' · 已锁定' : ' · 可编辑'}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -541,7 +647,7 @@ export default function AnnualRulesPage() {
               <Info className="mr-1 h-4 w-4" />使用流程
             </span>
             <span>① 评价开始前：在这里调整规则（不变也可以）</span>
-            <span>② 点击批次「开始评价」：系统自动锁定本学期规则</span>
+            <span>② 点击批次「开始评价」：自动锁定对应规则（测试批次只锁测试规则）</span>
             <span>③ 录入期间：规则只读，不能随手改</span>
             <span>④ 特殊情况：仅最高管理员可解锁，且必须填写原因留痕</span>
           </CardContent>
@@ -556,7 +662,10 @@ export default function AnnualRulesPage() {
               <div className="text-sm text-amber-900 flex items-start gap-2">
                 <Lock className="h-4 w-4 mt-0.5 shrink-0" />
                 <div>
-                  <div className="font-medium">本学期评价规则已锁定，当前只能查看</div>
+                  <div className="font-medium">
+                    {draft.year} 年{SEMESTER_LABEL[draft.semester === 'autumn' ? 'autumn' : 'spring']}学期
+                    {VARIANT_LABEL[draftVariant]}已锁定，当前只能查看
+                  </div>
                   <div className="text-xs mt-1">
                     锁定批次：{draft.lockedByBatchName || draft.lockedByBatchId || '-'}；
                     锁定时间：{draft.lockedAt ? new Date(draft.lockedAt).toLocaleString() : '-'}
@@ -582,7 +691,11 @@ export default function AnnualRulesPage() {
               <div className="flex items-start gap-2">
                 <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
                 <div>
-                  <div className="font-medium">当前为草稿状态，可自由调整；对应学期批次点击「开始评价」后会自动锁定</div>
+                  <div className="font-medium">
+                    {draft.inherited
+                      ? `当前${VARIANT_LABEL[draftVariant]}尚未单独配置，暂按正式规则执行；修改并保存后会生成本批次专用规则，不影响正式规则`
+                      : `当前为${VARIANT_LABEL[draftVariant]}草稿，可自由调整；对应批次点击「开始评价」后会自动锁定`}
+                  </div>
                   {(draft.unlockedAt || draft.unlockedBy) && draft.lockedAt && (
                     <div className="text-xs mt-1 text-amber-700">
                       本次为解锁后调整：{draft.unlockedBy || '-'} 于{' '}
@@ -612,6 +725,51 @@ export default function AnnualRulesPage() {
                 保存后才会正式生成该学期规则（目标：{copiedTarget}）。
               </div>
             )}
+
+            {/* 规则说明：直接放在参数上方，随参数实时联动，不再单独放在页面底部 */}
+            <Card className="border-slate-200 bg-white">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Info className="h-4 w-4 text-blue-600" />
+                  当前规则说明（自动生成）
+                </CardTitle>
+                <CardDescription>随下面参数实时变化；核对无误后再保存</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm text-gray-700">
+                <div>
+                  {(summary.find((s) => s.title === '分数构成')?.lines || []).map((line, i) => (
+                    <div key={i}>{line}</div>
+                  ))}
+                </div>
+                <div>
+                  <span className="font-medium">等级划分：</span>
+                  {(draft.gradeThresholds || [])
+                    .slice()
+                    .sort((a, b) => b.minScore - a.minScore)
+                    .map((t) =>
+                      t.minScore <= -1000
+                        ? `${t.grade} 级（其余情况）`
+                        : `${t.grade} ≥ ${t.minScore}`
+                    )
+                    .join(' ｜ ')}
+                </div>
+                <details className="pt-1">
+                  <summary className="cursor-pointer text-xs text-blue-600 select-none">
+                    展开完整规则说明（含各维度明细、加减分与一票否决条款）
+                  </summary>
+                  <div className="mt-3 space-y-3">
+                    {summary.map((section) => (
+                      <div key={section.title}>
+                        <div className="text-sm font-semibold text-gray-800 mb-1">{section.title}</div>
+                        <ul className="list-disc pl-5 space-y-0.5 text-sm text-gray-600">
+                          {section.lines.map((line, i) => <li key={i}>{line}</li>)}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              </CardContent>
+            </Card>
 
             <SectionCard
               title="基本信息"
@@ -802,7 +960,7 @@ export default function AnnualRulesPage() {
 
             <SectionCard
               title="企业实力分值"
-              description="注册资金、经营年限、品牌、企业类型、社保等子项最高分"
+              description={`当前：注册资金 ${draft.enterpriseStrength?.registeredCapital?.maxScore ?? 0}、经营年限 ${draft.enterpriseStrength?.businessYears?.maxScore ?? 0}、品牌 ${draft.enterpriseStrength?.brand?.maxScore ?? 0}、企业类型 ${draft.enterpriseStrength?.enterpriseType?.maxScore ?? 0}、社保 ${draft.enterpriseStrength?.socialInsurance?.maxScore ?? 0}；维度满分 ${draft.enterpriseStrength?.maxScore ?? 0} 分`}
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
                 <div>
@@ -940,7 +1098,10 @@ export default function AnnualRulesPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="硬件设施分值" description="经营面积、基础投入、外部设施">
+            <SectionCard
+              title="硬件设施分值"
+              description={`当前：经营面积 ${draft.hardwareFacilities?.businessArea?.maxScore ?? 0}、基础投入 ${draft.hardwareFacilities?.basicInvestment?.maxScore ?? 0}、外部设施 ${draft.hardwareFacilities?.externalFacilities?.maxScore ?? 0}；维度满分 ${draft.hardwareFacilities?.maxScore ?? 0} 分`}
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
                 <div>
                   <ParamRow label="经营面积 · 满分">
@@ -1002,7 +1163,10 @@ export default function AnnualRulesPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="运营情况分值" description="品类、时效、坪效、满意度、投诉、监管">
+            <SectionCard
+              title="运营情况分值"
+              description={`当前：品类 ${draft.operationStatus?.category?.maxScore ?? 0}、时效 ${draft.operationStatus?.timeliness?.maxScore ?? 0}、坪效 ${draft.operationStatus?.areaEfficiency?.maxScore ?? 0}、满意度 ${draft.operationStatus?.satisfaction?.maxScore ?? 0}；维度满分 ${draft.operationStatus?.maxScore ?? 0} 分`}
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
                 <div>
                   <ParamRow label="品类 · 满分">
@@ -1510,19 +1674,6 @@ export default function AnnualRulesPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="规则说明（自动生成）" description="按当前参数自动生成的文字版规则，方便打印、核对与向他人解释">
-              <div className="space-y-4">
-                {summary.map((section) => (
-                  <div key={section.title}>
-                    <div className="text-sm font-semibold text-gray-800 mb-1">{section.title}</div>
-                    <ul className="list-disc pl-5 space-y-0.5 text-sm text-gray-600">
-                      {section.lines.map((line, i) => <li key={i}>{line}</li>)}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </SectionCard>
-
             <SectionCard
               title="生成的程序配置（只读，供技术人员核对）"
               description="由上方参数自动生成，日常调整无需查看或修改"
@@ -1597,10 +1748,13 @@ export default function AnnualRulesPage() {
                 </>
               )}
               <span className="text-xs text-gray-400">
-                当前：{draft.year} 年{SEMESTER_LABEL[draft.semester === 'autumn' ? 'autumn' : 'spring']}学期
+                当前：{draft.year} 年{SEMESTER_LABEL[draft.semester === 'autumn' ? 'autumn' : 'spring']}学期 · {VARIANT_LABEL[draftVariant]}
               </span>
             </div>
             <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={handleResetFromPrevious} disabled={loading}>
+                <RefreshCw className="mr-1 h-4 w-4" />照抄上一批次规则
+              </Button>
               <Button
                 variant="outline"
                 disabled={!dirty}
@@ -1635,7 +1789,7 @@ export default function AnnualRulesPage() {
           <div className="space-y-3">
             <div className="text-sm text-gray-700 rounded bg-gray-50 p-3">
               解锁对象：{draft?.year} 年
-              {draft?.semester === 'autumn' ? '秋季' : '春季'}学期（{draft?.name}）
+              {draft?.semester === 'autumn' ? '秋季' : '春季'}学期 · {VARIANT_LABEL[draftVariant]}（{draft?.name}）
               <br />
               锁定批次：{draft?.lockedByBatchName || draft?.lockedByBatchId || '-'}
             </div>

@@ -5,6 +5,7 @@ import {
   listStandardPeriods,
   saveScoringStandard,
   normalizeSemester,
+  normalizeVariant,
 } from '@/lib/scoring/repository';
 import type { ScoringStandard } from '@/lib/scoring/types';
 import { resolveBatchForEdit } from '@/lib/evaluation-archiving';
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
 
     let year: number | null = null;
     let semester = normalizeSemester(semesterParam);
+    let variant = normalizeVariant(searchParams.get('variant'));
 
     if (yearParam) {
       year = Number(yearParam);
@@ -37,10 +39,12 @@ export async function GET(request: NextRequest) {
       }
       year = batch.year;
       semester = normalizeSemester(batch.semester);
+      // 测试批次使用独立的测试规则，与正式批次规则互不影响
+      variant = (batch as any).isTest ? 'test' : 'formal';
     }
 
     if (year !== null) {
-      const standard = await getScoringStandard(year, semester);
+      const standard = await getScoringStandard(year, semester, variant);
       return NextResponse.json({ success: true, data: standard });
     }
 
@@ -67,14 +71,16 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: '缺少考核年度 year' }, { status: 400 });
     }
     const semester = normalizeSemester(body.semester);
+    const variant = normalizeVariant(body.variant);
     const {
       _id, createdAt, updatedAt, status, lockedAt, lockedByBatchId, lockedByBatchName,
+      unlockedAt, unlockedBy, auditLog, inherited,
       ...editable
     } = body as Record<string, any>;
-    const standard = { ...editable, year, semester } as ScoringStandard;
+    const standard = { ...editable, year, semester, variant } as ScoringStandard;
     // 已锁定的规则不允许直接保存，必须由最高管理员在规则页解锁后再调整
     await saveScoringStandard(standard);
-    const saved = await getScoringStandard(year, semester);
+    const saved = await getScoringStandard(year, semester, variant);
     return NextResponse.json({ success: true, message: '评价规则保存成功', data: saved });
   } catch (error) {
     const message = error instanceof Error ? error.message : '保存评分标准失败';

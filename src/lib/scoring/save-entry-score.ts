@@ -77,7 +77,8 @@ export async function calculateAndSaveEntryScore(
     (entry.batchId ? await resolveBatchForEdit(entry.batchId) : null) ||
     (options.batchId ? await resolveBatchForEdit(options.batchId) : null);
   const semester = normalizeSemester(options.semester ?? batchDoc?.semester ?? entry.semester ?? 'spring');
-  const standard = await getScoringStandard(year, semester);
+  // 测试批次使用测试专用规则，正式批次使用正式规则，两套规则互不影响
+  const standard = await getScoringStandard(year, semester, batchDoc?.isTest ? 'test' : 'formal');
 
   // 4. 读取该年度+学期的专项加减分记录（取最新一条，兼容批次 ObjectId 与批次编号两种关联）
   const special = await db
