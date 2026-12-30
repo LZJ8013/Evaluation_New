@@ -166,9 +166,8 @@ export function calculateV2026Autumn(
     detail: `${typeMatched} → ${typeScore} 分`,
   });
 
-  // 2026 秋标准文字社保满分为 1 分（新录入默认按 1 分）；
-  // 历史评分表多数分类实际按 2 分计算，导入数据带有 baselineSocialMax 时按评分表实际分值保留，保证历史数据与评分表一致
-  const socialMax = toNum(entry.baselineSocialMax, entCfg.socialInsurance.maxScore);
+  // 社保满分固定按标准配置（2026 秋为 1 分）；历史导入的 baselineSocialMax 不再放大满分
+  const socialMax = Math.max(0.01, toNum(entCfg.socialInsurance.maxScore, 1));
   const socialCap = Math.max(
     0.01,
     toNum(entry.baselineSocial, Math.min(toNum(b.socialInsuranceCap, 100), 100))
@@ -180,14 +179,14 @@ export function calculateV2026Autumn(
     name: '社保人数',
     maxScore: entCfg.socialInsurance.maxScore,
     score: r2(socialScore),
-    detail: `${socialCount} 人 / 基准 ${r2(socialCap)} 人 × ${r2(socialMax)}（标准满分 ${r2(entCfg.socialInsurance.maxScore)} 分；评分表历史数据按分类实际 ${r2(socialMax)} 分计）`,
+    detail: `${socialCount} 人 / 基准 ${r2(socialCap)} 人 × ${r2(socialMax)}（满分 ${r2(entCfg.socialInsurance.maxScore)} 分）`,
   });
 
   const enterpriseStrength: ScoreDimensionResult = {
     key: 'enterpriseStrength',
     name: '企业实力',
     maxScore: entCfg.maxScore,
-    subtotal: r2(entItems.reduce((s, i) => s + i.score, 0)),
+    subtotal: r2(clamp(entItems.reduce((s, i) => s + i.score, 0), 0, entCfg.maxScore)),
     items: entItems,
   };
 
@@ -224,7 +223,7 @@ export function calculateV2026Autumn(
     key: 'hardwareFacilities',
     name: '硬件设施',
     maxScore: hwCfg.maxScore,
-    subtotal: r2(hwItems.reduce((s, i) => s + i.score, 0)),
+    subtotal: r2(clamp(hwItems.reduce((s, i) => s + i.score, 0), 0, hwCfg.maxScore)),
     items: hwItems,
   };
 
@@ -346,7 +345,8 @@ export function calculateV2026Autumn(
     key: 'operationStatus',
     name: '运营情况',
     maxScore: opCfg.maxScore,
-    subtotal: r2(opItems.reduce((s, i) => s + i.score, 0)),
+    // 投诉项可为负分，下限不截断；上限不超过维度满分
+    subtotal: r2(Math.min(opItems.reduce((s, i) => s + i.score, 0), opCfg.maxScore)),
     items: opItems,
   };
 

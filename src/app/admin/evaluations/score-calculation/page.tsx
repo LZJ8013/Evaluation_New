@@ -290,7 +290,7 @@ function ScoreCalculationContent() {
 
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle className="text-lg">降级/升级项（加减分）</CardTitle>
+              <CardTitle className="text-lg">加分/扣分项（专项加减分）</CardTitle>
               <CardDescription>按 {standard.year} 年度标准中的官方减分/加分项计算</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -365,9 +365,6 @@ function ScoreCalculationContent() {
                 <div>总分 = 基础分 {calculationResult.baseScore.toFixed(2)} + 专项 {calculationResult.special.netScore.toFixed(2)} = {calculationResult.totalScore.toFixed(2)} 分</div>
                 <div className="mt-1">
                   分数等级：{calculationResult.baseGrade} 级
-                  {calculationResult.special.downgradeLevel > 0 && (
-                    <> → 按官方降级项降 {calculationResult.special.downgradeLevel} 级 → 最终 <strong>{calculationResult.finalGrade} 级</strong></>
-                  )}
                 </div>
               </div>
               <div className="flex justify-between font-bold text-xl">

@@ -113,9 +113,13 @@ export default function EvaluationArchivesPage() {
                   <div className="text-xs text-gray-600 mt-1">
                     基础分 {selected.scoreSnapshot?.baseScore ?? '-'}（{selected.scoreSnapshot?.baseGrade ?? '-'} 级）
                     ｜ 加减分 {selected.scoreSnapshot?.specialPoints ?? 0}
-                    ｜ 降级 {selected.scoreSnapshot?.downgradeLevel ?? 0} 级
                     {selected.scoreSnapshot?.gradeLabel ? `｜ ${selected.scoreSnapshot.gradeLabel}` : ''}
                   </div>
+                  {selected.scoreSnapshot?.breakdown?.scoreAdjustNote && (
+                    <div className="text-xs text-amber-700 mt-1">
+                      调整说明：{selected.scoreSnapshot.breakdown.scoreAdjustNote}
+                    </div>
+                  )}
                 </section>
 
                 <section>
@@ -151,7 +155,7 @@ export default function EvaluationArchivesPage() {
                 </section>
 
                 <section>
-                  <h3 className="font-semibold text-gray-800 mb-1">加减分与降级</h3>
+                  <h3 className="font-semibold text-gray-800 mb-1">加减分</h3>
                   {(selected.scoreSnapshot?.breakdown?.special?.items || []).length === 0 ? (
                     <div className="text-gray-500 text-xs">无加减分</div>
                   ) : (
@@ -161,7 +165,6 @@ export default function EvaluationArchivesPage() {
                           <span>
                             {item.ruleName}
                             {item.officialRule ? `（${item.officialRule}）` : ''}
-                            {item.downgradeLevel ? ` · 降 ${item.downgradeLevel} 级` : ''}
                           </span>
                           <span className={Number(item.points) >= 0 ? 'text-green-600' : 'text-red-600'}>
                             {Number(item.points) >= 0 ? '+' : ''}{item.points}
@@ -170,7 +173,6 @@ export default function EvaluationArchivesPage() {
                       ))}
                       <div className="text-xs text-gray-500">
                         加分 {selected.scoreSnapshot.breakdown.special.totalBonus} ｜ 扣分 {selected.scoreSnapshot.breakdown.special.totalDeduction}
-                        {selected.scoreSnapshot.breakdown.special.downgradeLevel ? ` ｜ 降级 ${selected.scoreSnapshot.breakdown.special.downgradeLevel} 级` : ''}
                       </div>
                     </div>
                   )}

@@ -495,7 +495,7 @@ export default function AnnualRulesPage() {
       title: '分数构成',
       lines: [
         `总分 ${d.totalBaseScore} 分 = 企业实力 ${d.enterpriseStrength?.maxScore ?? 0} 分 + 硬件设施 ${d.hardwareFacilities?.maxScore ?? 0} 分 + 运营情况 ${d.operationStatus?.maxScore ?? 0} 分`,
-        `专项加减分在此基础分之上另行加减（见“加减分与降级条款”）`,
+        `专项加减分在此基础分之上另行加减（见“加减分条款”）`,
       ],
     });
 
@@ -546,12 +546,12 @@ export default function AnnualRulesPage() {
 
     const deductions = d.deductionRules || [];
     sections.push({
-      title: `加减分与降级条款（${deductions.length} 条）`,
+      title: `加减分条款（${deductions.length} 条）`,
       lines: deductions.map(
         (r: any) =>
           `${r.code} ${r.name}：${Number(r.points) > 0 ? '+' : ''}${r.points} 分${
-            r.downgradeLevel ? `，降 ${r.downgradeLevel} 级` : ''
-          }${r.pointsOptions?.length ? `（可选 ${r.pointsOptions.join(' / ')} 分）` : ''}；恢复：${r.recoveryPeriod || '-'}`
+            r.pointsOptions?.length ? `（可选 ${r.pointsOptions.join(' / ')} 分）` : ''
+          }；恢复：${r.recoveryPeriod || '-'}`
       ),
     });
 
@@ -1252,13 +1252,12 @@ export default function AnnualRulesPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="加减分与降级条款" description="无证无照、拖欠租金等专项条款的扣分、降级与恢复规则">
+            <SectionCard title="加减分条款" description="无证无照、拖欠租金等专项条款的扣分与恢复规则">
               <div className="rounded border overflow-x-auto">
                 <div className="grid grid-cols-12 gap-2 px-3 py-2 bg-gray-50 text-xs text-gray-600 min-w-[860px]">
                   <div className="col-span-1">编号</div>
-                  <div className="col-span-3">条款名称</div>
-                  <div className="col-span-2">分值（负数为扣分）</div>
-                  <div className="col-span-2">降级级数</div>
+                  <div className="col-span-4">条款名称</div>
+                  <div className="col-span-3">分值（负数为扣分）</div>
                   <div className="col-span-3">恢复周期</div>
                   <div className="col-span-1 text-right">操作</div>
                 </div>
@@ -1275,7 +1274,7 @@ export default function AnnualRulesPage() {
                         onChange={(v) => update((d) => { d.deductionRules[index].code = v; })}
                       />
                     </div>
-                    <div className="col-span-3">
+                    <div className="col-span-4">
                       <TextInput
                         value={rule.name}
                         width="w-full"
@@ -1283,20 +1282,12 @@ export default function AnnualRulesPage() {
                         onChange={(v) => update((d) => { d.deductionRules[index].name = v; })}
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-3">
                       <NumberInput
                         value={rule.points}
                         onChange={(v) => update((d) => { d.deductionRules[index].points = v; })}
                         disabled={!editable}
                         width="w-24"
-                      />
-                    </div>
-                    <div className="col-span-2">
-                      <NumberInput
-                        value={rule.downgradeLevel}
-                        onChange={(v) => update((d) => { d.deductionRules[index].downgradeLevel = v; })}
-                        disabled={!editable}
-                        width="w-20"
                       />
                     </div>
                     <div className="col-span-3">
