@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Label } from '@/components/ui/label';
 import { Plus, Edit as EditIcon, Calculator as CalculatorIcon, Archive } from 'lucide-react';
 import { EvaluationBatchWithStats, EvaluationBatchStats } from '@/models/evaluation';
+import { getBatchUiState, getBatchUiStateLabel, isBatchEditable } from '@/lib/evaluation-batch-state';
 import AdminNav from '@/components/admin-nav';
 
 interface MerchantEvaluation {
@@ -34,17 +35,20 @@ function getSemesterText(semester?: unknown) {
 }
 
 function getBatchStatusText(batch: EvaluationBatchWithStats) {
-  if (batch.archivedAt) return '已归档';
-  if (batch.status === 'completed') return '已完成';
-  if (batch.status === 'active') return '进行中';
-  return '草稿';
+  return getBatchUiStateLabel(batch);
 }
 
 function getBatchStatusColor(batch: EvaluationBatchWithStats) {
-  if (batch.archivedAt) return 'bg-slate-100 text-slate-700';
-  if (batch.status === 'completed') return 'bg-blue-100 text-blue-800';
-  if (batch.status === 'active') return 'bg-green-100 text-green-800';
-  return 'bg-gray-100 text-gray-800';
+  switch (getBatchUiState(batch)) {
+    case 'archived':
+      return 'bg-slate-100 text-slate-700';
+    case 'completed':
+      return 'bg-blue-100 text-blue-800';
+    case 'editable':
+      return 'bg-green-100 text-green-800';
+    default:
+      return 'bg-gray-100 text-gray-800';
+  }
 }
 
 export default function AdminEvaluationsPage() {
@@ -357,16 +361,10 @@ export default function AdminEvaluationsPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">评价批次管理</h1>
             <p className="text-muted-foreground">
-              按考核年度与学期（春季/秋季）管理评价批次、规则锁定、评价进度与结束归档
+              录入统一入口：在批次详情中进入「录入数据」；已结束或已归档批次只读，不可再录入
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/admin/evaluations/entry">
-              <Button variant="outline">
-                <Plus className="mr-2 h-4 w-4" />
-                新建评价
-              </Button>
-            </Link>
             <Link href="/admin/evaluations/new">
               <Button>
                 <Plus className="mr-2 h-4 w-4" />
@@ -484,16 +482,18 @@ export default function AdminEvaluationsPage() {
                                 <Badge className={getBatchStatusColor(batch)}>
                                   {getBatchStatusText(batch)}
                                 </Badge>
-                                <Badge
-                                  variant="outline"
-                                  className={
-                                    stats?.ruleStatus === 'locked'
-                                      ? 'border-indigo-200 text-indigo-700'
-                                      : 'border-amber-200 text-amber-700'
-                                  }
-                                >
-                                  {stats?.ruleStatus === 'locked' ? '规则已锁定' : '规则未锁定'}
-                                </Badge>
+                                {(getBatchUiState(batch) === 'editable' || getBatchUiState(batch) === 'draft') && (
+                                  <Badge
+                                    variant="outline"
+                                    className={
+                                      stats?.ruleStatus === 'locked'
+                                        ? 'border-indigo-200 text-indigo-700'
+                                        : 'border-amber-200 text-amber-700'
+                                    }
+                                  >
+                                    {stats?.ruleStatus === 'locked' ? '规则已锁定' : '规则未锁定'}
+                                  </Badge>
+                                )}
                               </div>
                             </div>
                           </CardHeader>
@@ -555,11 +555,21 @@ export default function AdminEvaluationsPage() {
                               >
                                 查看详情
                               </Button>
-                              <Link href={`/admin/evaluations/batches/${batch._id}/edit`} onClick={(e) => e.stopPropagation()}>
-                                <Button variant="outline" size="sm">
-                                  编辑
-                                </Button>
-                              </Link>
+                              {isBatchEditable(batch) && (
+                                <Link
+                                  href={`/admin/evaluations/entry?batch=${batch._id}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <Button size="sm">录入数据</Button>
+                                </Link>
+                              )}
+                              {(getBatchUiState(batch) === 'draft' || getBatchUiState(batch) === 'editable') && (
+                                <Link href={`/admin/evaluations/batches/${batch._id}/edit`} onClick={(e) => e.stopPropagation()}>
+                                  <Button variant="outline" size="sm">
+                                    编辑
+                                  </Button>
+                                </Link>
+                              )}
                             </div>
                             <div className="flex gap-2">
                               {batch.status === 'draft' && (
@@ -643,16 +653,18 @@ export default function AdminEvaluationsPage() {
                               <Badge className={getBatchStatusColor(selectedBatch)}>
                                 {getBatchStatusText(selectedBatch)}
                               </Badge>
-                              <Badge
-                                variant="outline"
-                                className={
-                                  stats?.ruleStatus === 'locked'
-                                    ? 'border-indigo-200 text-indigo-700'
-                                    : 'border-amber-200 text-amber-700'
-                                }
-                              >
-                                {stats?.ruleStatus === 'locked' ? '规则已锁定' : '规则未锁定'}
-                              </Badge>
+                              {(getBatchUiState(selectedBatch) === 'editable' || getBatchUiState(selectedBatch) === 'draft') && (
+                                <Badge
+                                  variant="outline"
+                                  className={
+                                    stats?.ruleStatus === 'locked'
+                                      ? 'border-indigo-200 text-indigo-700'
+                                      : 'border-amber-200 text-amber-700'
+                                  }
+                                >
+                                  {stats?.ruleStatus === 'locked' ? '规则已锁定' : '规则未锁定'}
+                                </Badge>
+                              )}
                             </CardTitle>
                             <CardDescription>
                               {selectedBatch.year} 年 {getSemesterText(selectedBatch.semester)} · 批次编号 {selectedBatch.batchId}
@@ -664,14 +676,22 @@ export default function AdminEvaluationsPage() {
                                 该批次评分规则
                               </Button>
                             </Link>
-                            <Link href={`/admin/evaluations/batches/${selectedBatch._id}/edit`}>
-                              <Button variant="outline" size="sm">
-                                编辑批次
-                              </Button>
-                            </Link>
-                            {!archived && (
+                            {(getBatchUiState(selectedBatch) === 'draft' || getBatchUiState(selectedBatch) === 'editable') && (
+                              <Link href={`/admin/evaluations/batches/${selectedBatch._id}/edit`}>
+                                <Button variant="outline" size="sm">
+                                  编辑批次
+                                </Button>
+                              </Link>
+                            )}
+                            {isBatchEditable(selectedBatch) && (
+                              <Link href={`/admin/evaluations/entry?batch=${selectedBatch._id}`}>
+                                <Button size="sm">录入数据</Button>
+                              </Link>
+                            )}
+                            {isBatchEditable(selectedBatch) && (
                               <Button
                                 size="sm"
+                                variant="outline"
                                 disabled={busy || !stats || stats.evaluatedMerchants === 0}
                                 onClick={() => calculateBatchScores(selectedBatch)}
                               >
@@ -679,14 +699,14 @@ export default function AdminEvaluationsPage() {
                                 一键算分
                               </Button>
                             )}
-                            {!archived && (
+                            {isBatchEditable(selectedBatch) && (
                               <Link href={`/admin/evaluations/import?batch=${selectedBatch._id}`}>
                                 <Button variant="outline" size="sm">
                                   导入表格
                                 </Button>
                               </Link>
                             )}
-                            {selectedBatch.status === 'draft' && (
+                            {getBatchUiState(selectedBatch) === 'draft' && (
                               <Button
                                 size="sm"
                                 disabled={busy}
@@ -695,7 +715,7 @@ export default function AdminEvaluationsPage() {
                                 开始评价
                               </Button>
                             )}
-                            {selectedBatch.status === 'active' && !selectedBatch.archivedAt && (
+                            {isBatchEditable(selectedBatch) && (
                               <Button
                                 size="sm"
                                 variant="destructive"

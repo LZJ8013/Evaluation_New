@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,10 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Plus, Save, Search, X } from 'lucide-react'
+import { Plus, Save, Search, X, Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import AdminNav from '@/components/admin-nav'
 import { Merchant } from '@/models/merchant'
+import { getBatchUiStateLabel, isBatchEditable } from '@/lib/evaluation-batch-state'
 
 // 评价录入表单接口 - 根据CSV文件重新设计
 interface EvaluationEntry {
@@ -162,6 +164,12 @@ export default function EvaluationEntryPage() {
   })
   const [baselineSource, setBaselineSource] = useState('') // 基准值来源提示
   const [entryPersonName, setEntryPersonName] = useState('') // 录入人（人工填报核对用）
+
+  // 录入只允许绑定进行中的批次；已完成/已归档批次只读查看
+  const selectedBatch = batches.find((batch: any) => String(batch._id) === String(selectedBatchId)) || null
+  const editableBatches = batches.filter((batch: any) => isBatchEditable(batch))
+  const readOnly = !!selectedBatch && !isBatchEditable(selectedBatch)
+  const enteredMerchantNumbers = new Set(evaluationEntries.map((entry) => entry.merchantNumber))
 
   // 获取评价录入数据（按当前批次过滤）
   const fetchEvaluationEntries = async (batchId?: string | null) => {
@@ -312,11 +320,14 @@ export default function EvaluationEntryPage() {
           console.error('获取评价批次失败:', err)
         }
         setBatches(batchList)
-        const targetBatch =
-          batchList.find((b: any) => String(b._id) === batchParam || b.batchId === batchParam) ||
-          batchList[0]
+        // 录入必须绑定批次：只接受 URL 指定批次，不再默认选中第一个批次，避免录错历史批次
+        const targetBatch = batchParam
+          ? batchList.find((b: any) => String(b._id) === batchParam || b.batchId === batchParam)
+          : null
         if (!targetBatch) {
-          console.error('获取商户数据失败：暂无评价批次')
+          if (batchParam) {
+            console.error('指定的评价批次不存在:', batchParam)
+          }
           return
         }
         setSelectedBatchId(String(targetBatch._id))
@@ -324,8 +335,8 @@ export default function EvaluationEntryPage() {
 
         const formattedMerchants = await loadMerchantsForBatch(targetBatch)
 
-        // 检查URL参数，如果有指定商户则自动选择并打开对话框
-        if (merchantNumber) {
+        // 检查URL参数，如果有指定商户则自动选择；只读批次不允许打开编辑表单
+        if (merchantNumber && isBatchEditable(targetBatch)) {
           const targetMerchant = formattedMerchants.find(m =>
             m._id?.toString() === merchantNumber || m.merchantNumber === merchantNumber
           )
@@ -547,24 +558,20 @@ export default function EvaluationEntryPage() {
 
   // 保存评价录入
   const handleSave = async () => {
+    if (readOnly) {
+      alert('该批次已结束或已归档，录入数据只读，不能保存修改')
+      return
+    }
     if (!selectedMerchant) {
       alert('请先选择商户')
       return
     }
 
     try {
-      // 编辑已有录入时保持原批次；从批次详情进入时使用所选批次；否则取列表中第一个批次
-      let defaultBatchId = editingEntry?.batchId || selectedBatchId || ''
+      // 录入必须落在当前批次：不再回退到“第一个批次”，避免写错批次
+      const defaultBatchId = editingEntry?.batchId || selectedBatchId || ''
       if (!defaultBatchId) {
-        const batchResponse = await fetch('/api/evaluations/batches')
-        const batchData = await batchResponse.json()
-        const batchList = Array.isArray(batchData) ? batchData : batchData?.data || []
-        if (batchList.length > 0) {
-          defaultBatchId = batchList[0]._id || batchList[0].id
-        }
-      }
-      if (!defaultBatchId) {
-        alert('请先创建评价批次后再录入评价数据')
+        alert('未选择评价批次，请从「评价批次管理 → 批次详情 → 录入数据」进入')
         return
       }
 
@@ -690,7 +697,10 @@ export default function EvaluationEntryPage() {
 
   // 过滤商户列表
   const getFilteredMerchants = () => {
-    let filtered = merchants
+    // 新增录入时，本批次已录入的商户不再出现在可选列表，避免重复录入
+    let filtered = editingEntry
+      ? merchants
+      : merchants.filter(m => !enteredMerchantNumbers.has(m.merchantNumber))
     
     // 按分类过滤
     if (selectedCategory !== 'all') {
@@ -710,6 +720,31 @@ export default function EvaluationEntryPage() {
     return filtered
   }
 
+  // 没有批次上下文时，不猜测批次，引导回批次管理统一入口
+  if (!selectedBatchId) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <AdminNav />
+        <div className="container mx-auto py-16">
+          <Card className="mx-auto max-w-xl text-center">
+            <CardHeader>
+              <CardTitle>请从「评价批次管理」进入录入</CardTitle>
+              <CardDescription>
+                录入数据必须绑定具体批次。请先在批次列表找到进行中的批次，点击「录入数据」。
+                已完成或已归档的历史批次只读，不能录入。
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link href="/admin/evaluations">
+                <Button>前往评价批次管理</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       <AdminNav />
@@ -722,23 +757,31 @@ export default function EvaluationEntryPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <Label className="whitespace-nowrap">评价批次</Label>
-              <Select value={selectedBatchId || ''} onValueChange={handleBatchChange}>
-                <SelectTrigger className="w-[220px] bg-white">
-                  <SelectValue placeholder="选择评价批次" />
-                </SelectTrigger>
-                <SelectContent className="bg-white border border-gray-200 shadow-lg">
-                  {batches.map((batch: any) => (
-                    <SelectItem key={String(batch._id)} value={String(batch._id)}>
-                      {batch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {readOnly ? (
+              <Badge className="bg-slate-100 text-slate-700">
+                <Lock className="mr-1 h-3 w-3" />
+                {getBatchUiStateLabel(selectedBatch)}：{selectedBatch?.name}
+              </Badge>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Label className="whitespace-nowrap">评价批次</Label>
+                <Select value={selectedBatchId || ''} onValueChange={handleBatchChange}>
+                  <SelectTrigger className="w-[240px] bg-white">
+                    <SelectValue placeholder="选择可录入批次" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border border-gray-200 shadow-lg">
+                    {editableBatches.map((batch: any) => (
+                      <SelectItem key={String(batch._id)} value={String(batch._id)}>
+                        {batch.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <Button 
             variant="outline" 
+            disabled={readOnly}
             onClick={() => window.location.href = selectedBatchId ? `/admin/evaluations/import?batch=${selectedBatchId}` : '/admin/evaluations/import'}
           >
             导入数据
@@ -755,7 +798,10 @@ export default function EvaluationEntryPage() {
             </Button>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button onClick={() => { setEditingEntry(null); resetForm(); }}>
+                <Button
+                  disabled={readOnly}
+                  onClick={() => { setEditingEntry(null); resetForm(); }}
+                >
                   <Plus className="w-4 h-4 mr-2" />
                   新增评价录入
                 </Button>
@@ -1618,15 +1664,26 @@ export default function EvaluationEntryPage() {
                 <X className="w-4 h-4 mr-2" />
                 取消
               </Button>
-              <Button onClick={handleSave}>
+              <Button onClick={handleSave} disabled={readOnly}>
                 <Save className="w-4 h-4 mr-2" />
-                保存
+                {readOnly ? '只读不可保存' : '保存'}
               </Button>
                 </div>
               </DialogContent>
             </Dialog>
           </div>
         </div>
+
+      {/* 只读提示：已完成/已归档批次不可录入 */}
+      {readOnly && (
+        <div className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <Lock className="h-4 w-4" />
+          <span>
+            该批次为「{getBatchUiStateLabel(selectedBatch)}」，历史录入只读，不能新增、编辑、删除或导入；
+            如需继续录入，请在批次管理中新建/开始当前学期的评价批次。
+          </span>
+        </div>
+      )}
 
       {/* 基本情况录入列表 */}
       <Card>
@@ -1681,12 +1738,16 @@ export default function EvaluationEntryPage() {
                       <Button variant="outline" size="sm" onClick={() => handleViewEntry(entry)}>
                         查看
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleEditEntry(entry)}>
-                        编辑
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleDeleteEntry(entry._id!)}>
-                        删除
-                      </Button>
+                      {!readOnly && (
+                        <>
+                          <Button variant="outline" size="sm" onClick={() => handleEditEntry(entry)}>
+                            编辑
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => handleDeleteEntry(entry._id!)}>
+                            删除
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

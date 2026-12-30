@@ -178,11 +178,7 @@ export default function AdminNav() {
             </Link>
             <Link href="/admin/evaluations" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />
-              <span>评价批次</span>
-            </Link>
-            <Link href="/admin/evaluations/entry" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-              <Star size={16} />
-              <span>基本情况录入</span>
+              <span>评价批次与录入</span>
             </Link>
             <Link href="/admin/evaluations/special-scores" className="flex items-center space-x-2 w-full px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Star size={16} />

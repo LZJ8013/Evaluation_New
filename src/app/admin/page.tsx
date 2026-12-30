@@ -35,14 +35,16 @@ export default function AdminDashboard() {
           <Card className="bg-white shadow-md hover:shadow-lg transition-shadow duration-300">
             <CardHeader>
               <CardTitle className="text-blue-600">基本情况录入</CardTitle>
-              <CardDescription>录入商户基本评价信息</CardDescription>
+              <CardDescription>按评价批次录入商户基本评价信息</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-gray-600">录入商户的基本经营情况、财务数据等评价信息。</p>
+              <p className="text-gray-600">
+                录入需先选择进行中的评价批次，已结束或已归档的历史批次只读。
+              </p>
             </CardContent>
             <CardFooter>
-              <Link href="/admin/evaluations/entry" className="w-full">
-                <Button className="w-full bg-blue-500 hover:bg-blue-600">开始录入</Button>
+              <Link href="/admin/evaluations" className="w-full">
+                <Button className="w-full bg-blue-500 hover:bg-blue-600">选择批次并录入</Button>
               </Link>
             </CardFooter>
           </Card>
