@@ -29,10 +29,11 @@ export async function connectToDatabase() {
 
   if (!global._mongoClientPromise) {
     const client = new MongoClient(uri, {
-      serverSelectionTimeoutMS: 8000,
-      connectTimeoutMS: 8000,
-      socketTimeoutMS: 20000,
-      maxPoolSize: 10,
+      // 家庭网络经 Tailscale 访问服务器时延迟较高，放宽超时避免偶发“获取评价批次失败”
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 15000,
+      socketTimeoutMS: 60000,
+      maxPoolSize: 20,
       family: 4,
     });
     global._mongoClientPromise = client.connect().catch(error => {

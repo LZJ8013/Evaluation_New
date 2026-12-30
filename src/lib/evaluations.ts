@@ -245,27 +245,43 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
   const standardsCol = db.collection('scoring_standards');
   const archivesCol = db.collection('evaluation_archives');
 
-  // 该学期商户名册总数（兼容早期无 semester 字段的春季快照）
-  let totalMerchants = await merchantYearsCol.countDocuments({ year: batch.year, semester });
+  // 五项独立查询一次性并发，避免家庭网络（Tailscale）下多次往返累积延迟
+  const archiveCountPromise =
+    batch.archiveCount !== undefined
+      ? Promise.resolve(batch.archiveCount)
+      : archivesCol.countDocuments({
+          $or: [
+            { batchId: { $in: aliases } },
+            { batchObjectId: { $in: aliases } },
+          ],
+        });
+
+  const [exactMerchantCount, exactEntries, exactScores, exactStandard, resolvedArchiveCount] = await Promise.all([
+    // 该学期商户名册总数（兼容早期无 semester 字段的春季快照）
+    merchantYearsCol.countDocuments({ year: batch.year, semester }),
+    // 评价录入：先按批次精确匹配，避免测试批次继承正式批次数据
+    entriesCol
+      .find(
+        { batchId: { $in: aliases } },
+        { projection: { merchantNumber: 1, status: 1, totalScore: 1, grade: 1 } }
+      )
+      .toArray(),
+    // 评分结果：先按批次精确匹配
+    scoresCol.find({ batchId: { $in: aliases } }).toArray(),
+    standardsCol.findOne({ year: batch.year, semester }),
+    archiveCountPromise,
+  ]);
+
+  // 录入与评分均按批次精确统计（历史数据均已带 batchId，避免测试批次继承正式批次数据）
+  const entries = exactEntries;
+
+  let totalMerchants = exactMerchantCount;
   if (totalMerchants === 0 && semester === 'spring') {
     totalMerchants = await merchantYearsCol.countDocuments({
       year: batch.year,
       semester: { $exists: false },
     } as any);
   }
-
-  // 评价录入：兼容批次编号、批次 _id 以及仅带年度+学期的数据
-  const entries = await entriesCol
-    .find(
-      {
-        $or: [
-          { batchId: { $in: aliases } },
-          { year: batch.year, semester },
-        ],
-      },
-      { projection: { merchantNumber: 1, status: 1, totalScore: 1, grade: 1 } }
-    )
-    .toArray();
 
   const evaluatedSet = new Set<string>();
   const completedSet = new Set<string>();
@@ -277,11 +293,8 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
     }
   }
 
-  // 评分结果：优先精确匹配年度+学期，兼容无 semester 的旧数据
-  let scores = await scoresCol.find({ year: batch.year, semester }).toArray();
-  if (scores.length === 0 && semester === 'spring') {
-    scores = await scoresCol.find({ year: batch.year, semester: { $exists: false } } as any).toArray();
-  }
+  // 评分结果按批次精确统计
+  const scores = exactScores;
   const scoreByMerchant = new Map<string, any>();
   scores.forEach((score) => {
     if (score.merchantNumber) scoreByMerchant.set(score.merchantNumber, score);
@@ -317,21 +330,13 @@ export async function getEvaluationBatchStats(batch: EvaluationBatch): Promise<E
   const unevaluatedMerchants = Math.max(totalMerchants - evaluatedMerchants, 0);
   const completionRate = totalMerchants > 0 ? (evaluatedMerchants / totalMerchants) * 100 : 0;
 
-  // 该学期评分规则状态
-  let standard: any = await standardsCol.findOne({ year: batch.year, semester });
+  // 该学期评分规则状态（已随上面并发查询取回，仅保留春季旧数据兜底）
+  let standard: any = exactStandard;
   if (!standard && semester === 'spring') {
     standard = await standardsCol.findOne({ year: batch.year, semester: { $exists: false } } as any);
   }
 
-  const archiveCount =
-    batch.archiveCount !== undefined
-      ? batch.archiveCount
-      : await archivesCol.countDocuments({
-          $or: [
-            { batchId: { $in: aliases } },
-            { batchObjectId: { $in: aliases } },
-          ],
-        });
+  const archiveCount = resolvedArchiveCount;
 
   return {
     totalMerchants,
