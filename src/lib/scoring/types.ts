@@ -28,6 +28,25 @@ export interface DeductionRuleConfig {
   recoveryPeriod: string;
 }
 
+/** 一票否决条款：触发即直接判定等级（如 E） */
+export interface DirectFailRuleConfig {
+  code: string;
+  name: string;
+  field?: string;
+  grade: Grade;
+  description?: string;
+}
+
+/** 规则锁定/解锁审计记录 */
+export interface StandardAuditEntry {
+  at: string;
+  action: 'lock' | 'unlock';
+  operator: string;
+  reason?: string;
+  batchId?: string;
+  batchName?: string;
+}
+
 export interface ScoringBaselines {
   registeredCapitalCap: number;
   socialInsuranceCap: number;
@@ -50,6 +69,11 @@ export interface ScoringStandard {
   lockedAt?: string;
   lockedByBatchId?: string;
   lockedByBatchName?: string;
+  /** 最近一次被最高管理员解锁的时间/操作人/原因 */
+  unlockedAt?: string;
+  unlockedBy?: string;
+  /** 锁定/解锁审计记录（只由服务端写入） */
+  auditLog?: StandardAuditEntry[];
   name: string;
   effectiveFrom: string;
   sourceDocument?: string;
@@ -113,9 +137,11 @@ export interface ScoringStandard {
       orderSeriousPenalty: number;
       orderGeneralPenalty: number;
       minScore: number;
+      v2026?: Record<string, number>;
     };
   };
   deductionRules: DeductionRuleConfig[];
+  directFailRules?: DirectFailRuleConfig[];
 }
 
 export interface SpecialScoreItemInput {

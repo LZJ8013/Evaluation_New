@@ -1,6 +1,6 @@
 import { connectToDatabase } from '../mongodb';
 import { getBuiltinStandard, listBuiltinStandardYears, listBuiltinStandardKeys } from './standards';
-import type { ScoringStandard, Semester } from './types';
+import type { ScoringStandard, Semester, StandardAuditEntry } from './types';
 
 export const SCORING_STANDARDS_COLLECTION = 'scoring_standards';
 
@@ -72,6 +72,8 @@ export interface StandardPeriodSummary {
   lockedAt?: string;
   lockedByBatchId?: string;
   lockedByBatchName?: string;
+  unlockedAt?: string;
+  unlockedBy?: string;
   calculatorVersion?: string;
 }
 
@@ -108,6 +110,8 @@ export async function listStandardPeriods(): Promise<StandardPeriodSummary[]> {
       lockedAt: standard.lockedAt,
       lockedByBatchId: standard.lockedByBatchId,
       lockedByBatchName: standard.lockedByBatchName,
+      unlockedAt: standard.unlockedAt,
+      unlockedBy: standard.unlockedBy,
       calculatorVersion: standard.calculatorVersion || 'v2025',
     });
   }
@@ -144,17 +148,18 @@ export function validateScoringStandardInput(standard: any): string | null {
 
 function stripStandardPersistenceFields(standard: ScoringStandard): ScoringStandard {
   const { _id, createdAt, updatedAt, ...rest } = standard as any;
-  const { status, lockedAt, lockedByBatchId, lockedByBatchName, ...editable } = rest;
+  const {
+    status, lockedAt, lockedByBatchId, lockedByBatchName,
+    unlockedAt, unlockedBy, auditLog,
+    ...editable
+  } = rest;
   return editable as ScoringStandard;
 }
 
 /**
- * 保存某年度+学期的评分标准（仅草稿状态可编辑，已锁定后拒绝修改）
+ * 保存某年度+学期的评分标准（仅草稿状态可编辑；已锁定后必须由最高管理员解锁）
  */
-export async function saveScoringStandard(
-  standard: ScoringStandard,
-  options: { force?: boolean } = {}
-): Promise<ScoringStandard> {
+export async function saveScoringStandard(standard: ScoringStandard): Promise<ScoringStandard> {
   const semester = normalizeSemester(standard.semester);
   const normalized = { ...standard, semester };
   const validationError = validateScoringStandardInput(normalized);
@@ -163,9 +168,11 @@ export async function saveScoringStandard(
   const { db } = await connectToDatabase();
   const collection = db.collection<StandardDocument>(SCORING_STANDARDS_COLLECTION);
   const existing = await collection.findOne({ year: normalized.year, semester });
-  if (existing?.status === 'locked' && !options.force) {
+  if (existing?.status === 'locked') {
     throw new Error(
-      `${periodLabel(normalized.year, semester)}评价规则已锁定（批次 ${existing.lockedByBatchId || ''} 开始评价后不可修改）`
+      `${periodLabel(normalized.year, semester)}评价规则已锁定${
+        existing.lockedByBatchId ? `（批次 ${existing.lockedByBatchId} 开始评价后不可修改）` : ''
+      }，如需调整请由最高管理员先解锁`
     );
   }
 
@@ -197,7 +204,7 @@ export async function saveScoringStandard(
 export async function lockScoringStandard(
   year: number,
   semesterInput: unknown,
-  batchInfo: { batchId?: string; batchName?: string }
+  batchInfo: { batchId?: string; batchName?: string; operator?: string; reason?: string }
 ): Promise<ScoringStandard> {
   const semester = normalizeSemester(semesterInput);
   const { db } = await connectToDatabase();
@@ -212,6 +219,14 @@ export async function lockScoringStandard(
     }
   }
   const now = new Date();
+  const auditEntry: StandardAuditEntry = {
+    at: now.toISOString(),
+    action: 'lock',
+    operator: batchInfo.operator || '系统（批次开始评价）',
+    reason: batchInfo.reason,
+    batchId: batchInfo.batchId,
+    batchName: batchInfo.batchName,
+  };
 
   if (!existing) {
     const builtin = getBuiltinStandard(year, semester);
@@ -224,9 +239,10 @@ export async function lockScoringStandard(
       semester,
       calculatorVersion: builtin.calculatorVersion || 'v2025',
       status: 'locked',
-      lockedAt: now.toISOString(),
+      lockedAt: auditEntry.at,
       lockedByBatchId: batchInfo.batchId,
       lockedByBatchName: batchInfo.batchName,
+      auditLog: [auditEntry],
       createdAt: now,
       updatedAt: now,
     };
@@ -238,10 +254,74 @@ export async function lockScoringStandard(
   const update: Record<string, any> = { updatedAt: now, semester };
   if (existing.status !== 'locked') {
     update.status = 'locked';
-    update.lockedAt = now.toISOString();
+    update.lockedAt = auditEntry.at;
     update.lockedByBatchId = batchInfo.batchId;
     update.lockedByBatchName = batchInfo.batchName;
+    update.$push = { auditLog: auditEntry };
   }
-  await collection.updateOne({ year, semester }, { $set: update });
-  return { ...cleanDoc(existing), ...update } as ScoringStandard;
+  const { $push, ...setFields } = update;
+  await collection.updateOne(
+    { year, semester },
+    { $set: setFields, ...($push ? { $push } : {}) }
+  );
+  return { ...cleanDoc(existing), ...setFields } as ScoringStandard;
+}
+
+/**
+ * 解锁已锁定的评价规则（仅最高管理员，需填写原因）。
+ * 解锁后规则回到草稿状态可调整，调整完可再次锁定。
+ */
+export async function unlockScoringStandard(
+  year: number,
+  semesterInput: unknown,
+  options: { reason: string; operator: string }
+): Promise<ScoringStandard> {
+  const semester = normalizeSemester(semesterInput);
+  const reason = String(options.reason || '').trim();
+  if (reason.length < 5) {
+    throw new Error('解锁原因至少填写 5 个字，便于日后追溯');
+  }
+  const { db } = await connectToDatabase();
+  const collection = db.collection<StandardDocument>(SCORING_STANDARDS_COLLECTION);
+  const existing = await collection.findOne({ year, semester });
+  if (!existing) {
+    throw new Error(`未找到 ${periodLabel(year, semester)}评价规则记录，无法解锁`);
+  }
+  if (existing.status !== 'locked') {
+    throw new Error(`${periodLabel(year, semester)}评价规则当前未锁定，无需解锁`);
+  }
+  const now = new Date();
+  const auditEntry: StandardAuditEntry = {
+    at: now.toISOString(),
+    action: 'unlock',
+    operator: options.operator,
+    reason,
+    batchId: existing.lockedByBatchId,
+    batchName: existing.lockedByBatchName,
+  };
+  await collection.updateOne(
+    { _id: existing._id },
+    {
+      $set: {
+        status: 'draft',
+        unlockedAt: auditEntry.at,
+        unlockedBy: options.operator,
+        updatedAt: now,
+      },
+      $push: { auditLog: auditEntry } as any,
+    }
+  );
+  // 审计日志单独落一份，便于单独查询/导出，不受规则文档覆盖影响
+  await db.collection('scoring_standard_audit').insertOne({
+    ...auditEntry,
+    year,
+    semester,
+    createdAt: now,
+  });
+  return {
+    ...cleanDoc(existing),
+    status: 'draft',
+    unlockedAt: auditEntry.at,
+    unlockedBy: options.operator,
+  } as ScoringStandard;
 }

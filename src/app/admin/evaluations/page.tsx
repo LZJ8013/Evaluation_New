@@ -198,11 +198,37 @@ export default function AdminEvaluationsPage() {
   };
 
   const updateBatchStatus = async (batch: EvaluationBatchWithStats, status: 'active' | 'completed') => {
-    const confirmMessage =
-      status === 'active'
-        ? `开始评价后将锁定 ${batch.year} 年${getSemesterText(batch.semester)}评分规则，锁定后不可再修改。确定开始评价吗？`
-        : '结束评价后将归档该批次全部商户的评价数据、评分结果与评分规则快照，归档后不可再新增或调整；如存在按时间顺序的下一个待开始批次，会自动开始该批次。确定结束并归档吗？';
-    if (!confirm(confirmMessage)) return;
+    if (status === 'active') {
+      // 开始评价即锁定该学期规则：先查规则状态，把“当前用什么规则”讲清楚
+      let ruleHint = '';
+      try {
+        const res = await fetch(
+          `/api/evaluations/standards?year=${batch.year}&semester=${normalizeSemester(batch.semester)}`
+        );
+        const json = await res.json();
+        if (json.success && json.data) {
+          const rule = json.data;
+          ruleHint =
+            rule.status === 'locked'
+              ? `当前规则：${rule.version}（已锁定，将沿用现有规则）\n`
+              : `当前规则：${rule.version}（草稿，将按此规则锁定）\n如需先调整规则，请点“取消”，到「评价规则设置」修改并保存后再开始。\n`;
+        }
+      } catch {
+        // 规则状态查询失败不影响开始评价，仅少一句提示
+      }
+      const confirmMessage = batch.isTest
+        ? `开始测试批次「${batch.name}」？\n${ruleHint}测试批次不锁定正式学期评价规则。`
+        : `开始评价「${batch.name}」后将自动锁定 ${batch.year} 年${getSemesterText(batch.semester)}评价规则，\n锁定后录入期间不可修改规则（特殊情况需最高管理员解锁）。\n${ruleHint}确定开始评价吗？`;
+      if (!confirm(confirmMessage)) return;
+    } else {
+      if (
+        !confirm(
+          '结束评价后将归档该批次全部商户的评价数据、评分结果与评分规则快照，归档后不可再新增或调整；如存在按时间顺序的下一个待开始批次，会自动开始该批次。确定结束并归档吗？'
+        )
+      ) {
+        return;
+      }
+    }
 
     try {
       setActionLoadingId(String(batch._id));
@@ -778,7 +804,16 @@ export default function AdminEvaluationsPage() {
                               </div>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm text-gray-600">
-                              <div>评分规则：{stats.ruleStatus === 'locked' ? '已锁定' : '未锁定'}{stats.ruleVersion ? `（${stats.ruleVersion}）` : ''}</div>
+                              <div>
+                                评分规则：{stats.ruleStatus === 'locked' ? '已锁定' : '未锁定'}
+                                {stats.ruleVersion ? `（${stats.ruleVersion}）` : ''}
+                                <Link
+                                  className="ml-2 text-blue-600 underline"
+                                  href={`/admin/evaluations/parameters?year=${selectedBatch.year}&semester=${normalizeSemester(selectedBatch.semester)}`}
+                                >
+                                  查看/设置本学期规则
+                                </Link>
+                              </div>
                               <div>开始日期：{selectedBatch.startDate ? new Date(selectedBatch.startDate).toLocaleDateString() : '-'}</div>
                               <div>结束日期：{selectedBatch.endDate ? new Date(selectedBatch.endDate).toLocaleDateString() : '未设置'}</div>
                               {selectedBatch.evaluator && <div>评价员：{selectedBatch.evaluator}</div>}

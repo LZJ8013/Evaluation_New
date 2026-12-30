@@ -160,12 +160,17 @@ export async function PUT(
               );
             }
           }
-          // 开始评价：锁定该年度+学期评价规则，锁定后不可再修改公式/分值配置
-          const updatedName = updateData.name || existing.name;
-          await lockScoringStandard(existing.year, normalizeBatchSemester(existing.semester), {
-            batchId: existing.batchId,
-            batchName: updatedName,
-          });
+          // 开始评价：锁定该年度+学期评价规则，锁定后录入期间不可修改；
+          // 测试批次只用于练手，不锁定正式学期规则
+          if (!existing.isTest) {
+            const updatedName = updateData.name || existing.name;
+            await lockScoringStandard(existing.year, normalizeBatchSemester(existing.semester), {
+              batchId: existing.batchId,
+              batchName: updatedName,
+              operator: `批次「${updatedName}」开始评价`,
+              reason: '批次开始评价自动锁定',
+            });
+          }
         }
 
         if (status === 'completed') {
@@ -206,7 +211,11 @@ export async function PUT(
       success: true,
       message: archiveCount !== undefined
         ? `更新成功，已结束评价并归档 ${archiveCount} 家商户${nextMessage}`
-        : '更新成功',
+        : status === 'active'
+          ? existing.isTest
+            ? '测试批次已开始，测试批次不锁定正式学期评价规则'
+            : `已开始评价，并锁定 ${existing.year} 年${normalizeBatchSemester(existing.semester) === 'autumn' ? '秋季' : '春季'}学期评价规则`
+          : '更新成功',
       archiveCount,
       data: updated,
     });
