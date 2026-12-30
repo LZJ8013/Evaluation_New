@@ -108,18 +108,20 @@ const DASHBOARD_CACHE_KEY = 'campus_dashboard_cache_v2';
 type TabKey = 'overview' | 'category' | 'rank' | 'compare';
 
 const GRADE_KEYS = ['A', 'B', 'C', 'D'] as const;
+// 等级色阶按“优秀→待提升”递进：亮金 → 翠绿 → 深蓝 → 警示红，
+// 相邻等级色相、明度都拉开，保证在深色大屏上能一眼看出高低次序
 const GRADE_COLORS: Record<string, { color: string; glow: string; label: string }> = {
   A: { color: '#fbbf24', glow: 'rgba(251,191,36,0.55)', label: 'A 优秀' },
-  B: { color: '#38bdf8', glow: 'rgba(56,189,248,0.45)', label: 'B 良好' },
-  C: { color: '#a78bfa', glow: 'rgba(167,139,250,0.45)', label: 'C 合格' },
-  D: { color: '#fb7185', glow: 'rgba(251,113,133,0.45)', label: 'D 待提升' },
+  B: { color: '#10b981', glow: 'rgba(16,185,129,0.45)', label: 'B 良好' },
+  C: { color: '#3b82f6', glow: 'rgba(59,130,246,0.45)', label: 'C 合格' },
+  D: { color: '#f43f5e', glow: 'rgba(244,63,94,0.5)', label: 'D 待提升' },
 };
 
 function scoreColor(score: number) {
   if (score >= 90) return '#fbbf24';
-  if (score >= 75) return '#38bdf8';
-  if (score >= 60) return '#a78bfa';
-  return '#fb7185';
+  if (score >= 75) return '#10b981';
+  if (score >= 60) return '#3b82f6';
+  return '#f43f5e';
 }
 
 function GradePill({ grade }: { grade: string }) {
@@ -612,8 +614,9 @@ export default function Home() {
     <div className="flex h-full min-h-0 items-end gap-3">
       {(selected?.ranges || []).map((r, i) => {
         const height = Math.max(5, (r.count / maxRangeCount) * 100);
-        const colors = ['#fbbf24', '#38bdf8', '#a78bfa', '#fb7185', '#e11d48'];
-        const color = colors[i] || '#38bdf8';
+        // 与等级色阶保持一致：高分段金色、低分段用更深的警示红
+        const colors = ['#fbbf24', '#10b981', '#3b82f6', '#f43f5e', '#9f1239'];
+        const color = colors[i] || '#3b82f6';
         return (
           <div key={r.range} className="flex h-full min-h-0 flex-1 flex-col items-center justify-end gap-1.5">
             <span className="font-mono text-[14px] font-semibold text-slate-100">{r.count}</span>
@@ -700,7 +703,7 @@ export default function Home() {
             value={selected.zeroCount}
             unit="家"
             icon={<CircleAlert className="h-5 w-5" />}
-            accent="#fb7185"
+            accent="#f43f5e"
             sub={`D级待提升 ${selected.grades.D || 0} 家 · 累计 ${data?.overall.evaluated || 0} 条评价`}
           />
         </div>
